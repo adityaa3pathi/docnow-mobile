@@ -186,9 +186,9 @@ export default function HomeScreen() {
             style={({ pressed }) => [styles.search, pressed && styles.pressed]}
             onPress={() => router.push('/tests/explore')}
             accessibilityRole="search"
-            accessibilityLabel="Search doctors, symptoms and lab tests">
+            accessibilityLabel="Search for test packages, doctor consultation and more">
             <Search size={20} color={Colors.primary} strokeWidth={2.4} />
-            <Text style={styles.searchText} numberOfLines={1}>Search doctors, symptoms & lab tests</Text>
+            <Text style={styles.searchText} numberOfLines={1}>Search for test packages, doctor consultation and more</Text>
           </Pressable>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>

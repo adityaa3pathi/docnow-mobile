@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 
-export const SEARCH_PLACEHOLDER = 'Search for tests, packages and more';
+export const SEARCH_PLACEHOLDER = 'Search for test packages, doctor consultation and more';
 
 interface Props {
   value: string;

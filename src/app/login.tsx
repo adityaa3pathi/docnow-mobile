@@ -168,7 +168,7 @@ export default function Login() {
   };
 
   const title =
-    screen === 'login' ? 'Welcome back' : screen === 'signup' ? 'Create your account' : 'Reset your password';
+    screen === 'login' ? 'Welcome Back' : screen === 'signup' ? 'Create Account' : 'Reset your password';
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   body: { padding: Space[6], gap: Space[2], flexGrow: 1, justifyContent: 'center' },
   brand: { ...Type.titleLg, fontFamily: Fonts.bold, color: Colors.primary },
-  title: { ...Type.titleSm, color: Colors.ink, marginBottom: Space[2] },
+  title: { ...Type.titleSm, color: Colors.ink, marginBottom: Space[2], textAlign: 'center' },
   form: { gap: Space[3], marginTop: Space[2] },
   tabs: {
     flexDirection: 'row',
