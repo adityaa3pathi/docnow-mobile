@@ -17,7 +17,7 @@ interface Props {
 export function WalletToggle({ balancePaise, checked, onChange, price, disabled }: Props) {
   const detail = checked
     ? price.payPaise === 0
-      ? 'Your wallet covers the whole fee.'
+      ? price.discountPaise > 0 ? 'Your wallet covers the rest.' : 'Your wallet covers the whole fee.'
       : `${formatPaise(price.walletPaise)} from your wallet, the rest by card or UPI.`
     : 'Pay part or all of the fee from it.';
   const balance = `Balance ${formatPaise(balancePaise)}.`;

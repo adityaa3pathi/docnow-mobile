@@ -14,6 +14,8 @@ interface Props {
   bookingId: string;
   /** Unpaid bookings have nothing to refund, so no estimate is fetched. */
   unpaid: boolean;
+  /** A promo code covered the whole fee, so nothing was paid and there is nothing to refund. */
+  freeByPromo?: boolean;
   onClose: () => void;
   onCancelled: () => void;
 }
@@ -31,7 +33,7 @@ const REFUND_STATE_SPLIT: Record<NonNullable<CancelResult['refundStatus']>, stri
   FAILED: REFUND_STATE.FAILED,
 };
 
-export function CancelSheet({ visible, bookingId, unpaid, onClose, onCancelled }: Props) {
+export function CancelSheet({ visible, bookingId, unpaid, freeByPromo, onClose, onCancelled }: Props) {
   const [preview, setPreview] = useState<CancelPreview | null>(null);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const [reason, setReason] = useState('');
@@ -94,7 +96,9 @@ export function CancelSheet({ visible, bookingId, unpaid, onClose, onCancelled }
                   ? `Refund: ${refundDestination(result.refundPaise, result.walletRefundPaise, formatPaise)}.`
                   : wasUnpaid
                     ? 'The time was released. Nothing was charged.'
-                    : 'No refund applies to this cancellation.'}
+                    : freeByPromo
+                      ? 'Nothing was paid for this booking, so there is nothing to refund.'
+                      : 'No refund applies to this cancellation.'}
               </Text>
               {result.refundPaise > 0 && result.refundStatus ? (
                 <Text style={styles.body} accessibilityLiveRegion="polite">{((result.walletRefundPaise ?? 0) > 0 ? REFUND_STATE_SPLIT : REFUND_STATE)[result.refundStatus]}</Text>
@@ -107,7 +111,10 @@ export function CancelSheet({ visible, bookingId, unpaid, onClose, onCancelled }
               <Text style={styles.body}>{unpaid ? 'You have not paid yet, so nothing will be charged.' : 'This cannot be undone.'}</Text>
               {!unpaid ? (
                 <View style={styles.preview} accessibilityLiveRegion="polite">
-                  {preview ? (
+                  {preview && freeByPromo ? (
+                    <Text style={styles.body}>Nothing was paid for this booking (your promo code covered it), so there is nothing to refund.</Text>
+                  ) : null}
+                  {preview && !freeByPromo ? (
                     <Text style={styles.body}>
                       About {formatPaise(preview.refundPaise)} will be refunded ({preview.percent}% of {formatPaise(preview.paidPaise)}). This is an estimate. You will see the final amount after cancelling.
                       {(preview.walletRefundPaise ?? 0) > 0 && preview.refundPaise > 0

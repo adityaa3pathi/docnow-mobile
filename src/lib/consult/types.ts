@@ -47,11 +47,14 @@ export interface CreateBookingResponse {
     consultationId: string;
     status: ConsultationStatus;
     razorpayOrderId: string | null;
-    /** Paise, what Razorpay collects: the fee less the wallet part. 0 when the wallet paid it all. */
+    /** Paise, what Razorpay collects: the fee less the promo and wallet parts. 0 when they cover it all. */
     amountPaise: number;
     /** Paise. Older servers leave these out (then the fee is amountPaise and nothing came from the wallet). */
     feePaise?: number;
     walletPaise?: number;
+    /** Paise taken off by a promo code, and the code (older servers leave these out). */
+    discountPaise?: number;
+    promoCode?: string | null;
     currency: string;
     keyId: string | null;
     holdExpiresAt: string;
@@ -139,6 +142,10 @@ export interface CreateBookingInput {
     useWallet?: boolean;
     /** The wallet amount shown. If the server works out a different one it refuses (409) rather than use it. */
     expectedWalletPaise?: number;
+    /** A promo code; its use is taken with the hold. */
+    promoCode?: string;
+    /** The discount shown. If the server works out a different one it refuses (409) rather than use it. */
+    expectedDiscountPaise?: number;
     /** Family visits: the booker will co-join the call to assist. */
     isCaregiverJoined?: boolean;
     /** DocNow lab reports to share with the doctor (at most 5). */
@@ -477,3 +484,10 @@ export interface DoctorConsultationRecord {
 export type ConsultRoomEvent =
     | { v: 1; type: 'PRESCRIPTION_DRAFTING'; consultationId: string }
     | { v: 1; type: 'PRESCRIPTION_ISSUED'; consultationId: string; prescriptionId: string };
+
+/** A promo code's effect on one doctor's fee (POST /api/consult/promos/check, GET /api/consult/promos). */
+export interface ConsultPromoQuote {
+    code: string;
+    description: string | null;
+    discountPaise: number;
+}

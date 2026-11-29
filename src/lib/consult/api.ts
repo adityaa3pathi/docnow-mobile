@@ -5,7 +5,7 @@ import { api, errorMessage } from '@/lib/api';
 import { CONSENT_VERSION } from './consent';
 import type {
     AvailabilityWindow, BookingView, CancelPreview, CancelResult, CartAddResult, ConsultNote, ConsultationStatus,
-    ConsultAttachment, CreateBookingInput, CreateBookingResponse, DoctorConsultationPage, GuestInfo, DoctorChangeRequest, DoctorConsultationRecord, DoctorGender, DoctorMe, DoctorProfileInput,
+    ConsultAttachment, ConsultPromoQuote, CreateBookingInput, CreateBookingResponse, DoctorConsultationPage, GuestInfo, DoctorChangeRequest, DoctorConsultationRecord, DoctorGender, DoctorMe, DoctorProfileInput,
     DoctorPublicProfile, DoctorSummary, JoinResponse, LeaveEntry, NoteInput, Prescription, PrescriptionInput, ReassignOption,
     Slot, Specialty, VerifyResponse,
 } from './types';
@@ -61,6 +61,10 @@ export const consult = {
     doctors: (specialtyId?: string) => get<DoctorSummary[]>('/api/consult/doctors', { params: specialtyId ? { specialtyId } : undefined }),
     doctor: (id: string) => get<DoctorPublicProfile>(`/api/consult/doctors/${id}`),
     slots: (doctorId: string) => get<Slot[]>(`/api/consult/doctors/${doctorId}/slots`),
+    /** What a promo code takes off this slot's fee. Nothing is used up. */
+    checkPromo: (code: string, slotId: string) => post<ConsultPromoQuote>('/api/consult/promos/check', { code, slotId }),
+    /** Codes this patient can use with this doctor now. */
+    promos: (doctorId: string) => get<ConsultPromoQuote[]>('/api/consult/promos', { params: { doctorId } }),
     createBooking: (body: CreateBookingInput) => post<CreateBookingResponse>('/api/consult/bookings', body),
     bookings: () => get<BookingView[]>('/api/consult/bookings'),
     booking: (id: string) => get<BookingView>(`/api/consult/bookings/${id}`, { timeout: 10_000 }),

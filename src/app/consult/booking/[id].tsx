@@ -320,6 +320,7 @@ export default function BookingScreen() {
         visible={cancelOpen}
         bookingId={booking.consultationId}
         unpaid={booking.status === 'PENDING_PAYMENT'}
+        freeByPromo={(booking.discountPaise ?? 0) > 0 && booking.amountPaise === 0 && (booking.walletPaise ?? 0) === 0}
         onClose={() => setCancelOpen(false)}
         onCancelled={() => {
           void flow.refetch();

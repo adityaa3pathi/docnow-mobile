@@ -322,14 +322,18 @@ export function DoctorDelayCard({ booking, delay, onResolved, onDark = false }: 
           <Text style={styles.optionIcon}>↩️</Text>
           <View style={styles.flex}>
             <Text style={styles.optionTitle}>Request Instant 100% Refund</Text>
-            <Text style={styles.optionSub}>{(booking.walletPaise ?? 0) > 0
-                ? `Cancel and get ${refundDestination(bookingTotalPaise(booking), booking.walletPaise, formatPaise)}.`
-                : `Cancel and get ${formatPaise(booking.amountPaise)} back to your original payment method.`}</Text>
+            <Text style={styles.optionSub}>{bookingTotalPaise(booking) === 0
+                ? 'Cancel the booking. Nothing was paid, so there is nothing to refund.'
+                : (booking.walletPaise ?? 0) > 0
+                  ? `Cancel and get ${refundDestination(bookingTotalPaise(booking), booking.walletPaise, formatPaise)}.`
+                  : `Cancel and get ${formatPaise(booking.amountPaise)} back to your original payment method.`}</Text>
           </View>
         </Pressable>
         {step.kind === 'refund-confirm' ? (
           <View style={styles.confirmBox} testID="refund-confirm-box">
-            <Text style={styles.body}>Cancel this consultation and refund {formatPaise(bookingTotalPaise(booking))} in full?</Text>
+            <Text style={styles.body}>{bookingTotalPaise(booking) === 0
+                ? 'Cancel this consultation? Nothing was paid, so there is nothing to refund.'
+                : `Cancel this consultation and refund ${formatPaise(bookingTotalPaise(booking))} in full?`}</Text>
             <View style={styles.rowGap}>
               <Pressable style={styles.secondary} onPress={() => setStep({ kind: 'options' })} accessibilityRole="button">
                 <Text style={styles.secondaryText}>Keep booking</Text>
