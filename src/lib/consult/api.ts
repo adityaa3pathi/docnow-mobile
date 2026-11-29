@@ -68,6 +68,8 @@ export const consult = {
         post<VerifyResponse>(`/api/consult/bookings/${id}/verify`, body),
     cancelPreview: (id: string) => get<CancelPreview>(`/api/consult/bookings/${id}/cancel-preview`),
     cancel: (id: string, reason?: string) => post<CancelResult>(`/api/consult/bookings/${id}/cancel`, { reason }),
+    /** Moves the booking to another free time of the same doctor, within its rules (P4). */
+    changeTime: (id: string, newSlotId: string) => post<BookingView>(`/api/consult/bookings/${id}/change-time`, { newSlotId }),
     join: (id: string, consent: true) => post<JoinResponse>(`/api/consult/bookings/${id}/join`, { consent, consentVersion: CONSENT_VERSION, channel: 'app' }),
     prescription: (id: string) => get<Prescription>(`/api/consult/bookings/${id}/prescription`),
     prescriptionPdfUrl: (id: string) => `${process.env.EXPO_PUBLIC_API_URL ?? ''}/api/consult/bookings/${id}/prescription.pdf`,

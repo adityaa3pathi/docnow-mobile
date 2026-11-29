@@ -5,6 +5,7 @@ import { ActionButton, Notice } from '@/components/doctor/ui';
 import { Colors, Radius, Shadow, Space, Type } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
 import { formatPaise } from '@/lib/consult/format';
+import { formatIstDateTime } from '@/lib/consult/time';
 import type { CancelPreview, CancelResult } from '@/lib/consult/types';
 
 interface Props {
@@ -103,6 +104,11 @@ export function CancelSheet({ visible, bookingId, unpaid, onClose, onCancelled }
                       About {formatPaise(preview.refundPaise)} will be refunded ({preview.percent}% of {formatPaise(preview.paidPaise)}). This is an estimate. You will see the final amount after cancelling.
                     </Text>
                   ) : null}
+                  {preview?.refundBasisStartsAt ? (
+                    <Text style={styles.muted}>
+                      You changed the time of this booking, so the refund counts from the earliest time it had, {formatIstDateTime(preview.refundBasisStartsAt)}.
+                    </Text>
+                  ) : null}
                   {!preview && !previewError ? <Text style={styles.body}>Checking your refund...</Text> : null}
                   {previewError ? <Text style={styles.errorText}>{previewError}</Text> : null}
                 </View>
@@ -134,6 +140,7 @@ const styles = StyleSheet.create({
   sheet: { gap: Space[3], padding: Space[6], borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, backgroundColor: Colors.surface, ...Shadow.raised },
   title: { ...Type.titleSm, color: Colors.ink },
   body: { ...Type.body, color: Colors.ink },
+  muted: { ...Type.small, color: Colors.inkMuted },
   label: { ...Type.bodyStrong, color: Colors.ink },
   preview: { padding: Space[3], borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surfaceSubtle },
   input: { ...Type.body, minHeight: 80, padding: Space[3], borderWidth: 1, borderColor: Colors.borderStrong, borderRadius: Radius.md, color: Colors.ink, textAlignVertical: 'top' },

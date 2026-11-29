@@ -97,6 +97,22 @@ export interface BookingView extends CreateBookingResponse {
     familyAccess?: 'pending' | 'linked';
     /** Detail view only: uploaded outside records, with signed links that expire within the hour. */
     attachments?: ConsultAttachment[];
+    /** The booker's own bookings: whether the time can be changed now (older servers leave it out). */
+    selfReschedule?: SelfReschedule;
+}
+
+/** Self-serve reschedule: same doctor, until the cutoff before the start, a limited number of times. */
+export interface SelfReschedule {
+    allowed: boolean;
+    /** Why not, in words for the patient; null when allowed. */
+    reason: string | null;
+    used: number;
+    max: number;
+    cutoffMinutes: number;
+    /** How soon a new time may start, from the booking's rules (older servers leave it out). */
+    minLeadMinutes?: number;
+    /** Last moment a change is accepted. */
+    deadline: string;
 }
 
 /** A photo or PDF of an outside record (old prescription, discharge summary, other lab's report). */
@@ -162,6 +178,8 @@ export interface CancelPreview {
     percent: number;
     refundPaise: number;
     paidPaise: number;
+    /** Set when the patient moved the booking: the refund tiers count to this earlier time. */
+    refundBasisStartsAt?: string | null;
 }
 
 export interface CancelResult {
@@ -270,6 +288,10 @@ export interface ConsultRules {
     holdMinutes: number;
     minLeadMinutes: number;
     uploadLimitMb: number;
+    /** A patient can change the time until this long before the start. */
+    rescheduleCutoffMinutes: number;
+    /** Changes allowed per booking; 0 turns self-serve reschedule off. */
+    maxReschedules: number;
 }
 
 export interface PolicyVersion {
