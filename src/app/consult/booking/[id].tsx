@@ -53,6 +53,8 @@ export default function BookingScreen() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [changeOpen, setChangeOpen] = useState(false);
   const [movedTo, setMovedTo] = useState<string | null>(null);
+  // Why the last change was refused when the booking can no longer move (cutoff, limit, changed elsewhere).
+  const [changeNote, setChangeNote] = useState<string | null>(null);
   const autoChangeOpened = useRef(false);
   const [activeCall, setActiveCall] = useState<JoinResponse | null>(null);
   const queryClient = useQueryClient();
@@ -186,7 +188,8 @@ export default function BookingScreen() {
           {forYou ? <BookedForYouBadge booking={booking} /> : <PaymentStatus result={decision.result} fresh={fresh} statusLabel={info.label} doctorId={booking.doctorId} />}
           {summary}
           {forYou ? null : <RefundLine booking={booking} />}
-          {movedTo ? (
+          {/* Only while the booking still sits at the moved-to time (not after a cancel or another move). */}
+          {movedTo && booking.status === 'CONFIRMED' && Date.parse(booking.startsAt) === Date.parse(movedTo) ? (
             <Notice tone="success">Moved to {formatIstDateTime(movedTo)}. Dr. {booking.doctorName} has the new time.</Notice>
           ) : null}
           {!forYou && booking.status === 'CONFIRMED' && booking.selfReschedule && !waiting ? (
@@ -195,7 +198,17 @@ export default function BookingScreen() {
               <Text style={styles.changeBody}>
                 {booking.selfReschedule.allowed ? changeTimeRules(booking.selfReschedule) : booking.selfReschedule.reason}
               </Text>
-              {changeAllowed ? <ActionButton label="Change time" variant="soft" onPress={() => setChangeOpen(true)} /> : null}
+              {changeNote ? <Notice tone="warning">{changeNote}</Notice> : null}
+              {changeAllowed ? (
+                <ActionButton
+                  label="Change time"
+                  variant="soft"
+                  onPress={() => {
+                    setChangeNote(null);
+                    setChangeOpen(true);
+                  }}
+                />
+              ) : null}
             </View>
           ) : null}
           {forFamily && ['CONFIRMED', 'RESCHEDULED', 'WAITING', 'IN_PROGRESS'].includes(booking.status) ? (
@@ -279,15 +292,20 @@ export default function BookingScreen() {
           visible={changeOpen}
           booking={{ ...booking, selfReschedule: booking.selfReschedule }}
           onClose={() => setChangeOpen(false)}
-          onStale={() => {
+          onStale={(message) => {
             setChangeOpen(false);
+            setChangeNote(message);
             void flow.refetch();
+            void queryClient.invalidateQueries({ queryKey: ['consult', 'bookings'] });
           }}
           onChanged={(b) => {
             setChangeOpen(false);
+            setChangeNote(null);
             setMovedTo(b.startsAt);
             void flow.refetch();
             void queryClient.invalidateQueries({ queryKey: ['consult', 'bookings'] });
+            // The doctor's free times changed: the new one is taken, the old one is free again.
+            void queryClient.invalidateQueries({ queryKey: ['consult', 'slots', booking.doctorId] });
           }}
         />
       ) : null}

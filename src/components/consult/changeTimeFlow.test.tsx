@@ -7,7 +7,7 @@ import BookingScreen from '@/app/consult/booking/[id]';
 import { consult } from '@/lib/consult/api';
 import { SLOT_GONE } from '@/lib/consult/changeTime';
 import type { BookingView, SelfReschedule, Slot } from '@/lib/consult/types';
-import { cleanup, flush, render, waitFor } from '@/test-utils/render';
+import { cleanup, deferred, flush, render, waitFor } from '@/test-utils/render';
 import { BookingCard } from './booking-card';
 import { CancelSheet } from './cancel-sheet';
 import { ChangeTimeSheet } from './change-time-sheet';
@@ -18,6 +18,17 @@ vi.mock('expo-router', () => ({
   useLocalSearchParams: () => params.current,
   Stack: { Screen: () => null },
 }));
+// Android back reaches the sheet as the Modal's onRequestClose; keep the latest one to call it.
+const modal = vi.hoisted(() => ({ requestClose: null as null | (() => void) }));
+vi.mock('react-native', async (importOriginal) => {
+  const rn = await importOriginal<typeof import('react-native')>();
+  const { createElement } = await import('react');
+  const Modal = (props: import('react-native').ModalProps) => {
+    if (props.visible) modal.requestClose = props.onRequestClose as () => void;
+    return createElement(rn.Modal, props);
+  };
+  return { ...rn, Modal };
+});
 vi.mock('expo-crypto', () => ({ randomUUID: () => 'uuid-1' }));
 vi.mock('expo-image', () => ({ Image: () => null }));
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn() }));
@@ -91,20 +102,22 @@ async function settle() {
   await flush();
 }
 
-function withQuery(ui: ReactNode) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function withQuery(ui: ReactNode, client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) {
   return <QueryClientProvider client={client}>{ui}</QueryClientProvider>;
 }
 
 let onChanged: ReturnType<typeof vi.fn<(b: BookingView) => void>>;
-let onStale: ReturnType<typeof vi.fn<() => void>>;
+let onStale: ReturnType<typeof vi.fn<(message: string) => void>>;
+let onClose: ReturnType<typeof vi.fn<() => void>>;
 async function mountSheet(b = booking()) {
   onChanged = vi.fn<(b: BookingView) => void>();
-  onStale = vi.fn<() => void>();
-  await render(withQuery(<ChangeTimeSheet visible booking={b} onClose={() => {}} onChanged={onChanged} onStale={onStale} />));
+  onStale = vi.fn<(message: string) => void>();
+  onClose = vi.fn<() => void>();
+  await render(withQuery(<ChangeTimeSheet visible booking={b} onClose={onClose} onChanged={onChanged} onStale={onStale} />));
   await settle();
 }
-const axios409 = (error: string) => Object.assign(new Error(error), { isAxiosError: true, response: { status: 409, data: { error } } });
+const axiosError = (status: number, error: string) => Object.assign(new Error(error), { isAxiosError: true, response: { status, data: { error } } });
+const axios409 = (error: string) => axiosError(409, error);
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -152,8 +165,41 @@ describe('change-time sheet', () => {
     await click(firstSlot());
     await click(byLabelStart('Move to'));
     await flush();
-    expect(onStale).toHaveBeenCalled();
+    expect(onStale).toHaveBeenCalledWith('The time can be changed only until 2 hours before the start.');
     expect(slots).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [400, 'This time starts too soon. Please pick a later time.'],
+    [404, 'Slot not available'],
+  ])('a %i about the picked time clears it and shows fresh times', async (status, error) => {
+    const slots = vi.spyOn(consult, 'slots').mockResolvedValueOnce([slotA, slotB]).mockResolvedValueOnce([slotB]);
+    vi.spyOn(consult, 'changeTime').mockRejectedValue(axiosError(status, error));
+    await mountSheet();
+    await click(firstSlot());
+    await click(byLabelStart('Move to'));
+    await waitFor(() => expect(slots).toHaveBeenCalledTimes(2));
+    await settle();
+    expect(text()).toContain(error);
+    expect(onStale).not.toHaveBeenCalled();
+    expect(byLabel('Pick a new time')?.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('back (Escape on web) does not close the sheet while the move is being sent', async () => {
+    vi.spyOn(consult, 'slots').mockResolvedValue([slotA]);
+    const pending = deferred<BookingView>();
+    vi.spyOn(consult, 'changeTime').mockReturnValue(pending.promise);
+    await mountSheet();
+    await click(firstSlot());
+    await click(byLabelStart('Move to'));
+    await act(async () => modal.requestClose?.());
+    expect(onClose).not.toHaveBeenCalled();
+    pending.resolve({ ...booking(), startsAt: slotA.startsAt });
+    await flush();
+    expect(onChanged).toHaveBeenCalled();
+    // Not busy any more: back closes again.
+    await act(async () => modal.requestClose?.());
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("hides the current time and times sooner than the booking's lead time", async () => {
@@ -197,6 +243,8 @@ describe('booking screen', () => {
   it('opens the sheet straight away from ?change=1 and confirms the move', async () => {
     params.current = { id: 'c1', change: '1' };
     flowState.booking = booking();
+    // The reload after the move returns the booking at its new time.
+    flowState.refetch.mockImplementation(() => void (flowState.booking = booking({ startsAt: slotA.startsAt })));
     vi.spyOn(consult, 'slots').mockResolvedValue([slotA]);
     vi.spyOn(consult, 'changeTime').mockResolvedValue({ ...booking(), startsAt: slotA.startsAt });
     await render(withQuery(<BookingScreen />));
@@ -207,6 +255,48 @@ describe('booking screen', () => {
     await flush();
     expect(text()).toContain('Dr. Meera has the new time.');
     expect(flowState.refetch).toHaveBeenCalled();
+  });
+
+  it('after a move, refreshes the doctor\'s free times and drops the notice once the booking is cancelled', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    params.current = { id: 'c1', change: '1' };
+    flowState.booking = booking();
+    vi.spyOn(consult, 'slots').mockResolvedValue([slotA]);
+    vi.spyOn(consult, 'changeTime').mockResolvedValue({ ...booking(), startsAt: slotA.startsAt });
+    const view = await render(withQuery(<BookingScreen />, client));
+    await settle();
+    await click(firstSlot());
+    await click(byLabelStart('Move to'));
+    await flush();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['consult', 'slots', 'd1'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['consult', 'bookings'] });
+
+    flowState.booking = booking({ startsAt: slotA.startsAt });
+    await view.rerender(withQuery(<BookingScreen />, client));
+    expect(text()).toContain('has the new time.');
+    flowState.booking = booking({ startsAt: slotA.startsAt, status: 'CANCELLED' });
+    await view.rerender(withQuery(<BookingScreen />, client));
+    expect(text()).not.toContain('has the new time.');
+  });
+
+  it('when the booking changed elsewhere, closes the sheet and says why on the screen', async () => {
+    const message = 'Your consultation changed meanwhile. Please refresh and try again.';
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+    params.current = { id: 'c1', change: '1' };
+    flowState.booking = booking();
+    vi.spyOn(consult, 'slots').mockResolvedValue([slotA]);
+    vi.spyOn(consult, 'changeTime').mockRejectedValue(axios409(message));
+    await render(withQuery(<BookingScreen />, client));
+    await settle();
+    await click(firstSlot());
+    await click(byLabelStart('Move to'));
+    await flush();
+    expect(text()).not.toContain('Change the time');
+    expect(text()).toContain(message);
+    expect(flowState.refetch).toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['consult', 'bookings'] });
   });
 
   it('says why the time can no longer be changed, without a button', async () => {

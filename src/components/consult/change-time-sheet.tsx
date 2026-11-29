@@ -17,28 +17,36 @@ interface Props {
   booking: BookingView & { selfReschedule: SelfReschedule };
   onClose: () => void;
   onChanged: (b: BookingView) => void;
-  /** The booking can no longer move (cutoff passed, limit reached, changed elsewhere): reload it. */
-  onStale: () => void;
+  /** The booking can no longer move (cutoff passed, limit reached, changed elsewhere): reload it and show why. */
+  onStale: (message: string) => void;
+}
+
+/** Answers that mean the picked time itself is gone or too soon now: pick again from fresh times. */
+function slotProblem(status: number | undefined, message: string): boolean {
+  return (status === 409 && message === SLOT_GONE) || status === 404 || status === 400;
 }
 
 /** Pick another free time with the same doctor. Free; the rules come from the booking. */
 export function ChangeTimeSheet(props: Props) {
   const insets = useSafeAreaInsets();
+  // Kept here so Android back can't close the sheet while a move is being sent.
+  const [busy, setBusy] = useState(false);
   return (
-    <Modal visible={props.visible} animationType="slide" transparent onRequestClose={props.onClose}>
+    <Modal visible={props.visible} animationType="slide" transparent onRequestClose={() => {
+        if (!busy) props.onClose();
+      }}>
       <View style={styles.backdrop}>
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Space[6]) }]} testID="change-time-sheet">
           {/* Mounted only while open, so every opening starts clean: no old error, choice or list. */}
-          {props.visible ? <Body {...props} /> : null}
+          {props.visible ? <Body {...props} busy={busy} setBusy={setBusy} /> : null}
         </View>
       </View>
     </Modal>
   );
 }
 
-function Body({ booking, onClose, onChanged, onStale }: Props) {
+function Body({ booking, onClose, onChanged, onStale, busy, setBusy }: Props & { busy: boolean; setBusy: (b: boolean) => void }) {
   const [picked, setPicked] = useState<Slot | null>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const dr = `Dr. ${booking.doctorName}`;
 
@@ -64,15 +72,15 @@ function Body({ booking, onClose, onChanged, onStale }: Props) {
     } catch (e) {
       hapticNotify(NotificationFeedbackType.Error);
       const message = friendlyError(e, 'We could not change the time.');
-      if (errorStatus(e) === 409 && message !== SLOT_GONE) {
-        // Not about this slot: the booking itself can't move now. The screen shows why.
-        onStale();
-        return;
-      }
-      // Someone took that time first: show fresh times and keep the sheet open.
-      if (errorStatus(e) === 409) {
+      const status = errorStatus(e);
+      if (slotProblem(status, message)) {
+        // Someone took that time first, or it is now too soon: show fresh times and keep the sheet open.
         setPicked(null);
         void query.refetch();
+      } else if (status === 409) {
+        // Not about this slot: the booking itself can't move now. The screen reloads and shows why.
+        onStale(message);
+        return;
       }
       setError(message);
     } finally {
