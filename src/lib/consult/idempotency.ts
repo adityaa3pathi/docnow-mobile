@@ -5,6 +5,9 @@ import type { AsyncStore } from './bookingFlow';
 
 const PREFIX = 'consult-attempt:';
 
+/** Every way a booking can be paid that gets its own key: card only (''), and with the wallet. */
+export const ATTEMPT_VARIANTS = ['', 'wallet'] as const;
+
 const keyName = (slotId: string, patientId: string, variant: string) => `${PREFIX}${slotId}:${patientId}${variant ? `:${variant}` : ''}`;
 
 export function sanitizeKey(id: string): string {

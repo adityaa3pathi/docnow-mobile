@@ -110,7 +110,7 @@ export function CancelSheet({ visible, bookingId, unpaid, onClose, onCancelled }
                   {preview ? (
                     <Text style={styles.body}>
                       About {formatPaise(preview.refundPaise)} will be refunded ({preview.percent}% of {formatPaise(preview.paidPaise)}). This is an estimate. You will see the final amount after cancelling.
-                      {(preview.walletPaidPaise ?? 0) > 0 && preview.refundPaise > 0
+                      {(preview.walletRefundPaise ?? 0) > 0 && preview.refundPaise > 0
                         ? ` It goes back the way you paid: ${refundDestination(preview.refundPaise, preview.walletRefundPaise, formatPaise)}.`
                         : ''}
                     </Text>

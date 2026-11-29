@@ -23,6 +23,13 @@ describe('walletRupeesToPaise', () => {
         expect(walletRupeesToPaise(123.45)).toBe(12345);
         expect(walletRupeesToPaise(99.999)).toBe(10000);
     });
+    it('rounds a third decimal as the server does, not as floats do', () => {
+        expect(walletRupeesToPaise(1.005)).toBe(101);
+        expect(walletRupeesToPaise(2.675)).toBe(268);
+        expect(walletRupeesToPaise(1.004)).toBe(100);
+        expect(walletRupeesToPaise(500)).toBe(50000);
+        expect(walletRupeesToPaise(1e-7)).toBe(0);
+    });
     it('treats missing or negative balances as nothing', () => {
         expect(walletRupeesToPaise(undefined)).toBe(0);
         expect(walletRupeesToPaise(-5)).toBe(0);

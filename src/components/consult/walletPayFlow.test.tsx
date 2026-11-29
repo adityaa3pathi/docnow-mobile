@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import BookScreen from '@/app/consult/book';
 import { account } from '@/lib/account/api';
 import { consult, people, type Person } from '@/lib/consult/api';
+import { forgetKeys, keyFor } from '@/lib/consult/store';
 import type { BookingView, CreateBookingResponse } from '@/lib/consult/types';
 import { cleanup, flush, render, waitFor } from '@/test-utils/render';
 import { BookingCard } from './booking-card';
@@ -171,6 +172,45 @@ describe('Review and pay with the DocNow wallet', () => {
     expect(byLabel('Pay ₹500')).not.toBeNull();
   });
 
+  it('after a try with an unknown outcome, the tick stays put so the retry replays the same key', async () => {
+    wallet(200);
+    const create = vi.spyOn(consult, 'createBooking').mockRejectedValueOnce({ isAxiosError: true });
+    await render(withQuery(<BookScreen />));
+    await waitFor(() => expect($('wallet-toggle')).not.toBeNull());
+    await tap($('wallet-toggle'));
+    await tap(byLabel('Pay ₹300'));
+    expect(text()).toContain('We could not reach the server.');
+    expect($('wallet-toggle')?.getAttribute('aria-disabled')).toBe('true');
+    expect(text()).toContain('Your last try may still be going through, so try again with the same choice.');
+    await tap($('wallet-toggle'));
+    expect($('wallet-toggle')?.getAttribute('aria-checked')).toBe('true');
+
+    create.mockResolvedValue(created({ amountPaise: 30000, feePaise: 50000, walletPaise: 20000 }));
+    await tap(byLabel('Pay ₹300'));
+    expect(create.mock.calls[1][0].idempotencyKey).toBe(create.mock.calls[0][0].idempotencyKey);
+  });
+
+  it('a free consultation never says it is paid from the wallet', async () => {
+    wallet(200);
+    vi.mocked(consult.doctor).mockResolvedValue({ id: 'd1', displayName: 'Dr Rao', consultationFee: 0, specialty: { id: 'x', name: 'GP', slug: 'gp' } } as never);
+    await render(withQuery(<BookScreen />));
+    await waitFor(() => expect(text()).toContain('Review and pay'));
+    await flush();
+    expect($('wallet-toggle')).toBeNull();
+    expect(text()).not.toContain('from wallet');
+    expect(text()).not.toContain('Paid from your DocNow wallet');
+  });
+
+  it('a ₹1 fee the wallet cannot cover leaves it nothing to pay (card minimum), so there is no tick', async () => {
+    wallet(0.5);
+    vi.mocked(consult.doctor).mockResolvedValue({ id: 'd1', displayName: 'Dr Rao', consultationFee: 1, specialty: { id: 'x', name: 'GP', slug: 'gp' } } as never);
+    await render(withQuery(<BookScreen />));
+    await waitFor(() => expect(text()).toContain('Review and pay'));
+    await flush();
+    expect($('wallet-toggle')).toBeNull();
+    expect(byLabel('Pay ₹1')).not.toBeNull();
+  });
+
   it('a wallet that cannot be read leaves card payment as it was', async () => {
     vi.spyOn(account, 'wallet').mockRejectedValue(new Error('down'));
     await render(withQuery(<BookScreen />));
@@ -189,6 +229,17 @@ function booking(over: Partial<BookingView> = {}): BookingView {
     paymentCaptured: true, underStaffCheck: false, refundPaise: 0, refundStatus: null, type: 'VIDEO', hasPrescription: false, ...over,
   } as BookingView;
 }
+
+describe('settled bookings', () => {
+  it('forget the key however the booking was paid', async () => {
+    const plain = await keyFor('s1', 'p-self');
+    const withWallet = await keyFor('s1', 'p-self', 'wallet');
+    await forgetKeys('s1', 'p-self');
+    expect(attemptKeys()).toEqual([]);
+    expect(await keyFor('s1', 'p-self')).not.toBe(plain);
+    expect(await keyFor('s1', 'p-self', 'wallet')).not.toBe(withWallet);
+  });
+});
 
 describe('after booking', () => {
   it('the booking card shows the whole fee, card and wallet together', async () => {

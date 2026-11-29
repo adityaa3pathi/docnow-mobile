@@ -5,7 +5,7 @@ import { useAuth } from '@/lib/auth';
 import { decide, resumeAction } from '@/lib/consult/bookingFlow';
 import { consult, errorStatus } from '@/lib/consult/api';
 import { acquire, anyCheckoutOpen, release, resumeKey } from '@/lib/consult/checkoutLock';
-import { clearActiveBooking, forgetKey, loadActiveBooking } from '@/lib/consult/store';
+import { clearActiveBooking, forgetKeys, loadActiveBooking } from '@/lib/consult/store';
 import { serverNow } from '@/lib/consult/time';
 import { useAppActive } from './use-app-active';
 
@@ -50,7 +50,7 @@ export function useResumeBooking() {
       const now = serverNow();
       if (resumeAction(saved, userId, view, now) === 'clear') {
         const d = decide(view, { nowMs: now, confirmStartedAt: null });
-        if (!(d.kind === 'result' && d.result === 'booked')) await forgetKey(saved.slotId, saved.patientId);
+        if (!(d.kind === 'result' && d.result === 'booked')) await forgetKeys(saved.slotId, saved.patientId);
         const current = await loadActiveBooking();
         if (current?.id === saved.id) await clearActiveBooking();
         return;

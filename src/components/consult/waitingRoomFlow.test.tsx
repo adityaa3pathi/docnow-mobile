@@ -258,6 +258,21 @@ describe('doctor late resolution', () => {
     expect(reassign).toHaveBeenCalledWith('c-1', 'slot-n');
   });
 
+  it('a wallet-paid booking offers the whole fee and says where each part goes back', async () => {
+    vi.useFakeTimers({ now: START + 6 * MIN, toFake: ['Date', 'setInterval', 'clearInterval'] });
+    vi.spyOn(consult, 'cancel').mockResolvedValue({ status: 'REFUNDED', refundPaise: 50000, walletRefundPaise: 20000, refundStatus: 'PENDING' });
+    await mount(booking({ status: 'WAITING', amountPaise: 30000, feePaise: 50000, walletPaise: 20000 }));
+
+    expect($('delay-refund')?.textContent).toContain('Cancel and get ₹200 back to your DocNow wallet and ₹300 to your card/UPI.');
+    await tap('delay-refund');
+    expect($('refund-confirm-box')?.textContent).toContain('refund ₹500 in full');
+    await tap('delay-refund-confirm');
+    await waitFor(() => expect($('delay-refunded')).not.toBeNull());
+    expect($('delay-refunded')?.textContent).toContain('₹200 back to your DocNow wallet and ₹300 to your card/UPI.');
+    expect($('delay-refunded')?.textContent).toContain('The card/UPI part usually shows within 5–7 working days.');
+    expect($('delay-refunded')?.textContent).not.toContain('original payment method');
+  });
+
   it('requests the 100% refund with reason DOCTOR_LATE and shows the refund status and ETA', async () => {
     vi.useFakeTimers({ now: START + 6 * MIN, toFake: ['Date', 'setInterval', 'clearInterval'] });
     const cancel = vi.spyOn(consult, 'cancel').mockResolvedValue({ status: 'CANCELLED', refundPaise: 50000, refundStatus: 'PENDING' });

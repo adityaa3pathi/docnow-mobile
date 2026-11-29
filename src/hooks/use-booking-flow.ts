@@ -8,7 +8,7 @@ import {
 } from '@/lib/consult/bookingFlow';
 import { consult, errorStatus, friendlyError } from '@/lib/consult/api';
 import { acquire, checkoutKey, release } from '@/lib/consult/checkoutLock';
-import { clearActiveBooking, forgetKey, loadActiveBooking, loadCheckoutOpened, markCheckoutOpened } from '@/lib/consult/store';
+import { clearActiveBooking, forgetKeys, loadActiveBooking, loadCheckoutOpened, markCheckoutOpened } from '@/lib/consult/store';
 import { secondsUntil, serverNow } from '@/lib/consult/time';
 import type { BookingView, VerifyOutcome } from '@/lib/consult/types';
 import { openCheckout, type PaymentResult } from '@/lib/razorpay';
@@ -156,7 +156,7 @@ export function useBookingFlow(id: string, enabled: boolean) {
       if (saved?.id !== id || saved.userId !== userId) return;
       // A settled booking must not hand its key to the next attempt, booked ones included:
       // after a later cancel, rebooking that slot replayed the dead key and hit "booking ended".
-      await forgetKey(saved.slotId, saved.patientId);
+      await forgetKeys(saved.slotId, saved.patientId);
       const current = await loadActiveBooking();
       if (current?.id === id) await clearActiveBooking();
     })();

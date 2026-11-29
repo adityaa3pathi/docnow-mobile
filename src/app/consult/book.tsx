@@ -46,6 +46,10 @@ export default function BookScreen() {
   // DocNow wallet: the balance in paise (null until loaded, or when it can't be read) and the tick.
   const [walletBalancePaise, setWalletBalancePaise] = useState<number | null>(null);
   const [useWallet, setUseWallet] = useState(false);
+  // A try whose outcome is unknown (timeout, still being set up, ...) keeps its key, so the retry
+  // replays it. Flipping the wallet tick would use the other key and trip over that try's own hold,
+  // so the tick stays as it was for that person until a try settles.
+  const [lockedFor, setLockedFor] = useState<string | null>(null);
 
   const loadWallet = useCallback(async () => {
     try {
@@ -169,6 +173,7 @@ export default function BookScreen() {
     } catch (e) {
       const action = mapCreateError(errorStatus(e), errorText(e));
       if (action.forgetKey) await forgetKey(slot.id, personId, variant);
+      setLockedFor(action.forgetKey ? null : personId);
       const message = friendlyError(e);
       if (action.kind === 'wallet_changed') {
         await loadWallet();
@@ -196,7 +201,10 @@ export default function BookScreen() {
 
   const price = consultPrice(Math.round(doctor.consultationFee * 100), walletBalancePaise ?? 0, useWallet);
   const fromWallet = price.walletPaise > 0;
-  const walletOnly = price.payPaise === 0;
+  const walletOnly = fromWallet && price.payPaise === 0;
+  // The ₹1 card minimum can leave the wallet nothing to pay (a fee of ₹1 or less): no tick then.
+  const walletUsable = consultPrice(price.feePaise, walletBalancePaise ?? 0, true).walletPaise > 0;
+  const walletLocked = lockedFor !== null && lockedFor === personId;
   const payLabel = walletOnly ? `Book · ${formatPaise(price.walletPaise)} from wallet` : `Pay ${formatPaise(price.payPaise)}`;
   const busyLabel = walletOnly ? 'Booking' : 'Getting your payment ready';
   return (
@@ -215,8 +223,11 @@ export default function BookScreen() {
         amount={formatPaise(price.payPaise)}
       />
 
-      {(walletBalancePaise ?? 0) > 0 ? (
-        <WalletToggle balancePaise={walletBalancePaise ?? 0} checked={useWallet} onChange={setUseWallet} price={price} disabled={busy} />
+      {walletUsable ? (
+        <View style={styles.wallet}>
+          <WalletToggle balancePaise={walletBalancePaise ?? 0} checked={useWallet} onChange={setUseWallet} price={price} disabled={busy || walletLocked} />
+          {walletLocked ? <Text style={styles.sub}>Your last try may still be going through, so try again with the same choice.</Text> : null}
+        </View>
       ) : null}
 
       <View style={styles.card}>
@@ -301,5 +312,6 @@ const styles = StyleSheet.create({
   buttonText: { color: Colors.primaryForeground, fontWeight: '700', fontSize: 16 },
   disabled: { opacity: 0.5 },
   note: { textAlign: 'center', fontSize: 12, color: Colors.mutedForeground },
+  wallet: { gap: 6 },
   sub: { fontSize: 13, color: Colors.mutedForeground, marginBottom: 4 },
 });

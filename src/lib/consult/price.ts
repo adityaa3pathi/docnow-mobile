@@ -10,11 +10,19 @@ export interface ConsultPrice {
     payPaise: number;
 }
 
-/** Wallet balances are rupees (a float); the server rounds them to whole paise the same way. */
+/**
+ * Wallet balances are rupees (a float). The server reads them as FLOOR(ROUND(balance::numeric, 2) * 100):
+ * Postgres turns the float into a 15-digit decimal, then rounds half away from zero. Doing the same on
+ * the decimal digits matters: 1.005 * 100 is 100.4999... in floats (100), but the server gets 101, and
+ * a mismatch would refuse every wallet booking with "balance just changed".
+ */
 export function walletRupeesToPaise(balance: number | null | undefined): number {
     if (typeof balance !== 'number' || !Number.isFinite(balance) || balance <= 0) return 0;
-    // The server rounds to 2 decimals first (ROUND(balance, 2) * 100); this matches it for real balances.
-    return Math.round(balance * 100);
+    const digits = balance.toPrecision(15);
+    if (/e/i.test(digits)) return Math.round(balance * 100);
+    const [whole, frac = ''] = digits.split('.');
+    const f = (frac + '000').slice(0, 3);
+    return Number(whole) * 100 + Number(f.slice(0, 2)) + (Number(f[2]) >= 5 ? 1 : 0);
 }
 
 /** Razorpay's smallest payment (₹1). The card is never left a smaller share (same rule as the server). */
