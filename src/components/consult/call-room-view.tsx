@@ -18,6 +18,8 @@ export interface Props {
   toolsLabel?: string;
   /** Patient only: shown over the call while the doctor is not in the room (the late-doctor card). */
   renderWaitingAid?: (ctx: WaitingAidContext) => React.ReactNode;
+  /** Shown on the video for the whole call (the doctor's allergy banner). */
+  alert?: React.ReactNode;
 }
 
 export interface WaitingAidContext {

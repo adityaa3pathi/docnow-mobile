@@ -66,7 +66,8 @@ export function intakeFromPerson(p: Person): IntakeDraft {
         phone: p.phone ? formatMobile(p.phone) : '',
         preferredLanguage: p.preferredLanguage ?? 'hi',
         chronicConditions: p.chronicConditions ?? [],
-        allergies: p.allergies ?? [],
+        // A confirmed empty list is the "None" chip; never asked is no chip at all.
+        allergies: p.allergies?.length ? p.allergies : p.allergiesConfirmedAt ? [NONE] : [],
         currentMedications: p.currentMedications ?? [],
         isCaregiverJoined: true,
         attachedReportIds: [],
@@ -93,13 +94,21 @@ export function bookingExtras(d: IntakeDraft): { isCaregiverJoined: boolean; att
     };
 }
 
-/** The profile part of the intake, saved on the person for all future bookings. */
+/**
+ * The profile part of the intake, saved on the person for all future bookings. Allergies: "None"
+ * confirms no known allergies; nothing picked leaves what is stored alone, because an empty list
+ * would wipe an earlier answer.
+ */
 export function intakePatch(d: IntakeDraft): PersonIntake {
+    const allergies = chipsForServer(d.allergies);
+    const allergyPart: Pick<PersonIntake, 'allergies' | 'noKnownAllergies'> = allergies.length
+        ? { allergies }
+        : d.allergies.includes(NONE) ? { noKnownAllergies: true } : {};
     return {
         phone: d.phone.trim() ? normalizeMobile(d.phone) : null,
         preferredLanguage: d.preferredLanguage,
         chronicConditions: chipsForServer(d.chronicConditions),
-        allergies: chipsForServer(d.allergies),
+        ...allergyPart,
         currentMedications: d.currentMedications,
     };
 }

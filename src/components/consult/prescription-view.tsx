@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Radius } from '@/constants/theme';
+import { medicineParts } from '@/lib/consult/medicine';
 import { formatIstDateTime } from '@/lib/consult/time';
 import type { Prescription } from '@/lib/consult/types';
 
@@ -23,17 +24,17 @@ export function PrescriptionView({ prescription }: Props) {
           <Text style={styles.muted}>No medicines prescribed.</Text>
         ) : (
           <View style={styles.list}>
-            {medicines.map((m, i) => (
-              <View key={i} style={styles.medicineCard}>
-                <Text style={styles.medName}>
-                  {m.name}
-                  {m.dose ? ` · ${m.dose}` : ''}
-                </Text>
-                <Text style={styles.medDetail}>
-                  {[m.frequency, m.duration, m.instructions].filter(Boolean).join(' · ')}
-                </Text>
-              </View>
-            ))}
+            {medicines.map((m, i) => {
+              // Reads both shapes: structured medicines and ones issued before those fields.
+              const parts = medicineParts(m);
+              return (
+                <View key={i} style={styles.medicineCard}>
+                  <Text style={styles.medName}>{parts.title}</Text>
+                  {parts.plan.length ? <Text style={styles.medDetail}>{parts.plan.join(' · ')}</Text> : null}
+                  {parts.instructions ? <Text style={styles.medDetail}>{parts.instructions}</Text> : null}
+                </View>
+              );
+            })}
           </View>
         )}
       </View>

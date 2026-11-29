@@ -3,14 +3,22 @@
  * The pad writes two server records: the consultation note (complaints, findings, diagnosis)
  * and the prescription itself (medicines, tests, advice). Limits mirror the server's zod schemas.
  */
-import type { ConsultRoomEvent, Medicine, NoteInput, Prescription, PrescriptionInput, RecommendedTest } from './types';
+import type { ConsultRoomEvent, DoseTime, FoodTiming as ServerFoodTiming, Medicine, NoteInput, Prescription, PrescriptionInput, RecommendedTest } from './types';
 
 export const COMPLAINT_PRESETS = ['Fever', 'Cough', 'Headache', 'Cold', 'Body ache', 'Sore throat', 'Acidity', 'Hypertension', 'Diabetes follow-up'] as const;
-export const MEDICINE_PRESETS = ['Paracetamol 650mg', 'Amoxicillin 500mg', 'Pantoprazole 40mg', 'Cetirizine 10mg', 'Azithromycin 500mg', 'ORS sachet'] as const;
+/** Name and strength apart, so the prescription (and later the reminders) can read each. */
+export const MEDICINE_PRESETS: readonly { name: string; strength: string }[] = [
+    { name: 'Paracetamol', strength: '650 mg' },
+    { name: 'Amoxicillin', strength: '500 mg' },
+    { name: 'Pantoprazole', strength: '40 mg' },
+    { name: 'Cetirizine', strength: '10 mg' },
+    { name: 'Azithromycin', strength: '500 mg' },
+    { name: 'ORS sachet', strength: '' },
+];
 export const TEST_PRESETS = ['CBC', 'Thyroid Profile', 'Lipid Profile', 'HbA1c', 'Vitamin D', 'LFT'] as const;
 
 export const DOSAGES = ['1-0-1', '1-0-0', '0-0-1', '1-1-1', 'SOS'] as const;
-export const FOOD_TIMINGS = ['Before Food', 'After Food', 'With Food'] as const;
+export const FOOD_TIMINGS = ['Before Food', 'After Food', 'With Food', 'Empty Stomach'] as const;
 export const DURATIONS = ['3 Days', '5 Days', '7 Days', '14 Days'] as const;
 
 export type Dosage = (typeof DOSAGES)[number];
@@ -20,6 +28,7 @@ export const LIMITS = {
     medicines: 20,
     tests: 10,
     medicineName: 120,
+    strength: 40,
     duration: 60,
     complaints: 2000,
     findings: 2000,
@@ -30,6 +39,8 @@ export const LIMITS = {
 export interface PadMedicine {
     id: string;
     name: string;
+    /** e.g. "650 mg". Drafts saved before this field have none. */
+    strength?: string;
     dosage: Dosage;
     timing: FoodTiming;
     /** A preset such as "5 Days", or the doctor's own text. */
@@ -47,13 +58,29 @@ export interface PadDraft {
 
 export const emptyDraft = (): PadDraft => ({ complaints: [], findings: '', diagnosis: '', advice: '', medicines: [], tests: [] });
 
-const DOSAGE_WORDS: Record<Dosage, string> = {
-    '1-0-1': '1-0-1 (morning, night)',
-    '1-0-0': '1-0-0 (morning)',
-    '0-0-1': '0-0-1 (night)',
-    '1-1-1': '1-1-1 (morning, afternoon, night)',
-    SOS: 'SOS (only when needed)',
+/** The pad's dosage chips as the server's morning/afternoon/night times. */
+const DOSE_TIMES_OF: Record<Dosage, DoseTime[]> = {
+    '1-0-1': ['MORNING', 'NIGHT'],
+    '1-0-0': ['MORNING'],
+    '0-0-1': ['NIGHT'],
+    '1-1-1': ['MORNING', 'AFTERNOON', 'NIGHT'],
+    SOS: [],
 };
+
+const FOOD_OF: Record<FoodTiming, ServerFoodTiming> = {
+    'Before Food': 'BEFORE_FOOD',
+    'After Food': 'AFTER_FOOD',
+    'With Food': 'WITH_FOOD',
+    'Empty Stomach': 'EMPTY_STOMACH',
+};
+
+/** "5 Days" (or a typed "10 days") as a number; anything else ("1 Month", "Until review") stays text. */
+export function durationDaysOf(text: string): number | null {
+    const m = /^(\d{1,3})\s*days?$/i.exec(text.trim());
+    if (!m) return null;
+    const n = Number(m[1]);
+    return n >= 1 && n <= 365 ? n : null;
+}
 
 export function isEmptyDraft(d: PadDraft): boolean {
     return !d.complaints.length && !d.findings.trim() && !d.diagnosis.trim() && !d.advice.trim() && !d.medicines.length && !d.tests.length;
@@ -81,9 +108,10 @@ export function upsertMedicine(list: PadMedicine[], med: PadMedicine): PadMedici
 }
 
 /** Problems with one medicine line before it is added to the list. */
-export function medicineError(med: Pick<PadMedicine, 'name' | 'duration'>): string | null {
+export function medicineError(med: Pick<PadMedicine, 'name' | 'duration' | 'strength'>): string | null {
     if (!med.name.trim()) return 'Enter the medicine name.';
     if (med.name.trim().length > LIMITS.medicineName) return `Medicine name must be under ${LIMITS.medicineName} characters.`;
+    if ((med.strength ?? '').trim().length > LIMITS.strength) return `Strength must be under ${LIMITS.strength} characters.`;
     if (!med.duration.trim()) return 'Choose how long it should be taken.';
     if (med.duration.trim().length > LIMITS.duration) return 'Duration is too long.';
     return null;
@@ -113,13 +141,22 @@ export function validatePad(d: PadDraft): string[] {
     return errors;
 }
 
+/**
+ * A pad line in the server's structured shape: times of day, food timing and days as fields (what
+ * medicine reminders are built from). SOS and durations that are not whole days stay as text.
+ */
 export function toMedicine(m: PadMedicine): Medicine {
+    const days = durationDaysOf(m.duration);
     return {
         name: m.name.trim(),
+        strength: (m.strength ?? '').trim(),
         dose: '',
-        frequency: DOSAGE_WORDS[m.dosage],
-        duration: m.duration.trim(),
-        instructions: m.timing,
+        frequency: m.dosage === 'SOS' ? 'Only when needed (SOS)' : '',
+        doseTimes: DOSE_TIMES_OF[m.dosage],
+        foodTiming: FOOD_OF[m.timing],
+        durationDays: days,
+        duration: days ? '' : m.duration.trim(),
+        instructions: '',
     };
 }
 
@@ -177,6 +214,7 @@ export function parseDraft(raw: string | null, now = Date.now()): PadDraft | nul
         const medicines = d.medicines.filter(
             (m): m is PadMedicine =>
                 !!m && typeof m.id === 'string' && typeof m.name === 'string' && typeof m.duration === 'string' &&
+                (m.strength === undefined || typeof m.strength === 'string') &&
                 (DOSAGES as readonly string[]).includes(m.dosage) && (FOOD_TIMINGS as readonly string[]).includes(m.timing),
         );
         const tests = d.tests.filter((t): t is RecommendedTest => !!t && typeof t.code === 'string' && typeof t.name === 'string');

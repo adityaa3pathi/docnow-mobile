@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { AllergyAlert } from '@/components/doctor/allergy-alert';
 import { ActionButton, Notice } from '@/components/doctor/ui';
 import { Colors, Radius } from '@/constants/theme';
 import { doctor, friendlyError } from '@/lib/consult/api';
@@ -23,6 +24,7 @@ import {
   serializeDraft,
   TEST_PRESETS,
   toggleComplaint,
+  toMedicine,
   upsertMedicine,
   validatePad,
   type Dosage,
@@ -30,6 +32,7 @@ import {
   type PadDraft,
   type PadMedicine,
 } from '@/lib/consult/prescriptionPad';
+import { medicineParts } from '@/lib/consult/medicine';
 import type { ConsultNote, ConsultRoomEvent, Prescription } from '@/lib/consult/types';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';
 import { catalogApi } from '@/lib/tests/api';
@@ -51,18 +54,21 @@ interface Props {
   /** Complete the consultation right after issuing. Off inside a call, since ending closes the room. */
   completeOnIssue: boolean;
   onIssued: (result: IssuedResult) => void;
+  /** The patient's allergies, shown on top of the pad. */
+  patient?: { allergies?: string[]; allergiesConfirmedAt?: string | null };
 }
 
 interface Builder {
   editingId: string | null;
   name: string;
+  strength: string;
   dosage: Dosage;
   timing: FoodTiming;
   duration: string;
   customDuration: boolean;
 }
 
-const freshBuilder = (): Builder => ({ editingId: null, name: '', dosage: '1-0-1', timing: 'After Food', duration: '5 Days', customDuration: false });
+const freshBuilder = (): Builder => ({ editingId: null, name: '', strength: '', dosage: '1-0-1', timing: 'After Food', duration: '5 Days', customDuration: false });
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 const savedLabel = (ms: number) =>
   new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms)).toUpperCase();
@@ -98,7 +104,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
  * bottom sheet. Everything typed is saved on this phone every 5 seconds, so a dropped call or a
  * closed app never loses a half-written prescription; the draft is deleted once issued.
  */
-export function PrescriptionPad({ consultationId, initialNote, publish, completeOnIssue, onIssued }: Props) {
+export function PrescriptionPad({ consultationId, initialNote, publish, completeOnIssue, onIssued, patient }: Props) {
   const [draft, setDraft] = useState<PadDraft>(() => draftFromNote(initialNote ?? null));
   const [builder, setBuilder] = useState<Builder>(freshBuilder);
   const [builderError, setBuilderError] = useState<string | null>(null);
@@ -209,6 +215,7 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
     const med: PadMedicine = {
       id: builder.editingId ?? newId(),
       name: builder.name.trim(),
+      strength: builder.strength.trim(),
       dosage: builder.dosage,
       timing: builder.timing,
       duration: builder.duration.trim(),
@@ -224,6 +231,7 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
     setBuilder({
       editingId: m.id,
       name: m.name,
+      strength: m.strength ?? '',
       dosage: m.dosage,
       timing: m.timing,
       duration: m.duration,
@@ -286,6 +294,7 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
 
   return (
     <View style={styles.pad} testID="prescription-pad">
+      {patient ? <AllergyAlert allergies={patient.allergies} allergiesConfirmedAt={patient.allergiesConfirmedAt} /> : null}
       {restored ? <Notice tone="info">Restored your unsent draft from this phone.</Notice> : null}
 
       <Section title="Chief complaints" hint="Tap to add">
@@ -354,8 +363,8 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
           <View key={m.id} style={[styles.medRow, builder.editingId === m.id && styles.medRowEditing]}>
             <Text style={styles.medIndex}>{i + 1}</Text>
             <View style={styles.flex}>
-              <Text style={styles.medName}>{m.name}</Text>
-              <Text style={styles.medMeta}>{[m.dosage, m.timing, m.duration].join(' · ')}</Text>
+              <Text style={styles.medName}>{medicineParts(toMedicine(m)).title}</Text>
+              <Text style={styles.medMeta}>{medicineParts(toMedicine(m)).plan.join(' · ')}</Text>
             </View>
             <Pressable onPress={() => editMedicine(m)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Edit ${m.name}`}>
               <Text style={styles.link}>Edit</Text>
@@ -367,20 +376,40 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
         ))}
 
         <View style={styles.builder}>
-          <TextInput
-            style={styles.input}
-            value={builder.name}
-            onChangeText={(t) => setBuilder((b) => ({ ...b, name: t }))}
-            placeholder="Medicine name and strength"
-            placeholderTextColor={Colors.mutedForeground}
-            maxLength={LIMITS.medicineName}
-            accessibilityLabel="Medicine name"
-            testID="rx-medicine-name"
-          />
+          <View style={styles.inlineRow}>
+            <TextInput
+              style={[styles.input, styles.nameInput]}
+              value={builder.name}
+              onChangeText={(t) => setBuilder((b) => ({ ...b, name: t }))}
+              placeholder="Medicine name"
+              placeholderTextColor={Colors.mutedForeground}
+              maxLength={LIMITS.medicineName}
+              accessibilityLabel="Medicine name"
+              testID="rx-medicine-name"
+            />
+            <TextInput
+              style={[styles.input, styles.strengthInput]}
+              value={builder.strength}
+              onChangeText={(t) => setBuilder((b) => ({ ...b, strength: t }))}
+              placeholder="650 mg"
+              placeholderTextColor={Colors.mutedForeground}
+              maxLength={LIMITS.strength}
+              accessibilityLabel="Strength"
+              testID="rx-medicine-strength"
+            />
+          </View>
           <View style={styles.chips}>
-            {MEDICINE_PRESETS.map((name) => (
-              <Chip key={name} label={name} selected={builder.name === name} onPress={() => setBuilder((b) => ({ ...b, name }))} />
-            ))}
+            {MEDICINE_PRESETS.map((p) => {
+              const label = [p.name, p.strength].filter(Boolean).join(' ');
+              return (
+                <Chip
+                  key={label}
+                  label={label}
+                  selected={builder.name === p.name && builder.strength === p.strength}
+                  onPress={() => setBuilder((b) => ({ ...b, name: p.name, strength: p.strength }))}
+                />
+              );
+            })}
           </View>
 
           <Text style={styles.label}>Dosage</Text>
@@ -562,6 +591,8 @@ const styles = StyleSheet.create({
     color: Colors.foreground,
   },
   multiline: { minHeight: 72, textAlignVertical: 'top' },
+  nameInput: { flex: 2 },
+  strengthInput: { flex: 1 },
   smallBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: Radius.md, backgroundColor: Colors.primaryTint },
   smallBtnText: { fontWeight: '700', color: Colors.primary },
   builder: { gap: 10, padding: 12, borderRadius: Radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.primarySubtle, backgroundColor: Colors.primaryTint },

@@ -22,6 +22,8 @@ export interface Person {
     preferredLanguage?: 'hi' | 'en';
     bloodGroup?: string | null;
     allergies?: string[];
+    /** Set when the allergies were confirmed; with an empty list it means "no known allergies". */
+    allergiesConfirmedAt?: string | null;
     chronicConditions?: string[];
     currentMedications?: string[];
     /** Set once the family member accepted bookings on their own phone. */
@@ -30,7 +32,10 @@ export interface Person {
     linkDeclinedAt?: string | null;
 }
 
-export type PersonIntake = Pick<Person, 'phone' | 'preferredLanguage' | 'bloodGroup' | 'allergies' | 'chronicConditions' | 'currentMedications'>;
+export type PersonIntake = Pick<Person, 'phone' | 'preferredLanguage' | 'bloodGroup' | 'allergies' | 'chronicConditions' | 'currentMedications'> & {
+    /** "No known allergies": the server stores an empty list and marks it confirmed. */
+    noKnownAllergies?: true;
+};
 
 /** The server's own message when there is one, otherwise a plain fallback. */
 export function friendlyError(e: unknown, fallback?: string): string {
@@ -113,6 +118,9 @@ export const people = {
     /** Saves the family intake (phone, language, health snapshot). */
     updateIntake: (id: string, body: PersonIntake) =>
         api.patch<{ patient: Person }>(`/api/profile/patients/${id}`, body).then((r) => r.data.patient),
+    /** Health details (allergies, conditions, medicines, blood group); see lib/health.ts for the body. */
+    saveHealth: (id: string, body: Record<string, unknown>) =>
+        api.patch<{ patient: Person }>(`/api/profile/patients/${id}`, body).then((r) => r.data.patient),
     update: (id: string, body: PersonBody) =>
         put<{ patient: Person }>(`/api/profile/patients/${id}`, body).then((r) => r.patient),
     /** Refused with 409 while this person still has bookings, so the screen shows the server's reason. */
@@ -147,8 +155,9 @@ export const doctor = {
     addLeave: (body: { startsAt: string; endsAt: string; reason?: string }) =>
         post<{ leave: LeaveEntry; bookedConflicts: number }>('/api/doctor/me/leave', body),
     removeLeave: (id: string) => api.delete(`/api/doctor/me/leave/${id}`).then((r) => r.data),
-    consultations: (scope: 'upcoming' | 'past', cursor?: string | null) =>
-        get<DoctorConsultationPage>('/api/doctor/me/consultations', { params: { scope, limit: 30, ...(cursor ? { cursor } : {}) } }),
+    /** `filters`: `q` is part of the patient's name; `from` and `to` are IST days (YYYY-MM-DD), both included. */
+    consultations: (scope: 'upcoming' | 'past', cursor?: string | null, filters: { q?: string; from?: string; to?: string } = {}) =>
+        get<DoctorConsultationPage>('/api/doctor/me/consultations', { params: { scope, limit: 30, ...(cursor ? { cursor } : {}), ...filters } }),
     consultation: (id: string) => get<DoctorConsultationRecord>(`/api/doctor/me/consultations/${id}`, { timeout: 10_000 }),
     join: (id: string) => post<JoinResponse>(`/api/doctor/me/consultations/${id}/join`),
     /** Moves IN_PROGRESS to COMPLETED and closes the video room for everyone. */

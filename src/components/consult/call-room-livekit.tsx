@@ -44,6 +44,7 @@ export interface Props {
   renderTools?: (tools: RoomTools) => React.ReactNode;
   toolsLabel?: string;
   renderWaitingAid?: (ctx: WaitingAidContext) => React.ReactNode;
+  alert?: React.ReactNode;
 }
 
 export const CONSULT_EVENTS_TOPIC = 'consult-events';
@@ -225,7 +226,7 @@ function Stage({
   }
 
   return (
-    <View style={[styles.stage, isSplit && styles.splitStage]}>
+    <View style={styles.stage}>
       {remoteVideoTrack && !audioOnly ? (
         <VideoTrack trackRef={remoteVideoTrack} style={styles.remoteVideo} />
       ) : (
@@ -273,7 +274,9 @@ function InCallExperience({
   renderTools,
   toolsLabel,
   renderWaitingAid,
+  alert,
 }: {
+  alert?: React.ReactNode;
   consultationId?: string;
   otherPartyName?: string;
   onLeave: () => void;
@@ -352,12 +355,16 @@ function InCallExperience({
       )}
 
       <View style={styles.bodyContainer}>
-        <Stage
-          otherPartyName={otherPartyName}
-          audioOnly={isAudioOnlyDegraded}
-          isSplit={canShowSplit || (showTools && toolsOpen)}
-          isDoctor={isDoctor}
-        />
+        <View style={[styles.stage, (canShowSplit || (showTools && toolsOpen)) && styles.splitStage]}>
+          <Stage
+            otherPartyName={otherPartyName}
+            audioOnly={isAudioOnlyDegraded}
+            isSplit={canShowSplit || (showTools && toolsOpen)}
+            isDoctor={isDoctor}
+          />
+          {/* Bottom edge of the video: the doctor's own camera is top right and the tools pill top centre. */}
+          {alert ? <View style={styles.alert} pointerEvents="box-none">{alert}</View> : null}
+        </View>
 
         {showTools && renderTools ? (
           <ToolsSheet label={toolsLabel} open={toolsOpen} onToggle={() => setToolsOpen((o) => !o)} renderTools={renderTools} lowerPill={!isDoctor} />
@@ -450,6 +457,7 @@ export function CallRoomLiveKit(props: Props) {
             renderTools={props.renderTools}
             toolsLabel={props.toolsLabel ?? 'Prescription pad'}
             renderWaitingAid={props.renderWaitingAid}
+            alert={props.alert}
           />
         </LiveKitRoom>
       </View>
@@ -471,6 +479,13 @@ const styles = StyleSheet.create({
   },
   splitStage: {
     flex: 0.42,
+  },
+  alert: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 12,
+    zIndex: 35,
   },
   remoteVideo: {
     flex: 1,

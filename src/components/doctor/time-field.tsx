@@ -4,19 +4,23 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Colors, Radius } from '@/constants/theme';
 import { isoToIstLocal, istLocalToIso } from '@/lib/consult/availability';
 import { localToPicker, pickerToLocal, pickerToTime, timeToPicker } from '@/lib/consult/pickerTime';
-import { formatIstDateTime } from '@/lib/consult/time';
+import { formatIstDateTime, formatIstDay } from '@/lib/consult/time';
 
 interface Props {
   label: string;
-  /** "HH:mm" in time mode, "YYYY-MM-DDTHH:mm" in datetime mode. Always Indian time. */
+  /** "HH:mm" in time mode, "YYYY-MM-DDTHH:mm" in datetime mode, "YYYY-MM-DD" in date mode. Always Indian time. */
   value: string;
-  mode: 'time' | 'datetime';
+  mode: 'time' | 'datetime' | 'date';
   onChange: (value: string) => void;
 }
 
 function shown(value: string, mode: Props['mode']) {
   if (!value) return 'Choose';
   if (mode === 'time') return value;
+  if (mode === 'date') {
+    const iso = istLocalToIso(`${value}T12:00`);
+    return iso ? formatIstDay(iso) : 'Choose';
+  }
   const iso = istLocalToIso(value);
   return iso ? formatIstDateTime(iso) : 'Choose';
 }
@@ -24,18 +28,23 @@ function shown(value: string, mode: Props['mode']) {
 // The picker reports phone-zone fields; we treat them as Indian time (see pickerTime.ts).
 function startValue(value: string, mode: Props['mode']): Date {
   if (mode === 'time') return timeToPicker(value);
+  if (mode === 'date') return localToPicker(`${value || isoToIstLocal(new Date().toISOString()).slice(0, 10)}T12:00`) ?? new Date();
   return localToPicker(value) ?? localToPicker(isoToIstLocal(new Date().toISOString())) ?? new Date();
 }
 
 export function TimeField({ label, value, mode, onChange }: Props) {
   const current = startValue(value, mode);
   const accept = (e: DateTimePickerEvent, d?: Date) => {
-    if (e.type === 'set' && d) onChange(mode === 'time' ? pickerToTime(d) : pickerToLocal(d));
+    if (e.type === 'set' && d) onChange(mode === 'time' ? pickerToTime(d) : mode === 'date' ? pickerToLocal(d).slice(0, 10) : pickerToLocal(d));
   };
 
   const openAndroid = () => {
     if (mode === 'time') {
       DateTimePickerAndroid.open({ value: current, mode: 'time', is24Hour: true, onChange: accept });
+      return;
+    }
+    if (mode === 'date') {
+      DateTimePickerAndroid.open({ value: current, mode: 'date', onChange: accept });
       return;
     }
     DateTimePickerAndroid.open({

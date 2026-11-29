@@ -8,6 +8,7 @@ import { Badge } from '@/components/consult/badge';
 import { CallRoomView } from '@/components/consult/call-room-view';
 import { PrescriptionView } from '@/components/consult/prescription-view';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
+import { AllergyAlert } from '@/components/doctor/allergy-alert';
 import { AttachmentGallery } from '@/components/doctor/attachment-gallery';
 import { PrescriptionPad, type IssuedResult } from '@/components/doctor/prescription-pad';
 import { ActionButton, Notice } from '@/components/doctor/ui';
@@ -38,12 +39,12 @@ function Row({ label, value, muted }: { label: string; value: string; muted?: bo
   );
 }
 
-function Tags({ items, warn }: { items: string[]; warn?: boolean }) {
+function Tags({ items }: { items: string[] }) {
   return (
     <View style={styles.tags}>
       {items.map((x) => (
-        <View key={x} style={[styles.tag, warn && styles.tagWarn]}>
-          <Text style={[styles.tagText, warn && styles.tagTextWarn]}>{x}</Text>
+        <View key={x} style={styles.tag}>
+          <Text style={styles.tagText}>{x}</Text>
         </View>
       ))}
     </View>
@@ -54,14 +55,15 @@ function PreCallSummary({ record }: { record: DoctorConsultationRecord }) {
   const note = record.note;
   const p = record.patient;
   const conditions = p.chronicConditions ?? [];
-  const allergies = p.allergies ?? [];
   const medicines = p.currentMedications ?? [];
   const reports = record.attachedReports ?? [];
   const documents = record.attachments ?? [];
-  const hasIntake = conditions.length + allergies.length + medicines.length + documents.length > 0 || !!p.bloodGroup;
+  // Allergies have their own banner, which also says when nobody has asked.
+  const hasIntake = conditions.length + medicines.length + documents.length > 0 || !!p.bloodGroup;
   return (
     <View style={styles.card}>
       <Text style={styles.cardTitle} accessibilityRole="header">Pre-call summary</Text>
+      <AllergyAlert allergies={p.allergies} allergiesConfirmedAt={p.allergiesConfirmedAt} />
       {record.caregiver ? (
         <View style={styles.caregiver} testID="dossier-caregiver">
           <Text style={styles.caregiverText}>
@@ -75,12 +77,6 @@ function PreCallSummary({ record }: { record: DoctorConsultationRecord }) {
         <View style={styles.row}>
           <Text style={styles.rowLabel}>Conditions</Text>
           <Tags items={conditions} />
-        </View>
-      ) : null}
-      {allergies.length ? (
-        <View style={styles.row}>
-          <Text style={[styles.rowLabel, styles.warnLabel]}>Allergies</Text>
-          <Tags items={allergies} warn />
         </View>
       ) : null}
       {medicines.length ? (
@@ -115,8 +111,8 @@ function PreCallSummary({ record }: { record: DoctorConsultationRecord }) {
       {!hasIntake ? (
         <View style={styles.intakeNote}>
           <Text style={styles.intakeText}>
-            ⚠️ No medical history or allergies were shared at booking. Confirm allergies and current medicines verbally
-            before prescribing.
+            ⚠️ No medical history was shared at booking. Ask about long-term conditions and current medicines before
+            prescribing.
           </Text>
         </View>
       ) : null}
@@ -316,6 +312,7 @@ export default function DoctorConsultationScreen() {
           <PrescriptionPad
             consultationId={record.id}
             initialNote={record.note}
+            patient={record.patient}
             completeOnIssue={record.status === 'IN_PROGRESS' && !!record.patientJoinedAt}
             onIssued={handleIssued}
           />
@@ -333,6 +330,7 @@ export default function DoctorConsultationScreen() {
         otherPartyName={record.patient.name}
         onLeave={leaveCall}
         toolsLabel="Prescription pad"
+        alert={<AllergyAlert variant="overlay" allergies={record.patient.allergies} allergiesConfirmedAt={record.patient.allergiesConfirmedAt} />}
         renderTools={({ publish }) =>
           record.prescription ? (
             <PrescriptionView prescription={record.prescription} />
@@ -340,6 +338,7 @@ export default function DoctorConsultationScreen() {
             <PrescriptionPad
               consultationId={record.id}
               initialNote={record.note}
+              patient={record.patient}
               publish={publish}
               completeOnIssue={false}
               onIssued={handleIssued}
@@ -379,10 +378,7 @@ const styles = StyleSheet.create({
   caregiverText: { fontSize: 13, color: Colors.foreground, lineHeight: 18 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
   tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.full, backgroundColor: Colors.cardMuted },
-  tagWarn: { backgroundColor: Colors.destructiveTint },
   tagText: { fontSize: 12, fontWeight: '700', color: Colors.foreground },
-  tagTextWarn: { color: Colors.destructive },
-  warnLabel: { color: Colors.destructive },
   reportLink: { fontSize: 14, fontWeight: '700', color: Colors.primary, paddingVertical: 4 },
   intakeNote: { padding: 10, borderRadius: Radius.md, backgroundColor: Colors.warningTint },
   intakeText: { fontSize: 12, color: '#92400e', lineHeight: 17 },
