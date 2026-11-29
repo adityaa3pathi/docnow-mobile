@@ -11,17 +11,26 @@ import { DOCTOR_ME_KEY, useDoctorMe } from '@/hooks/use-doctor-me';
 import { useUnsavedWarning } from '@/hooks/use-unsaved-warning';
 import { doctor as doctorApi, friendlyError } from '@/lib/consult/api';
 import { SLOT_OPTIONS, validateWeek, windowsToForm, type WeekForm } from '@/lib/consult/availability';
-import { hoursToEdit, withChange } from '@/lib/consult/changes';
+import { editorKey, hoursToEdit, pendingChange, sendOutcome, withChange, type SendNews, type SendOutcome } from '@/lib/consult/changes';
 import { WEEKDAYS } from '@/lib/consult/time';
 import type { DoctorMe } from '@/lib/consult/types';
 
+const SEND_TEXT = {
+  sent: 'Sent for approval. Your new hours start once a DocNow admin approves them. Booked appointments are always kept.',
+  withdrawn: 'These are your current hours, so the change that was waiting for approval is cancelled.',
+  unchanged: 'These are already your hours, so there is nothing to approve.',
+} as const;
+
 export function WeeklyHours() {
   const { data: me } = useDoctorMe();
+  const [news, setNews] = useState<SendNews>(null);
   if (!me) return null;
-  return <HoursEditor me={me} />;
+  // A new key (sent, taken back, approved or refused elsewhere) rebuilds the form from fresh data.
+  const key = editorKey(me.changeRequests, 'AVAILABILITY');
+  return <HoursEditor key={key} me={me} news={news?.key === key ? news.outcome : null} setNews={setNews} />;
 }
 
-function HoursEditor({ me }: { me: DoctorMe }) {
+function HoursEditor({ me, news, setNews }: { me: DoctorMe; news: SendOutcome | null; setNews: (n: SendNews) => void }) {
   const queryClient = useQueryClient();
   // A change waiting for approval is what the doctor last asked for, so the form starts from it.
   const [start] = useState(() => hoursToEdit(me));
@@ -29,7 +38,7 @@ function HoursEditor({ me }: { me: DoctorMe }) {
   const [slotMinutes, setSlotMinutes] = useState(start.slotMinutes);
   const [saved, setSaved] = useState({ week: JSON.stringify(windowsToForm(start.windows)), slotMinutes: start.slotMinutes });
   const [dayErrors, setDayErrors] = useState<Record<number, string>>({});
-  const [done, setDone] = useState<null | 'sent' | 'unchanged'>(null);
+  const clearNews = () => setNews(null);
 
   const dirty = useMemo(() => JSON.stringify(week) !== saved.week || slotMinutes !== saved.slotMinutes, [week, slotMinutes, saved]);
   useUnsavedWarning(dirty);
@@ -37,26 +46,19 @@ function HoursEditor({ me }: { me: DoctorMe }) {
   const save = useMutation({
     mutationFn: (v: { windows: ReturnType<typeof validateWeek>['windows']; slotMinutes: number }) =>
       doctorApi.setAvailability(v.windows, v.slotMinutes),
+    // A read of /doctor/me still on its way would put the old version back over this answer.
+    onMutate: () => queryClient.cancelQueries({ queryKey: DOCTOR_ME_KEY }),
     onSuccess: ({ request }, v) => {
+      const hadPending = !!pendingChange(me.changeRequests, 'AVAILABILITY');
+      setNews({ outcome: sendOutcome(hadPending, request), key: request?.id ?? 'live' });
+      // Only the baseline moves: what was sent is no longer an unsaved edit.
+      setSaved({ week: JSON.stringify(windowsToForm(v.windows)), slotMinutes: v.slotMinutes });
       // The live hours do not change until a super admin approves; only the waiting request does.
+      // A new request id remounts this form from it.
       queryClient.setQueryData<DoctorMe | null>(DOCTOR_ME_KEY, (old) =>
         old ? { ...old, changeRequests: withChange(old.changeRequests, 'AVAILABILITY', request) } : old);
-      const next = windowsToForm(v.windows);
-      setWeek(next);
-      setSaved({ week: JSON.stringify(next), slotMinutes: v.slotMinutes });
-      setDone(request ? 'sent' : 'unchanged');
     },
   });
-
-  /** After a take-back the form goes back to the hours patients can book now. */
-  const resetToLive = () => {
-    const live = windowsToForm(me.availability);
-    setWeek(live);
-    setSlotMinutes(me.slotMinutes);
-    setSaved({ week: JSON.stringify(live), slotMinutes: me.slotMinutes });
-    setDayErrors({});
-    setDone(null);
-  };
 
   const edit = (fn: (draft: WeekForm) => void) => {
     setWeek((prev) => {
@@ -64,11 +66,11 @@ function HoursEditor({ me }: { me: DoctorMe }) {
       fn(next);
       return next;
     });
-    setDone(null);
+    clearNews();
   };
 
   const submit = () => {
-    setDone(null);
+    clearNews();
     save.reset();
     const { errors, windows } = validateWeek(week);
     setDayErrors(errors);
@@ -79,8 +81,9 @@ function HoursEditor({ me }: { me: DoctorMe }) {
   const empty = week.every((d) => d.length === 0);
 
   return (
-    <ScrollView contentContainerStyle={styles.content}>
-      <ChangeNotice me={me} kind="AVAILABILITY" onWithdrawn={resetToLive} />
+    // No edits while a send is on its way: the answer rebuilds the form.
+    <ScrollView contentContainerStyle={styles.content} pointerEvents={save.isPending ? 'none' : 'auto'}>
+      <ChangeNotice me={me} kind="AVAILABILITY" />
       <Text style={styles.hint}>A DocNow admin approves new hours before patients can book them. Booked appointments are always kept.</Text>
       <Card>
         <Text style={styles.heading} accessibilityRole="header">Length of each appointment</Text>
@@ -90,7 +93,7 @@ function HoursEditor({ me }: { me: DoctorMe }) {
             return (
               <Pressable
                 key={m}
-                onPress={() => { setSlotMinutes(m); setDone(null); }}
+                onPress={() => { setSlotMinutes(m); clearNews(); }}
                 style={[styles.chip, active && styles.chipActive]}
                 accessibilityRole="radio"
                 accessibilityLabel={`${m} minutes`}
@@ -133,11 +136,7 @@ function HoursEditor({ me }: { me: DoctorMe }) {
       ))}
 
       {save.error ? <ErrorState message={friendlyError(save.error)} /> : null}
-      {done === 'sent' ? (
-        <Notice tone="success">Sent for approval. Your new hours start once a DocNow admin approves them. Booked appointments are always kept.</Notice>
-      ) : done === 'unchanged' ? (
-        <Notice tone="info">These are already your hours, so there is nothing to approve.</Notice>
-      ) : null}
+      {news ? <Notice tone={news === 'sent' ? 'success' : 'info'}>{SEND_TEXT[news]}</Notice> : null}
       <ActionButton label="Send for approval" busyLabel="Sending..." busy={save.isPending} disabled={!dirty} onPress={submit} />
     </ScrollView>
   );

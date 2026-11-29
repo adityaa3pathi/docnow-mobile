@@ -2,6 +2,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { AxiosError, type AxiosResponse } from 'axios';
+
 import { DOCTOR_ME_KEY } from '@/hooks/use-doctor-me';
 import { doctor as doctorApi } from '@/lib/consult/api';
 import type { DoctorChangeRequest, DoctorMe } from '@/lib/consult/types';
@@ -107,10 +109,47 @@ describe('weekly hours wait for approval', () => {
     expect(byLabel('15 minutes')?.getAttribute('aria-checked')).toBe('true');
   });
 
-  it("shows the admin's reason when the last change was not approved", async () => {
+  it("shows the admin's reason and what was refused when the last change was not approved", async () => {
     await render(withDoctor({ ...ME, changeRequests: [request({ status: 'REJECTED', reviewReason: 'Please keep Monday mornings' })] }, <WeeklyHours />));
     expect(text()).toContain('Your last change was not approved');
     expect(text()).toContain('Reason: Please keep Monday mornings');
+    expect(text()).toContain('New: 20 minutes');
+  });
+
+  it('rebuilds the form when fresh data shows an admin decided the change meanwhile', async () => {
+    // The cache still says waiting; the server already refused it.
+    const cached = { ...ME, changeRequests: [request({})] };
+    const fresh = { ...ME, changeRequests: [request({ status: 'REJECTED', reviewReason: 'No' })] };
+    client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(DOCTOR_ME_KEY, cached);
+    vi.spyOn(doctorApi, 'me').mockResolvedValue(fresh);
+    await render(<QueryClientProvider client={client}><WeeklyHours /></QueryClientProvider>);
+    await waitFor(() => expect(text()).toContain('Your last change was not approved'));
+    // The form now shows the live 15 minutes, not the refused 20.
+    expect(byLabel('15 minutes')?.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('a take-back the server refuses (already decided) reloads instead of leaving a dead button', async () => {
+    const conflict = new AxiosError('conflict', '409', undefined, undefined, { status: 409, data: { error: 'This change is no longer waiting for approval' } } as AxiosResponse);
+    vi.spyOn(doctorApi, 'withdrawChange').mockRejectedValue(conflict);
+    await render(withDoctor({ ...ME, changeRequests: [request({})] }, <WeeklyHours />));
+    await flush();
+    // Meanwhile an admin approved it: the next read shows new live hours and nothing waiting.
+    const approved = { ...ME, slotMinutes: 20, changeRequests: [request({ status: 'APPROVED' })] };
+    vi.spyOn(doctorApi, 'me').mockResolvedValue(approved);
+    await tap('Take back this change');
+    await waitFor(() => expect(text()).not.toContain('Waiting for approval'));
+    expect(byLabel('20 minutes')?.getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('says the waiting change is cancelled when the doctor sends the live hours back', async () => {
+    vi.spyOn(doctorApi, 'setAvailability').mockResolvedValue({ request: null });
+    await render(withDoctor({ ...ME, changeRequests: [request({})] }, <WeeklyHours />));
+    await tap('15 minutes');
+    await tap('Send for approval');
+    await flush();
+    expect(text()).toContain('the change that was waiting for approval is cancelled');
+    expect(text()).not.toContain('Waiting for approval');
   });
 });
 
@@ -120,11 +159,13 @@ describe('profile details', () => {
     const patch = vi.spyOn(doctorApi, 'updateMe').mockResolvedValue({ doctor: ME, request: pending });
     await render(withDoctor(ME, <ProfileDetails />));
 
-    await type('profile-languages', 'English, Hindi');
+    await type('profile-languages', 'English, Hindi, , Hindi');
     await tap('Send for approval');
     await flush();
 
     expect(patch).toHaveBeenCalledWith({ bio: 'Family doctor', languages: ['English', 'Hindi'], experienceYears: 5 });
+    // The form shows what was sent, cleaned up.
+    expect((document.querySelector('[data-testid="profile-languages"]') as HTMLInputElement).value).toBe('English, Hindi');
     expect(text()).toContain('Sent for approval. Patients see the new details once a DocNow admin approves them.');
     expect(text()).toContain('New: English, Hindi');
     expect(cachedMe().languages).toEqual(['English']);

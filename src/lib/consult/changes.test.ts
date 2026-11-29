@@ -1,6 +1,6 @@
 // Copied from docnowtesting/client/src/lib/consult/changes.test.ts, plus the form starting values.
 import { describe, expect, it } from 'vitest';
-import { hoursDiff, hoursToEdit, lastDecision, pendingChange, profileDiff, profileToEdit, validateProfileForm, withChange } from './changes';
+import { editorKey, hoursDiff, hoursToEdit, sendOutcome, lastDecision, pendingChange, profileDiff, profileToEdit, validateProfileForm, withChange } from './changes';
 import type { DoctorChangeRequest } from './types';
 
 const req = (over: Partial<DoctorChangeRequest>): DoctorChangeRequest => ({
@@ -62,7 +62,7 @@ describe('profile form', () => {
     it('explains each problem in plain words', () => {
         const res = validateProfileForm({ bio: 'x'.repeat(1001), languages: ' , ', experienceYears: '2.5' });
         expect(res).toEqual({ ok: false, errors: {
-            bio: 'Keep it under 1000 characters.', languages: 'Add at least one language.', experienceYears: 'Enter whole years, from 0 to 70.',
+            bio: 'Keep it to 1000 characters or fewer.', languages: 'Add at least one language.', experienceYears: 'Enter whole years, from 0 to 70.',
         } });
     });
 });
@@ -89,5 +89,19 @@ describe('form starting values', () => {
         const changeRequests = [req({ status: 'REJECTED', payload: { windows: [], slotMinutes: 30 } }), req({ status: 'WITHDRAWN', kind: 'PROFILE', payload: { bio: 'New' } })];
         expect(hoursToEdit({ ...live, changeRequests }).slotMinutes).toBe(15);
         expect(profileToEdit({ ...live, changeRequests }).bio).toBe('Old');
+    });
+});
+
+describe('send outcome and form key', () => {
+    it('tells a plain no-op from a send that cancelled a waiting change', () => {
+        expect(sendOutcome(false, req({}))).toBe('sent');
+        expect(sendOutcome(true, null)).toBe('withdrawn');
+        expect(sendOutcome(false, null)).toBe('unchanged');
+    });
+
+    it('keys the form by the waiting change, so a decision elsewhere rebuilds it', () => {
+        expect(editorKey([req({ id: 'p' })], 'AVAILABILITY')).toBe('p');
+        expect(editorKey([req({ id: 'p', status: 'APPROVED' })], 'AVAILABILITY')).toBe('live');
+        expect(editorKey([req({ id: 'p' })], 'PROFILE')).toBe('live');
     });
 });

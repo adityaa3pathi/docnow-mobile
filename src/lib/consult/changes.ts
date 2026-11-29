@@ -62,6 +62,28 @@ export function changeDiff(kind: DoctorChangeKind, before: HoursChange | Profile
     return kind === 'AVAILABILITY' ? hoursDiff(before as HoursChange, after as HoursChange) : profileDiff(before as ProfileChange, after as ProfileChange);
 }
 
+/**
+ * Identifies the change a form was opened on. The screens remount their form when it changes (sent,
+ * taken back, or decided by an admin on another device), so the form never edits a stale version.
+ */
+export function editorKey(changes: DoctorChangeRequest[] | undefined, kind: DoctorChangeKind): string {
+    return pendingChange(changes, kind)?.id ?? 'live';
+}
+
+export type SendOutcome = 'sent' | 'withdrawn' | 'unchanged';
+
+/**
+ * What a send did. The server answers null both when the values match the live ones and when that
+ * also cancelled a change that was waiting, so the screen needs to know if one was waiting before.
+ */
+export function sendOutcome(hadPending: boolean, request: DoctorChangeRequest | null): SendOutcome {
+    if (request) return 'sent';
+    return hadPending ? 'withdrawn' : 'unchanged';
+}
+
+/** A message about the last send, kept only while the form still shows that version. */
+export type SendNews = { outcome: SendOutcome; key: string } | null;
+
 /** What the hours form should start from: the change still waiting (what the doctor last asked for), else the live hours. */
 export function hoursToEdit(me: { availability: AvailabilityWindow[]; slotMinutes: number; changeRequests?: DoctorChangeRequest[] }): HoursChange {
     const pending = pendingChange(me.changeRequests, 'AVAILABILITY')?.payload as HoursChange | undefined;
@@ -90,7 +112,7 @@ export function validateProfileForm(form: ProfileForm):
     else if (languages.some((l) => l.length < 2)) errors.languages = 'Write each language in full, for example Hindi.';
     const years = Number(form.experienceYears);
     if (form.experienceYears.trim() === '' || !Number.isInteger(years) || years < 0 || years > 70) errors.experienceYears = 'Enter whole years, from 0 to 70.';
-    if (form.bio.trim().length > 1000) errors.bio = 'Keep it under 1000 characters.';
+    if (form.bio.trim().length > 1000) errors.bio = 'Keep it to 1000 characters or fewer.';
     if (Object.keys(errors).length) return { ok: false, errors };
     return { ok: true, value: { bio: form.bio.trim(), languages, experienceYears: years } };
 }

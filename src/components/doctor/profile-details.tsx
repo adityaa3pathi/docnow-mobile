@@ -10,17 +10,29 @@ import { Colors, Radius, Type } from '@/constants/theme';
 import { DOCTOR_ME_KEY, useDoctorMe } from '@/hooks/use-doctor-me';
 import { useUnsavedWarning } from '@/hooks/use-unsaved-warning';
 import { doctor as doctorApi, friendlyError } from '@/lib/consult/api';
-import { profileToEdit, validateProfileForm, withChange, type ProfileForm } from '@/lib/consult/changes';
+import {
+  editorKey, pendingChange, profileToEdit, sendOutcome, validateProfileForm, withChange,
+  type ProfileForm, type SendNews, type SendOutcome,
+} from '@/lib/consult/changes';
 import { DOCTOR_GENDERS } from '@/lib/consult/doctorForm';
 import type { DoctorGender, DoctorMe } from '@/lib/consult/types';
 
+const SEND_TEXT = {
+  sent: 'Sent for approval. Patients see the new details once a DocNow admin approves them.',
+  withdrawn: 'These are your current details, so the change that was waiting for approval is cancelled.',
+  unchanged: 'These are already your details, so there is nothing to approve.',
+} as const;
+
 export function ProfileDetails() {
   const { data: me } = useDoctorMe();
+  const [news, setNews] = useState<SendNews>(null);
   if (!me) return null;
-  return <ProfileEditor me={me} />;
+  // A new key (sent, taken back, approved or refused elsewhere) rebuilds the form from fresh data.
+  const key = editorKey(me.changeRequests, 'PROFILE');
+  return <ProfileEditor key={key} me={me} news={news?.key === key ? news.outcome : null} setNews={setNews} />;
 }
 
-function ProfileEditor({ me }: { me: DoctorMe }) {
+function ProfileEditor({ me, news, setNews }: { me: DoctorMe; news: SendOutcome | null; setNews: (n: SendNews) => void }) {
   const queryClient = useQueryClient();
   const patchMe = (fn: (old: DoctorMe) => DoctorMe) =>
     queryClient.setQueryData<DoctorMe | null>(DOCTOR_ME_KEY, (old) => (old ? fn(old) : old));
@@ -29,33 +41,41 @@ function ProfileEditor({ me }: { me: DoctorMe }) {
   const [form, setForm] = useState<ProfileForm>(() => profileToEdit(me));
   const [saved, setSaved] = useState(() => JSON.stringify(profileToEdit(me)));
   const [errors, setErrors] = useState<Partial<Record<keyof ProfileForm, string>>>({});
-  const [done, setDone] = useState<null | 'sent' | 'unchanged'>(null);
 
   const dirty = useMemo(() => JSON.stringify(form) !== saved, [form, saved]);
   useUnsavedWarning(dirty);
 
   const set = (key: keyof ProfileForm) => (value: string) => {
     setForm((f) => ({ ...f, [key]: value }));
-    setDone(null);
+    setNews(null);
   };
 
   // Gender applies at once: patients filter by it, and it is not a claim an admin checks.
   const gender = useMutation({
     mutationFn: (g: DoctorGender) => doctorApi.updateMe({ gender: g }),
+    // A read of /doctor/me still on its way would put the old version back over this answer.
+    onMutate: () => queryClient.cancelQueries({ queryKey: DOCTOR_ME_KEY }),
     onSuccess: ({ doctor }) => patchMe((old) => ({ ...old, gender: doctor.gender })),
   });
 
   const send = useMutation({
     mutationFn: (body: { bio: string; languages: string[]; experienceYears: number }) => doctorApi.updateMe(body),
-    onSuccess: ({ doctor, request }) => {
+    // A read of /doctor/me still on its way would put the old version back over this answer.
+    onMutate: () => queryClient.cancelQueries({ queryKey: DOCTOR_ME_KEY }),
+    onSuccess: ({ doctor, request }, sent) => {
+      const hadPending = !!pendingChange(me.changeRequests, 'PROFILE');
+      setNews({ outcome: sendOutcome(hadPending, request), key: request?.id ?? 'live' });
+      // Show what the server got (trimmed, languages without repeats), not the raw typing.
+      const cleaned = profileToEdit({ ...sent, changeRequests: [] });
+      setForm(cleaned);
+      setSaved(JSON.stringify(cleaned));
+      // A new request id remounts this form from it.
       patchMe((old) => ({ ...old, ...doctor, changeRequests: withChange(old.changeRequests, 'PROFILE', request) }));
-      setSaved(JSON.stringify(form));
-      setDone(request ? 'sent' : 'unchanged');
     },
   });
 
   const submit = () => {
-    setDone(null);
+    setNews(null);
     send.reset();
     const checked = validateProfileForm(form);
     if (!checked.ok) {
@@ -66,18 +86,9 @@ function ProfileEditor({ me }: { me: DoctorMe }) {
     send.mutate(checked.value);
   };
 
-  /** After a take-back the form goes back to what patients see now. */
-  const resetToLive = () => {
-    const live = profileToEdit({ ...me, changeRequests: [] });
-    setForm(live);
-    setSaved(JSON.stringify(live));
-    setErrors({});
-    setDone(null);
-  };
-
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" pointerEvents={send.isPending ? 'none' : 'auto'}>
         <Card>
           <Text style={styles.heading} accessibilityRole="header">Photo</Text>
           <DoctorPhotoUpload name={me.displayName} photoUrl={me.photoUrl} onUploaded={(photoUrl) => patchMe((old) => ({ ...old, photoUrl }))} />
@@ -111,7 +122,7 @@ function ProfileEditor({ me }: { me: DoctorMe }) {
         <Card>
           <Text style={styles.heading} accessibilityRole="header">Details patients see</Text>
           <Text style={styles.hint}>A DocNow admin approves changes to these before patients see them.</Text>
-          <ChangeNotice me={me} kind="PROFILE" onWithdrawn={resetToLive} />
+          <ChangeNotice me={me} kind="PROFILE" />
           <Field
             label="About you"
             testID="profile-bio"
@@ -141,11 +152,7 @@ function ProfileEditor({ me }: { me: DoctorMe }) {
             maxLength={2}
           />
           {send.error ? <Notice tone="error">{friendlyError(send.error)}</Notice> : null}
-          {done === 'sent' ? (
-            <Notice tone="success">Sent for approval. Patients see the new details once a DocNow admin approves them.</Notice>
-          ) : done === 'unchanged' ? (
-            <Notice tone="info">These are already your details, so there is nothing to approve.</Notice>
-          ) : null}
+          {news ? <Notice tone={news === 'sent' ? 'success' : 'info'}>{SEND_TEXT[news]}</Notice> : null}
           <ActionButton label="Send for approval" busyLabel="Sending..." busy={send.isPending} disabled={!dirty} onPress={submit} />
         </Card>
       </ScrollView>

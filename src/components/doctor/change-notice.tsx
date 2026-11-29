@@ -46,18 +46,21 @@ export function ChangeDiff({ rows }: { rows: DiffRow[] }) {
  * What happened to the doctor's last change of this kind: waiting (with the before and after and a way
  * to take it back), or not approved (with the admin's reason). Shows nothing when there is no news.
  */
-export function ChangeNotice({ me, kind, onWithdrawn }: { me: DoctorMe; kind: DoctorChangeKind; onWithdrawn?: () => void }) {
+export function ChangeNotice({ me, kind }: { me: DoctorMe; kind: DoctorChangeKind }) {
   const queryClient = useQueryClient();
   const pending = pendingChange(me.changeRequests, kind);
   const decided = lastDecision(me.changeRequests, kind);
 
   const withdraw = useMutation({
     mutationFn: (id: string) => doctorApi.withdrawChange(id),
+    // A read of /doctor/me still on its way would put the old version back over this answer.
+    onMutate: () => queryClient.cancelQueries({ queryKey: DOCTOR_ME_KEY }),
     onSuccess: () => {
       queryClient.setQueryData<DoctorMe | null>(DOCTOR_ME_KEY, (old) =>
         old ? { ...old, changeRequests: withChange(old.changeRequests, kind, null) } : old);
-      onWithdrawn?.();
     },
+    // Usually a 409: an admin decided it first. Fresh data shows what happened instead of a dead button.
+    onError: () => void queryClient.invalidateQueries({ queryKey: DOCTOR_ME_KEY }),
   });
 
   if (pending) {
@@ -84,7 +87,9 @@ export function ChangeNotice({ me, kind, onWithdrawn }: { me: DoctorMe; kind: Do
       <View style={[styles.box, styles.rejected]} accessibilityLiveRegion="polite">
         <Text style={styles.rejectedTitle} accessibilityRole="header">Your last change was not approved</Text>
         {decided.reviewReason ? <Text style={styles.body}>Reason: {decided.reviewReason}</Text> : null}
-        <Text style={styles.body}>Nothing changed for patients. You can edit and send it again.</Text>
+        <Text style={styles.body}>Nothing changed for patients. This is what you asked for:</Text>
+        <ChangeDiff rows={changeDiff(kind, decided.previous, decided.payload)} />
+        <Text style={styles.body}>The form below shows what patients see now. Make your changes there and send them again.</Text>
       </View>
     );
   }
