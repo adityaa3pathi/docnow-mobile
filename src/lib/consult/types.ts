@@ -29,7 +29,7 @@ export interface DoctorSummary {
     specialty: { id: string; name: string; slug: string };
     /** ISO timestamp of the next available slot, null if none. */
     nextSlotAt?: string | null;
-    gender?: 'MALE' | 'FEMALE' | 'OTHER';
+    gender?: DoctorGender | null;
 }
 
 export interface DoctorPublicProfile extends DoctorSummary {
@@ -178,7 +178,7 @@ export interface AvailabilityWindow {
     endMinute: number;
 }
 
-export type DoctorGender = 'MALE' | 'FEMALE' | 'OTHER';
+export type DoctorGender = 'Male' | 'Female' | 'Other';
 
 export interface DoctorProfileInput {
     displayName: string;

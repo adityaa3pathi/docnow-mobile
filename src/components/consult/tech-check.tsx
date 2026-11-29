@@ -10,7 +10,7 @@ import { Camera, Mic, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius, Type } from '@/constants/theme';
+import { Colors, FontScale, Radius } from '@/constants/theme';
 import { hapticNotify, NotificationFeedbackType } from '@/lib/haptics';
 
 type MicState = 'unknown' | 'needs-permission' | 'denied' | 'testing' | 'ready' | 'quiet' | 'error';
@@ -243,19 +243,19 @@ export function TechCheck({ paused = false }: { paused?: boolean }) {
 
 const styles = StyleSheet.create({
   card: { gap: 12, padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.border },
-  title: { fontSize: Type.title, fontWeight: '800', color: Colors.foreground },
-  subtitle: { fontSize: Type.caption, color: Colors.mutedForeground, marginTop: 2 },
+  title: { fontSize: FontScale.title, fontWeight: '800', color: Colors.foreground },
+  subtitle: { fontSize: FontScale.caption, color: Colors.mutedForeground, marginTop: 2 },
   device: { padding: 12, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.background },
   deviceOk: { borderColor: Colors.successTint, backgroundColor: '#F0FDF4' },
   deviceIcon: { width: 44, height: 44, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   flex: { flex: 1, gap: 6 },
-  label: { fontSize: Type.body, fontWeight: '800', color: Colors.foreground },
+  label: { fontSize: FontScale.body, fontWeight: '800', color: Colors.foreground },
   status: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.full },
   statusOk: { backgroundColor: Colors.successTint },
   statusBad: { backgroundColor: Colors.warningTint },
   statusIdle: { backgroundColor: Colors.cardMuted },
-  statusText: { fontSize: Type.caption, fontWeight: '700' },
+  statusText: { fontSize: FontScale.caption, fontWeight: '700' },
   textOk: { color: Colors.success },
   textBad: { color: Colors.warning },
   textIdle: { color: Colors.mutedForeground },
@@ -264,7 +264,7 @@ const styles = StyleSheet.create({
   dim: { opacity: 0.6 },
   preview: { gap: 6, alignItems: 'center' },
   previewVideo: { width: 160, height: 200, borderRadius: Radius.lg, overflow: 'hidden', backgroundColor: '#0F172A' },
-  previewHint: { fontSize: Type.caption, color: Colors.mutedForeground },
+  previewHint: { fontSize: FontScale.caption, color: Colors.mutedForeground },
   wave: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3, height: 44, borderRadius: Radius.lg, backgroundColor: Colors.primaryTint },
   waveBar: { width: 4, borderRadius: Radius.full, backgroundColor: Colors.primary },
 });

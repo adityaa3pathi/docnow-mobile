@@ -21,7 +21,7 @@ export function toProductCards(raw: unknown): ChatProductCard[] {
 }
 
 /** The app has one product route, so the website's tests/profiles/packages split collapses to the slug. */
-export function cardProductPath(card: Pick<ChatProductCard, 'name' | 'code'>): string {
+export function cardProductPath(card: Pick<ChatProductCard, 'name' | 'code'>): `/shop/product/${string}` {
   return `/shop/product/${productSlug(card.name, card.code)}`;
 }
 

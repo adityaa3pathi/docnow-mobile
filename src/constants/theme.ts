@@ -53,6 +53,9 @@ export const Type = {
   titleLg: { ...Tokens.fontSize.titleLg, fontFamily: Fonts.semibold },
 } as const;
 
+/** Plain font sizes for screens styled with numbers (12 caption, 14 body, 16 title, 20 headline, 24 hero). */
+export const FontScale = { caption: 12, body: 14, title: 16, headline: 20, hero: 24, display: 32 } as const;
+
 /** Elevation presets (iOS shadow + Android elevation) so cards lift consistently. */
 export const Shadow = {
   card: { shadowColor: '#0F172A', shadowOpacity: 0.06, shadowRadius: 10, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
