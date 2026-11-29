@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Trash } from 'lucide-react-native';
 import React, { useState } from 'react';
@@ -12,24 +13,45 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AddressSheet } from '@/components/tests/address-sheet';
-import { PatientSheet } from '@/components/tests/patient-sheet';
 import { Colors, Radius } from '@/constants/theme';
 import { useDoctorMe } from '@/hooks/use-doctor-me';
 import { api, errorMessage } from '@/lib/api';
 import { DELETE_ACCOUNT_MESSAGE, DELETE_ACCOUNT_TITLE } from '@/lib/account';
+import { account } from '@/lib/account/api';
+import { walletBalanceText } from '@/lib/account/wallet';
 import { useAuth } from '@/lib/auth';
 import { hapticNotify, NotificationFeedbackType } from '@/lib/haptics';
 import { clearPushRegistration } from '@/lib/push-registration';
 
+function MenuRow({ icon, title, sub, value, onPress }: { icon: string; title: string; sub?: string; value?: string; onPress: () => void }) {
+  return (
+    <Pressable
+      style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={[title, value, sub].filter(Boolean).join('. ')}>
+      <View style={styles.menuLeft}>
+        <Text style={styles.menuIcon}>{icon}</Text>
+        <View style={styles.flex}>
+          <Text style={styles.menuTitle}>{title}</Text>
+          {sub ? <Text style={styles.menuSub}>{sub}</Text> : null}
+        </View>
+      </View>
+      {value ? <Text style={styles.menuValue}>{value}</Text> : null}
+      <Text style={styles.menuChevron}>›</Text>
+    </Pressable>
+  );
+}
+
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { user, signOut } = useAuth();
+  const { user, signOut, signOutEverywhere } = useAuth();
   const doctor = useDoctorMe();
   const doctorLabel = doctor.isSuccess && doctor.data === null ? 'Join as a Doctor' : 'Doctor Practice Area';
 
-  const [showPatientSheet, setShowPatientSheet] = useState(false);
-  const [showAddressSheet, setShowAddressSheet] = useState(false);
+  const profile = useQuery({ queryKey: ['account', 'profile'], queryFn: account.profile });
+  const balance = profile.data?.wallet?.balance;
+  const [leavingAll, setLeavingAll] = useState(false);
 
   const [deleting, setDeleting] = useState(false);
 
@@ -67,6 +89,22 @@ export default function ProfileScreen() {
     ]);
   };
 
+  const handleSignOutEverywhere = () => {
+    Alert.alert('Log out of all devices?', 'Every phone and browser signed in to this account will be logged out.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Log out everywhere',
+        style: 'destructive',
+        onPress: () => {
+          setLeavingAll(true);
+          signOutEverywhere()
+            .catch((e) => Alert.alert('Could not log out', errorMessage(e, 'Please try again.')))
+            .finally(() => setLeavingAll(false));
+        },
+      },
+    ]);
+  };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
@@ -91,81 +129,46 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* Section 1: Family & Addresses */}
-        <Text style={styles.sectionHeading}>FAMILY & PREFERENCES</Text>
-        <View style={styles.menuGroup}>
-          <Pressable
-            style={styles.menuItem}
-            onPress={() => setShowPatientSheet(true)}>
-            <View style={styles.menuLeft}>
-              <Text style={styles.menuIcon}>👨‍👩‍👧‍👦</Text>
-              <View>
-                <Text style={styles.menuTitle}>Manage Family Members</Text>
-                <Text style={styles.menuSub}>Add, edit, or remove patient profiles</Text>
-              </View>
-            </View>
-            <Text style={styles.menuChevron}>›</Text>
-          </Pressable>
-
-          <Pressable
-            style={styles.menuItem}
-            onPress={() => setShowAddressSheet(true)}>
-            <View style={styles.menuLeft}>
-              <Text style={styles.menuIcon}>📍</Text>
-              <View>
-                <Text style={styles.menuTitle}>Saved Pickup Addresses</Text>
-                <Text style={styles.menuSub}>Manage home sample collection locations</Text>
-              </View>
-            </View>
-            <Text style={styles.menuChevron}>›</Text>
-          </Pressable>
-        </View>
-
-        {/* Section 2: Bookings & Activity */}
+        {/* Section 1: Bookings & Activity */}
         <Text style={styles.sectionHeading}>YOUR HEALTH ACTIVITY</Text>
         <View style={styles.menuGroup}>
-          <Pressable
-            style={styles.menuItem}
-            onPress={() => router.push('/consult/my')}>
-            <View style={styles.menuLeft}>
-              <Text style={styles.menuIcon}>🩺</Text>
-              <View>
-                <Text style={styles.menuTitle}>Doctor Consultations</Text>
-                <Text style={styles.menuSub}>Upcoming appointments & video rooms</Text>
-              </View>
-            </View>
-            <Text style={styles.menuChevron}>›</Text>
-          </Pressable>
+          <MenuRow icon="🩺" title="Doctor Consultations" sub="Upcoming appointments & video rooms" onPress={() => router.push('/consult/my')} />
+          <MenuRow icon="🧪" title="Diagnostic Test Bookings" sub="Phlebotomist tracking & lab reports" onPress={() => router.push('/tests/bookings')} />
+          <MenuRow icon="📄" title="Lab Reports" sub="Every report, ready to open or share" onPress={() => router.push('/lab/reports')} />
+        </View>
 
-          <Pressable
-            style={styles.menuItem}
-            onPress={() => router.push('/tests/bookings')}>
-            <View style={styles.menuLeft}>
-              <Text style={styles.menuIcon}>🧪</Text>
-              <View>
-                <Text style={styles.menuTitle}>Diagnostic Test Bookings</Text>
-                <Text style={styles.menuSub}>Phlebotomist tracking & lab reports</Text>
-              </View>
-            </View>
-            <Text style={styles.menuChevron}>›</Text>
-          </Pressable>
+        {/* Section 2: Family, addresses and account */}
+        <Text style={styles.sectionHeading}>FAMILY & PREFERENCES</Text>
+        <View style={styles.menuGroup}>
+          <MenuRow icon="👨‍👩‍👧‍👦" title="Family Members" sub="Add, edit, or remove patient profiles" onPress={() => router.push('/account/family')} />
+          <MenuRow icon="📍" title="Saved Addresses" sub="Where the sample collector comes" onPress={() => router.push('/account/addresses')} />
+          <MenuRow icon="✏️" title="Edit Profile" sub="Name, email, age and gender" onPress={() => router.push('/account/edit')} />
+          <MenuRow icon="🔑" title="Change Password" onPress={() => router.push('/account/password')} />
+        </View>
+
+        {/* Section 3: Money and rewards */}
+        <Text style={styles.sectionHeading}>MONEY & REWARDS</Text>
+        <View style={styles.menuGroup}>
+          <MenuRow
+            icon="👛"
+            title="Wallet"
+            sub="Balance and history"
+            value={balance === undefined ? undefined : walletBalanceText(balance)}
+            onPress={() => router.push('/account/wallet')}
+          />
+          <MenuRow icon="🎁" title="Refer and Earn" sub="Share your code with friends" onPress={() => router.push('/account/referrals')} />
         </View>
 
         {/* Section 3: For Practitioners */}
         <Text style={styles.sectionHeading}>FOR PRACTITIONERS</Text>
         <View style={styles.menuGroup}>
-          <Pressable
-            style={styles.menuItem}
-            onPress={() => router.push('/doctor' as any)}>
-            <View style={styles.menuLeft}>
-              <Text style={styles.menuIcon}>👨‍⚕️</Text>
-              <View>
-                <Text style={styles.menuTitle}>{doctorLabel}</Text>
-                <Text style={styles.menuSub}>Manage practice hours, leaves & consultations</Text>
-              </View>
-            </View>
-            <Text style={styles.menuChevron}>›</Text>
-          </Pressable>
+          <MenuRow icon="👨‍⚕️" title={doctorLabel} sub="Manage practice hours, leaves & consultations" onPress={() => router.push('/doctor' as any)} />
+        </View>
+
+        <Text style={styles.sectionHeading}>HELP</Text>
+        <View style={styles.menuGroup}>
+          <MenuRow icon="💬" title="Help and Support" sub="Chat, call or write to us" onPress={() => router.push('/info/help')} />
+          <MenuRow icon="ℹ️" title="About DocNow" onPress={() => router.push('/info/about')} />
         </View>
 
         {/* Section 4: Trust & Compliance */}
@@ -183,8 +186,16 @@ export default function ProfileScreen() {
         </View>
 
         {/* Logout Button */}
-        <Pressable style={styles.logoutBtn} onPress={handleSignOut}>
+        <Pressable style={styles.logoutBtn} onPress={handleSignOut} accessibilityRole="button">
           <Text style={styles.logoutBtnText}>Log Out</Text>
+        </Pressable>
+        <Pressable
+          style={[styles.logoutAllBtn, leavingAll && styles.busy]}
+          onPress={handleSignOutEverywhere}
+          disabled={leavingAll}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: leavingAll, busy: leavingAll }}>
+          <Text style={styles.logoutAllText}>{leavingAll ? 'Logging out everywhere...' : 'Log out of all devices'}</Text>
         </Pressable>
 
         {/* Danger zone: in-app account deletion (App Store 5.1.1(v)) */}
@@ -210,20 +221,6 @@ export default function ProfileScreen() {
 
         <Text style={styles.appVersion}>DocNow Mobile • Version 1.0.0 (SDK 58)</Text>
       </ScrollView>
-
-      {/* Patient Sheet */}
-      <PatientSheet
-        visible={showPatientSheet}
-        onSelect={() => setShowPatientSheet(false)}
-        onClose={() => setShowPatientSheet(false)}
-      />
-
-      {/* Address Sheet */}
-      <AddressSheet
-        visible={showAddressSheet}
-        onSelect={() => setShowAddressSheet(false)}
-        onClose={() => setShowAddressSheet(false)}
-      />
     </View>
   );
 }
@@ -353,7 +350,29 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 8,
+    marginBottom: 4,
+  },
+  logoutAllBtn: {
+    alignItems: 'center',
+    paddingVertical: 12,
     marginBottom: 16,
+  },
+  logoutAllText: {
+    color: Colors.destructive,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  busy: {
+    opacity: 0.6,
+  },
+  pressed: {
+    backgroundColor: Colors.surfaceMuted,
+  },
+  menuValue: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: Colors.foreground,
+    marginLeft: 8,
   },
   logoutBtnText: {
     color: Colors.destructive,
