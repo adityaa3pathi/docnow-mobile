@@ -105,7 +105,7 @@ export default function BookScreen() {
       return;
     }
     if (askAllergies && allergyDraft) {
-      setProblem({ message: 'Save the allergies you entered, or press Skip for now, before paying.' });
+      setProblem({ message: 'Save your allergy answer, or press Skip for now, before paying.' });
       return;
     }
     setBusy(true);
@@ -113,7 +113,7 @@ export default function BookScreen() {
     try {
       // The intake lives on the person, so the next booking for them starts filled in.
       if (forFamily && person && intake) {
-        const saved = await peopleApi.updateIntake(person.id, intakePatch(intake));
+        const saved = await peopleApi.updateIntake(person.id, intakePatch(intake, person));
         setPeople((cur) => (cur ? cur.map((p) => (p.id === saved.id ? { ...p, ...saved } : p)) : cur));
       }
       const key = await keyFor(slot.id, personId);

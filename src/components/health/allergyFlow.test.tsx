@@ -8,7 +8,8 @@ import DoctorConsultations from '@/app/doctor/consultations';
 import BookScreen from '@/app/consult/book';
 import { markAllergyPrompt } from '@/lib/allergy-prompt';
 import { consult, doctor as doctorApi, people, type Person } from '@/lib/consult/api';
-import { cleanup, flush, render, waitFor } from '@/test-utils/render';
+import { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
+import { cleanup, deferred, flush, render, waitFor } from '@/test-utils/render';
 import { AllergyPrompt } from './allergy-prompt';
 import { HealthDetailsForm } from './health-details-form';
 
@@ -89,6 +90,22 @@ describe('allergy question', () => {
     expect(save).toHaveBeenCalledWith('p-self', { allergies: ['Penicillin', 'Peanuts'] });
   });
 
+  it('after saving, a typed entry shows as a chip, so a later save keeps it', async () => {
+    const save = vi.spyOn(people, 'saveHealth')
+      .mockResolvedValueOnce({ ...SELF, allergies: ['Penicillin'], allergiesConfirmedAt: '2026-11-29T10:00:00Z' })
+      .mockResolvedValueOnce({ ...SELF, allergies: ['Penicillin'], bloodGroup: 'O+', allergiesConfirmedAt: '2026-11-29T10:00:00Z' });
+    await render(<HealthDetailsForm person={SELF} onSaved={vi.fn()} />);
+    await type('health-allergies', 'Penicillin');
+    await tap('Save');
+    await flush();
+    expect(byLabel('Remove Penicillin')).not.toBeNull();
+    expect((document.querySelector('[data-testid="health-allergies"]') as HTMLInputElement).value).toBe('');
+    await tap('Blood group O+');
+    await tap('Save');
+    await flush();
+    expect(save).toHaveBeenLastCalledWith('p-self', expect.objectContaining({ allergies: ['Penicillin'], bloodGroup: 'O+' }));
+  });
+
   it('full form sends conditions, medicines and blood group too', async () => {
     const save = vi.spyOn(people, 'saveHealth').mockResolvedValue(SELF);
     await render(<HealthDetailsForm person={{ ...SELF, chronicConditions: ['Diabetes'] }} onSaved={vi.fn()} />);
@@ -150,7 +167,7 @@ describe('booking for yourself', () => {
 
     await type('health-allergies', 'Peanuts');
     await tap('Pay ₹500');
-    expect(text()).toContain('Save the allergies you entered, or press Skip for now, before paying.');
+    expect(text()).toContain('Save your allergy answer, or press Skip for now, before paying.');
     expect(create).not.toHaveBeenCalled();
 
     await tap('Skip for now');
@@ -185,5 +202,34 @@ describe('doctor consultation search', () => {
       expect(list.mock.calls.at(-1)![0]).toBe('past');
       expect(filters).toMatchObject({ q: 'Asha', from: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), to: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
     });
+  });
+});
+
+describe('doctor consultation search, details', () => {
+  it('dims the old list and hides Load more while a new search loads', async () => {
+    const row = { id: 'c1', startsAt: '2099-01-01T05:00:00Z', endsAt: '2099-01-01T05:15:00Z', status: 'CONFIRMED', type: 'VIDEO', patientName: 'Ravi' };
+    const pending = deferred<never>();
+    vi.spyOn(doctorApi, 'consultations').mockImplementation(async (_s, _c, f) =>
+      f && 'q' in f ? pending.promise : ({ items: [row], nextCursor: 'next' } as never));
+    await render(withQuery(<DoctorConsultations />));
+    await waitFor(() => expect(byLabel('Load more')).not.toBeNull());
+    await type('history-search', 'Asha');
+    await act(async () => new Promise((r) => setTimeout(r, 350)));
+    await waitFor(() => expect(text()).toContain('Searching...'));
+    expect(byLabel('Load more')).toBeNull();
+  });
+
+  it('a custom day starts empty ("Any date") and can be cleared', async () => {
+    const list = vi.spyOn(doctorApi, 'consultations').mockResolvedValue({ items: [], nextCursor: null } as never);
+    // The picker answers "set" with 20 Nov.
+    vi.mocked(DateTimePickerAndroid.open).mockImplementation(((o: { onChange?: (e: { type: string }, d?: Date) => void }) =>
+      o.onChange?.({ type: 'set' }, new Date(2026, 10, 20, 12, 0))) as unknown as typeof DateTimePickerAndroid.open);
+    await render(withQuery(<DoctorConsultations />));
+    await tap('Custom');
+    expect(byLabel('From, Any date. Tap to change')).not.toBeNull();
+    await tap('From, Any date. Tap to change');
+    await waitFor(() => expect(list.mock.calls.at(-1)![2]).toEqual({ from: '2026-11-20' }));
+    await tap('Clear From');
+    await waitFor(() => expect(list.mock.calls.at(-1)![2]).toEqual({}));
   });
 });

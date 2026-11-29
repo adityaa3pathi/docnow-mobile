@@ -173,12 +173,16 @@ function Stage({
   audioOnly,
   isSplit,
   isDoctor,
+  alert,
 }: {
   otherPartyName?: string;
   audioOnly: boolean;
   isSplit?: boolean;
   isDoctor: boolean;
+  alert?: React.ReactNode;
 }) {
+  // Bottom edge of every state, video included: the doctor's own camera is top right and the tools pill top centre.
+  const alertBox = alert ? <View style={styles.alert} pointerEvents="box-none">{alert}</View> : null;
   const connectionState = useConnectionState();
   const remoteParticipants = useRemoteParticipants();
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare]);
@@ -198,6 +202,7 @@ function Stage({
       <View style={styles.statusBox}>
         <Text style={styles.statusEmoji}>⏳</Text>
         <Text style={styles.statusText}>Connecting to consultation room...</Text>
+        {alertBox}
       </View>
     );
   }
@@ -211,6 +216,7 @@ function Stage({
         </Text>
         <Text style={styles.statusSub}>You will see and hear them as soon as they enter.</Text>
         {roster.length ? <Text style={styles.rosterLine} testID="call-roster">Already here: {roster.join(', ')}</Text> : null}
+        {alertBox}
       </View>
     );
   }
@@ -221,12 +227,13 @@ function Stage({
         <Text style={styles.statusEmoji}>👋</Text>
         <Text style={styles.statusText}>{presence.statusMessage}</Text>
         <Text style={styles.statusSub}>The consultation has ended.</Text>
+        {alertBox}
       </View>
     );
   }
 
   return (
-    <View style={styles.stage}>
+    <View style={[styles.stage, isSplit && styles.splitStage]}>
       {remoteVideoTrack && !audioOnly ? (
         <VideoTrack trackRef={remoteVideoTrack} style={styles.remoteVideo} />
       ) : (
@@ -261,6 +268,7 @@ function Stage({
           })}
         </View>
       )}
+      {alertBox}
     </View>
   );
 }
@@ -355,16 +363,13 @@ function InCallExperience({
       )}
 
       <View style={styles.bodyContainer}>
-        <View style={[styles.stage, (canShowSplit || (showTools && toolsOpen)) && styles.splitStage]}>
-          <Stage
-            otherPartyName={otherPartyName}
-            audioOnly={isAudioOnlyDegraded}
-            isSplit={canShowSplit || (showTools && toolsOpen)}
-            isDoctor={isDoctor}
-          />
-          {/* Bottom edge of the video: the doctor's own camera is top right and the tools pill top centre. */}
-          {alert ? <View style={styles.alert} pointerEvents="box-none">{alert}</View> : null}
-        </View>
+        <Stage
+          otherPartyName={otherPartyName}
+          audioOnly={isAudioOnlyDegraded}
+          isSplit={canShowSplit || (showTools && toolsOpen)}
+          isDoctor={isDoctor}
+          alert={alert}
+        />
 
         {showTools && renderTools ? (
           <ToolsSheet label={toolsLabel} open={toolsOpen} onToggle={() => setToolsOpen((o) => !o)} renderTools={renderTools} lowerPill={!isDoctor} />

@@ -33,7 +33,7 @@ const LABEL = { allergies: 'Allergies', chronicConditions: 'Conditions', current
 
 /** Allergies (with "No known allergies"), and in full mode conditions, medicines and blood group. */
 export function HealthDetailsForm({ person, mode = 'full', onSaved, onSkip, skipLabel = 'Skip for now', saveLabel = 'Save', onDirtyChange }: Props) {
-  const [initial] = useState<HealthForm>(() => formFromPerson(person));
+  const [initial, setInitial] = useState<HealthForm>(() => formFromPerson(person));
   const [form, setForm] = useState<HealthForm>(initial);
   const [drafts, setDrafts] = useState({ allergies: '', chronicConditions: '', currentMedications: '' });
   const [busy, setBusy] = useState(false);
@@ -79,7 +79,13 @@ export function HealthDetailsForm({ person, mode = 'full', onSaved, onSkip, skip
     setBusy(true);
     setError(null);
     try {
-      onSaved(await people.saveHealth(person.id, healthBody(withDrafts, !full)));
+      const saved = await people.saveHealth(person.id, healthBody(withDrafts, !full));
+      // Show what is stored now: typed entries become chips, so a later save can't drop them.
+      const stored = formFromPerson({ ...person, ...saved });
+      setInitial(stored);
+      setForm(stored);
+      setDrafts({ allergies: '', chronicConditions: '', currentMedications: '' });
+      onSaved(saved);
     } catch (e) {
       setError(friendlyError(e));
     } finally {

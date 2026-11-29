@@ -116,6 +116,11 @@ describe('family intake allergies', () => {
         expect(intakePatch({ ...d, allergies: ['Sulfa'] })).toMatchObject({ allergies: ['Sulfa'] });
     });
 
+    it('removing every saved allergy clears them', () => {
+        const saved = { ...base, allergies: ['Sulfa drugs'] };
+        expect(intakePatch({ ...intakeFromPerson(saved), allergies: [] }, saved)).toMatchObject({ allergies: [] });
+    });
+
     it('starts with "None" only when no known allergies was confirmed', () => {
         expect(intakeFromPerson({ ...base, allergies: [], allergiesConfirmedAt: '2026-11-24T05:00:00Z' }).allergies).toEqual(['None']);
         expect(intakeFromPerson({ ...base, allergies: [], allergiesConfirmedAt: null }).allergies).toEqual([]);

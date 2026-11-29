@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { ConsultationRow } from '@/components/doctor/consultation-row';
@@ -40,16 +40,24 @@ function List({ scope, filters }: { scope: Scope; filters: HistoryFilters }) {
     );
   }
   const days = groupByIstDay(q.items, scope === 'past');
+  // A new search keeps the last results up until its own arrive: dimmed, untappable, no Load more.
+  const stale = q.isPlaceholderData;
   return (
     <ScrollView contentContainerStyle={styles.content} refreshControl={refresh}>
+      {stale ? (
+        <View style={styles.searching} accessibilityLiveRegion="polite">
+          <ActivityIndicator color={Colors.primary} />
+          <Text style={styles.searchingText}>Searching...</Text>
+        </View>
+      ) : null}
       {days.map((day) => (
-        <View key={day.key} style={styles.group}>
+        <View key={day.key} style={[styles.group, stale && styles.stale]} pointerEvents={stale ? 'none' : 'auto'}>
           <Text style={styles.groupTitle} accessibilityRole="header">{day.label}</Text>
           {day.slots.map((item) => <ConsultationRow key={item.id} item={item} />)}
         </View>
       ))}
       {q.error ? <ErrorState message={friendlyError(q.error)} onRetry={() => void q.refetch()} /> : null}
-      {q.hasNextPage ? (
+      {q.hasNextPage && !stale ? (
         <ActionButton label="Load more" busyLabel="Loading..." variant="soft" busy={q.isFetchingNextPage} onPress={() => void q.fetchNextPage()} />
       ) : null}
     </ScrollView>
@@ -179,4 +187,7 @@ const styles = StyleSheet.create({
   presetText: { fontSize: 13, fontWeight: '600', color: Colors.foreground },
   presetTextOn: { color: Colors.primaryForeground },
   customRow: { flexDirection: 'row', gap: 12 },
+  searching: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  searchingText: { fontSize: 13, color: Colors.mutedForeground },
+  stale: { opacity: 0.4 },
 });

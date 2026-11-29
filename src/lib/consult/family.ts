@@ -96,14 +96,15 @@ export function bookingExtras(d: IntakeDraft): { isCaregiverJoined: boolean; att
 
 /**
  * The profile part of the intake, saved on the person for all future bookings. Allergies: "None"
- * confirms no known allergies; nothing picked leaves what is stored alone, because an empty list
- * would wipe an earlier answer.
+ * confirms no known allergies; removing every saved allergy clears them; nothing picked for a person
+ * with nothing saved leaves the stored answer alone (an empty list would wipe a "none" answer).
  */
-export function intakePatch(d: IntakeDraft): PersonIntake {
+export function intakePatch(d: IntakeDraft, person?: Pick<Person, 'allergies'>): PersonIntake {
     const allergies = chipsForServer(d.allergies);
+    const hadAllergies = !!person?.allergies?.length;
     const allergyPart: Pick<PersonIntake, 'allergies' | 'noKnownAllergies'> = allergies.length
         ? { allergies }
-        : d.allergies.includes(NONE) ? { noKnownAllergies: true } : {};
+        : d.allergies.includes(NONE) ? { noKnownAllergies: true } : hadAllergies ? { allergies: [] } : {};
     return {
         phone: d.phone.trim() ? normalizeMobile(d.phone) : null,
         preferredLanguage: d.preferredLanguage,
