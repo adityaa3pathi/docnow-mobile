@@ -12,9 +12,11 @@ interface Props {
   amount: string;
   amountLabel?: string;
   personName?: string;
+  /** Price lines above the total (fee, wallet part, ...), already formatted. */
+  lines?: { label: string; value: string }[];
 }
 
-export function BookingSummary({ doctorName, specialty, startsAt, endsAt, amount, amountLabel = 'Fee', personName }: Props) {
+export function BookingSummary({ doctorName, specialty, startsAt, endsAt, amount, amountLabel = 'Fee', personName, lines }: Props) {
   return (
     <View style={styles.card}>
       <View accessible accessibilityLabel={`Doctor: ${doctorName}, ${specialty}`}>
@@ -34,6 +36,16 @@ export function BookingSummary({ doctorName, specialty, startsAt, endsAt, amount
           <Text style={styles.semi}>{personName}</Text>
         </View>
       ) : null}
+      {lines && lines.length > 0 ? (
+        <View style={styles.lines}>
+          {lines.map((l) => (
+            <View key={l.label} style={styles.line} accessible accessibilityLabel={`${l.label}: ${l.value}`}>
+              <Text style={styles.muted}>{l.label}</Text>
+              <Text style={styles.semi}>{l.value}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
       <View style={styles.total} accessible accessibilityLabel={`${amountLabel}: ${amount}`}>
         <Text style={styles.semi}>{amountLabel}</Text>
         <Text style={styles.amount}>{amount}</Text>
@@ -48,6 +60,8 @@ const styles = StyleSheet.create({
   strong: { ...Type.bodyStrong, color: Colors.ink },
   semi: { ...Type.body, color: Colors.ink, fontVariant: ['tabular-nums'] },
   muted: { ...Type.small, color: Colors.inkMuted },
+  lines: { gap: Space[2], paddingTop: Space[3], borderTopWidth: 1, borderTopColor: Colors.border },
+  line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Space[3] },
   total: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Space[4], paddingTop: Space[3], borderTopWidth: 1, borderTopColor: Colors.border },
   amount: { ...Type.bodyLg, fontFamily: Fonts.medium, flexShrink: 1, textAlign: 'right', color: Colors.ink, fontVariant: ['tabular-nums'] },
 });

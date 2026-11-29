@@ -24,6 +24,7 @@ import { consult } from '@/lib/consult/api';
 import { formatCountdown } from '@/lib/consult/bookingFlow';
 import { canChangeTime, changeTimeRules } from '@/lib/consult/changeTime';
 import { formatPaise } from '@/lib/consult/format';
+import { bookedPriceLines, refundDestination } from '@/lib/consult/price';
 import { statusInfo } from '@/lib/consult/status';
 import { formatIstDateTime } from '@/lib/consult/time';
 import type { BookingView, JoinResponse } from '@/lib/consult/types';
@@ -37,6 +38,13 @@ const REFUND_TEXT = {
 
 function RefundLine({ booking }: { booking: BookingView }) {
   if (booking.refundPaise <= 0) return null;
+  // Part of it went back to the wallet: say where each part goes, not "original payment method".
+  if ((booking.walletRefundPaise ?? 0) > 0) {
+    const done = booking.refundStatus === 'PROCESSED';
+    const where = `Refund ${done ? 'sent' : 'on its way'}: ${refundDestination(booking.refundPaise, booking.walletRefundPaise, formatPaise)}.`;
+    const wallet = `${where}${booking.refundStatus === 'FAILED' ? ' Part of it needs a manual step. Our team has been told.' : ''}`;
+    return <Text style={styles.refund} accessibilityLabel={wallet}>{wallet}</Text>;
+  }
   const text = `${formatPaise(booking.refundPaise)}: ${booking.refundStatus ? REFUND_TEXT[booking.refundStatus] : 'Refund being prepared'}`;
   return (
     <Text style={styles.refund} accessibilityLabel={text}>{text}</Text>
@@ -142,8 +150,7 @@ export default function BookingScreen() {
       startsAt={booking.startsAt}
       endsAt={booking.endsAt}
       personName={booking.patientName}
-      amount={formatPaise(booking.amountPaise)}
-      amountLabel="Amount"
+      {...bookedPriceLines(booking, formatPaise)}
     />
   );
 

@@ -6,14 +6,17 @@ import { AddPersonSheet } from '@/components/consult/add-person-sheet';
 import { BookingSummary } from '@/components/consult/booking-summary';
 import { FamilyIntakeSheet } from '@/components/consult/family-intake-sheet';
 import { PersonPicker } from '@/components/consult/person-picker';
+import { WalletToggle } from '@/components/consult/wallet-toggle';
 import { HealthDetailsForm } from '@/components/health/health-details-form';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Colors, Radius } from '@/constants/theme';
+import { account } from '@/lib/account/api';
 import { useAuth } from '@/lib/auth';
 import { consult, errorStatus, errorText, friendlyError, people as peopleApi, type Person } from '@/lib/consult/api';
 import { mapCreateError } from '@/lib/consult/bookingFlow';
 import { bookingExtras, intakeError, intakeFromPerson, intakePatch, isFamilyPerson, type IntakeDraft } from '@/lib/consult/family';
-import { formatRupees } from '@/lib/consult/format';
+import { formatPaise } from '@/lib/consult/format';
+import { consultPrice, walletRupeesToPaise } from '@/lib/consult/price';
 import { sortPeople } from '@/lib/consult/people';
 import { forgetKey, keyFor, loadActiveBooking, saveActiveBooking } from '@/lib/consult/store';
 import { serverNow } from '@/lib/consult/time';
@@ -40,6 +43,34 @@ export default function BookScreen() {
   const [skippedAllergies, setSkippedAllergies] = useState<string[]>([]);
   // Something typed in the allergy card but not saved: Pay waits, so it isn't lost.
   const [allergyDraft, setAllergyDraft] = useState(false);
+  // DocNow wallet: the balance in paise (null until loaded, or when it can't be read) and the tick.
+  const [walletBalancePaise, setWalletBalancePaise] = useState<number | null>(null);
+  const [useWallet, setUseWallet] = useState(false);
+
+  const loadWallet = useCallback(async () => {
+    try {
+      const w = await account.wallet();
+      const paise = walletRupeesToPaise(w?.balance);
+      setWalletBalancePaise(paise);
+      if (paise === 0) setUseWallet(false);
+    } catch {
+      // No wallet line rather than a wrong one; paying by card still works.
+      setWalletBalancePaise(null);
+      setUseWallet(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    account
+      .wallet()
+      .then((w) => { if (alive) setWalletBalancePaise(walletRupeesToPaise(w?.balance)); })
+      .catch(() => { if (alive) setWalletBalancePaise(null); });
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
 
   const backToDoctor = useCallback(
     (notice: string) => {
@@ -110,27 +141,39 @@ export default function BookScreen() {
     }
     setBusy(true);
     setProblem(null);
+    const shown = consultPrice(Math.round((doctor?.consultationFee ?? 0) * 100), walletBalancePaise ?? 0, useWallet);
+    const withWallet = shown.walletPaise > 0;
+    // Paying from the wallet is a different request, so it gets its own key.
+    const variant = withWallet ? 'wallet' : '';
     try {
       // The intake lives on the person, so the next booking for them starts filled in.
       if (forFamily && person && intake) {
         const saved = await peopleApi.updateIntake(person.id, intakePatch(intake, person));
         setPeople((cur) => (cur ? cur.map((p) => (p.id === saved.id ? { ...p, ...saved } : p)) : cur));
       }
-      const key = await keyFor(slot.id, personId);
+      const key = await keyFor(slot.id, personId, variant);
       const res = await consult.createBooking({
         slotId: slot.id,
         patientId: personId,
         idempotencyKey: key,
+        ...(withWallet ? { useWallet: true, expectedWalletPaise: shown.walletPaise } : {}),
         ...(forFamily && intake ? bookingExtras(intake) : {}),
       });
       await saveActiveBooking({ id: res.consultationId, slotId: slot.id, patientId: personId, userId });
-      // Replace, so back never returns to this screen.
-      router.replace({ pathname: '/consult/booking/[id]', params: { id: res.consultationId, pay: '1' } });
+      // Replace, so back never returns to this screen. Paid in full from the wallet: already
+      // confirmed, so there is no checkout to open.
+      router.replace({
+        pathname: '/consult/booking/[id]',
+        params: res.status === 'CONFIRMED' ? { id: res.consultationId } : { id: res.consultationId, pay: '1' },
+      });
     } catch (e) {
       const action = mapCreateError(errorStatus(e), errorText(e));
-      if (action.forgetKey) await forgetKey(slot.id, personId);
+      if (action.forgetKey) await forgetKey(slot.id, personId, variant);
       const message = friendlyError(e);
-      if (action.kind === 'slot_taken') backToDoctor('slot_taken');
+      if (action.kind === 'wallet_changed') {
+        await loadWallet();
+        setProblem({ message: 'Your wallet balance just changed. Check the amount below and try again.' });
+      } else if (action.kind === 'slot_taken') backToDoctor('slot_taken');
       else if (action.kind === 'login') {
         setProblem({ message: 'Your session ended. Please log in again.' });
         void signOut();
@@ -151,11 +194,30 @@ export default function BookScreen() {
   }
   if (!doctor || !slot || !people) return <LoadingBlock label="Getting your booking ready" />;
 
-  const fee = formatRupees(doctor.consultationFee);
+  const price = consultPrice(Math.round(doctor.consultationFee * 100), walletBalancePaise ?? 0, useWallet);
+  const fromWallet = price.walletPaise > 0;
+  const walletOnly = price.payPaise === 0;
+  const payLabel = walletOnly ? `Book · ${formatPaise(price.walletPaise)} from wallet` : `Pay ${formatPaise(price.payPaise)}`;
+  const busyLabel = walletOnly ? 'Booking' : 'Getting your payment ready';
   return (
     <ScrollView contentContainerStyle={styles.content} style={styles.flex}>
       <Text style={styles.h1} accessibilityRole="header">Review and pay</Text>
-      <BookingSummary doctorName={doctor.displayName} specialty={doctor.specialty.name} startsAt={slot.startsAt} endsAt={slot.endsAt} amount={fee} />
+      <BookingSummary
+        doctorName={doctor.displayName}
+        specialty={doctor.specialty.name}
+        startsAt={slot.startsAt}
+        endsAt={slot.endsAt}
+        lines={fromWallet ? [
+          { label: 'Consultation fee', value: formatPaise(price.feePaise) },
+          { label: 'From DocNow wallet', value: `− ${formatPaise(price.walletPaise)}` },
+        ] : undefined}
+        amountLabel={fromWallet ? 'To pay now' : 'Fee'}
+        amount={formatPaise(price.payPaise)}
+      />
+
+      {(walletBalancePaise ?? 0) > 0 ? (
+        <WalletToggle balancePaise={walletBalancePaise ?? 0} checked={useWallet} onChange={setUseWallet} price={price} disabled={busy} />
+      ) : null}
 
       <View style={styles.card}>
         <PersonPicker people={people} value={personId} onChange={setPersonId} onAdd={() => setAddOpen(true)} />
@@ -207,11 +269,11 @@ export default function BookScreen() {
         disabled={!personId || busy}
         onPress={pay}
         accessibilityRole="button"
-        accessibilityLabel={busy ? 'Getting your payment ready' : `Pay ${fee}`}
+        accessibilityLabel={busy ? busyLabel : payLabel}
         accessibilityState={{ disabled: !personId || busy, busy }}>
-        {busy ? <ActivityIndicator color={Colors.primaryForeground} /> : <Text style={styles.buttonText}>Pay {fee}</Text>}
+        {busy ? <ActivityIndicator color={Colors.primaryForeground} /> : <Text style={styles.buttonText}>{payLabel}</Text>}
       </Pressable>
-      <Text style={styles.note}>Your time is held for a few minutes while you pay.</Text>
+      <Text style={styles.note}>{walletOnly ? 'Paid from your DocNow wallet. Confirmed at once.' : 'Your time is held for a few minutes while you pay.'}</Text>
 
       <AddPersonSheet
         visible={addOpen}

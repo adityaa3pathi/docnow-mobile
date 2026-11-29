@@ -5,8 +5,8 @@ import * as Crypto from 'expo-crypto';
 import { attemptKey, forgetAttemptKey } from './idempotency';
 import { clearSavedBooking, loadSavedBooking, saveBooking, type SavedBooking } from './bookingFlow';
 
-export const keyFor = (slotId: string, patientId: string) => attemptKey(slotId, patientId, AsyncStorage, () => Crypto.randomUUID());
-export const forgetKey = (slotId: string, patientId: string) => forgetAttemptKey(slotId, patientId, AsyncStorage);
+export const keyFor = (slotId: string, patientId: string, variant = '') => attemptKey(slotId, patientId, AsyncStorage, () => Crypto.randomUUID(), variant);
+export const forgetKey = (slotId: string, patientId: string, variant = '') => forgetAttemptKey(slotId, patientId, AsyncStorage, variant);
 export const saveActiveBooking = (saved: SavedBooking) => saveBooking(saved, AsyncStorage);
 export const loadActiveBooking = () => loadSavedBooking(AsyncStorage);
 export const clearActiveBooking = () => clearSavedBooking(AsyncStorage);

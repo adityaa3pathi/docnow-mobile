@@ -5,6 +5,7 @@ import { ActionButton, Notice } from '@/components/doctor/ui';
 import { Colors, Radius, Shadow, Space, Type } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
 import { formatPaise } from '@/lib/consult/format';
+import { refundDestination } from '@/lib/consult/price';
 import { formatIstDateTime } from '@/lib/consult/time';
 import type { CancelPreview, CancelResult } from '@/lib/consult/types';
 
@@ -21,6 +22,13 @@ const REFUND_STATE: Record<NonNullable<CancelResult['refundStatus']>, string> = 
   PENDING: 'Your refund is on its way to your original payment method.',
   PROCESSED: 'Your refund has been sent to your original payment method.',
   FAILED: 'Your refund needs a manual step. Our team has been told and will sort it out.',
+};
+
+/** With a wallet part the line above already says where each part goes, so don't say "original payment method". */
+const REFUND_STATE_SPLIT: Record<NonNullable<CancelResult['refundStatus']>, string> = {
+  PENDING: 'Your refund is on its way.',
+  PROCESSED: 'Your refund has been sent.',
+  FAILED: REFUND_STATE.FAILED,
 };
 
 export function CancelSheet({ visible, bookingId, unpaid, onClose, onCancelled }: Props) {
@@ -83,13 +91,13 @@ export function CancelSheet({ visible, bookingId, unpaid, onClose, onCancelled }
               <Text style={styles.title} accessibilityRole="header">Booking cancelled</Text>
               <Text style={styles.body}>
                 {result.refundPaise > 0
-                  ? `Refund: ${formatPaise(result.refundPaise)}.`
+                  ? `Refund: ${refundDestination(result.refundPaise, result.walletRefundPaise, formatPaise)}.`
                   : wasUnpaid
                     ? 'The time was released. Nothing was charged.'
                     : 'No refund applies to this cancellation.'}
               </Text>
               {result.refundPaise > 0 && result.refundStatus ? (
-                <Text style={styles.body} accessibilityLiveRegion="polite">{REFUND_STATE[result.refundStatus]}</Text>
+                <Text style={styles.body} accessibilityLiveRegion="polite">{((result.walletRefundPaise ?? 0) > 0 ? REFUND_STATE_SPLIT : REFUND_STATE)[result.refundStatus]}</Text>
               ) : null}
               <ActionButton label="Done" onPress={close} />
             </>
@@ -102,6 +110,9 @@ export function CancelSheet({ visible, bookingId, unpaid, onClose, onCancelled }
                   {preview ? (
                     <Text style={styles.body}>
                       About {formatPaise(preview.refundPaise)} will be refunded ({preview.percent}% of {formatPaise(preview.paidPaise)}). This is an estimate. You will see the final amount after cancelling.
+                      {(preview.walletPaidPaise ?? 0) > 0 && preview.refundPaise > 0
+                        ? ` It goes back the way you paid: ${refundDestination(preview.refundPaise, preview.walletRefundPaise, formatPaise)}.`
+                        : ''}
                     </Text>
                   ) : null}
                   {preview?.refundBasisStartsAt ? (

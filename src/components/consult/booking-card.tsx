@@ -6,6 +6,7 @@ import { BookedForYouBadge } from '@/components/consult/family-access';
 import { Colors, Radius } from '@/constants/theme';
 import { canChangeTime } from '@/lib/consult/changeTime';
 import { formatPaise } from '@/lib/consult/format';
+import { bookingTotalPaise } from '@/lib/consult/price';
 import { statusInfo } from '@/lib/consult/status';
 import { formatIstDateTime } from '@/lib/consult/time';
 import type { BookingView } from '@/lib/consult/types';
@@ -36,7 +37,7 @@ export function BookingCard({ booking, holdLive }: { booking: BookingView; holdL
         {forYou ? (
           <BookedForYouBadge booking={booking} />
         ) : (
-          <Text style={styles.small}>For {booking.patientName} · {formatPaise(booking.amountPaise)}</Text>
+          <Text style={styles.small}>For {booking.patientName} · {formatPaise(bookingTotalPaise(booking))}</Text>
         )}
         {refund ? <Text style={styles.refund}>{refund}</Text> : null}
         {holdLive ? <Text style={styles.cta}>Continue to pay</Text> : null}

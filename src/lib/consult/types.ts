@@ -47,8 +47,11 @@ export interface CreateBookingResponse {
     consultationId: string;
     status: ConsultationStatus;
     razorpayOrderId: string | null;
-    /** Paise. */
+    /** Paise, what Razorpay collects: the fee less the wallet part. 0 when the wallet paid it all. */
     amountPaise: number;
+    /** Paise. Older servers leave these out (then the fee is amountPaise and nothing came from the wallet). */
+    feePaise?: number;
+    walletPaise?: number;
     currency: string;
     keyId: string | null;
     holdExpiresAt: string;
@@ -65,6 +68,8 @@ export interface BookingView extends CreateBookingResponse {
     paymentCaptured: boolean;
     underStaffCheck: boolean;
     refundPaise: number;
+    /** The part of refundPaise that goes back to the DocNow wallet; the rest goes to the card/UPI. */
+    walletRefundPaise?: number;
     refundStatus: 'PENDING' | 'PROCESSED' | 'FAILED' | null;
     type?: ConsultationType;
     hasPrescription?: boolean;
@@ -130,6 +135,10 @@ export interface CreateBookingInput {
     slotId: string;
     patientId: string;
     idempotencyKey: string;
+    /** Pay what the DocNow wallet covers from it; Razorpay collects the rest. */
+    useWallet?: boolean;
+    /** The wallet amount shown. If the server works out a different one it refuses (409) rather than use it. */
+    expectedWalletPaise?: number;
     /** Family visits: the booker will co-join the call to assist. */
     isCaregiverJoined?: boolean;
     /** DocNow lab reports to share with the doctor (at most 5). */
@@ -178,6 +187,9 @@ export interface CancelPreview {
     percent: number;
     refundPaise: number;
     paidPaise: number;
+    /** The parts of paidPaise / refundPaise that came from and go back to the DocNow wallet. */
+    walletPaidPaise?: number;
+    walletRefundPaise?: number;
     /** Set when the patient moved the booking: the refund tiers count to this earlier time. */
     refundBasisStartsAt?: string | null;
 }
@@ -185,6 +197,8 @@ export interface CancelPreview {
 export interface CancelResult {
     status: ConsultationStatus;
     refundPaise: number;
+    /** The part of refundPaise that goes back to the DocNow wallet; the rest goes to the card/UPI. */
+    walletRefundPaise?: number;
     refundStatus: 'PENDING' | 'PROCESSED' | 'FAILED' | null;
 }
 
