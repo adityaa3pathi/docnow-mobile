@@ -11,6 +11,7 @@ import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { AllergyAlert } from '@/components/doctor/allergy-alert';
 import { AttachmentGallery } from '@/components/doctor/attachment-gallery';
 import { PrescriptionPad, type IssuedResult } from '@/components/doctor/prescription-pad';
+import { SharedRecordPanel } from '@/components/doctor/shared-record-panel';
 import { ActionButton, Notice } from '@/components/doctor/ui';
 import { NotificationPrompt } from '@/components/notifications/notification-prompt';
 import { Colors, Radius } from '@/constants/theme';
@@ -295,6 +296,8 @@ export default function DoctorConsultationScreen() {
       ) : null}
 
       <PreCallSummary record={record} />
+      {/* Loads only when the doctor asks: each look is logged and shown to the patient. */}
+      <SharedRecordPanel key={record.id} consultationId={record.id} />
 
       {record.prescription ? (
         <View style={styles.card}>

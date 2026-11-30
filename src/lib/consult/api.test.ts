@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { errorStatus, errorText, friendlyError } from './api';
+import { api } from '@/lib/api';
+import { consult, errorStatus, errorText, friendlyError } from './api';
 
 vi.mock('expo-secure-store', () => ({
     getItemAsync: vi.fn(),
@@ -45,5 +46,23 @@ describe('friendlyError', () => {
     it('falls back to default message when error is unexpected', () => {
         expect(friendlyError({})).toBe('Something went wrong. Please try again.');
         expect(friendlyError(null, 'Custom fallback')).toBe('Custom fallback');
+    });
+});
+
+describe('health record consent', () => {
+    it('sends the version and channel with a booking only when sharing was asked about', async () => {
+        const post = vi.spyOn(api, 'post').mockResolvedValue({ data: {} });
+        await consult.createBooking({ slotId: 's1', patientId: 'p1', idempotencyKey: 'k', shareRecord: true });
+        expect(post).toHaveBeenLastCalledWith('/api/consult/bookings', { slotId: 's1', patientId: 'p1', idempotencyKey: 'k', shareRecord: true, shareConsentVersion: 'record-share-v2', channel: 'app' });
+        await consult.createBooking({ slotId: 's1', patientId: 'p1', idempotencyKey: 'k' });
+        expect(post).toHaveBeenLastCalledWith('/api/consult/bookings', { slotId: 's1', patientId: 'p1', idempotencyKey: 'k' });
+        post.mockRestore();
+    });
+
+    it('switches sharing on a booking with the version shown', async () => {
+        const put = vi.spyOn(api, 'put').mockResolvedValue({ data: {} });
+        await consult.setRecordSharing('c1', false);
+        expect(put).toHaveBeenCalledWith('/api/consult/bookings/c1/record-sharing', { share: false, consentVersion: 'record-share-v2', channel: 'app' });
+        put.mockRestore();
     });
 });

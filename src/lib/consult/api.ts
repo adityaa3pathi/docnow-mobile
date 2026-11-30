@@ -2,12 +2,12 @@
 import { isAxiosError } from 'axios';
 
 import { api, errorMessage } from '@/lib/api';
-import { CONSENT_VERSION } from './consent';
+import { CONSENT_VERSION, RECORD_SHARE_VERSION } from './consent';
 import type {
     AvailabilityWindow, BookingView, CancelPreview, CancelResult, CartAddResult, ConsultNote, ConsultationStatus,
     ConsultAttachment, ConsultPromoQuote, CreateBookingInput, CreateBookingResponse, DoctorConsultationPage, GuestInfo, DoctorChangeRequest, DoctorConsultationRecord, DoctorGender, DoctorMe, DoctorProfileInput,
-    DoctorPublicProfile, DoctorSummary, JoinResponse, LeaveEntry, NoteInput, Prescription, PrescriptionInput, ReassignOption,
-    Slot, Specialty, VerifyResponse,
+    DoctorPatientDetail, DoctorPatientSummary, DoctorPublicProfile, DoctorSummary, JoinResponse, LeaveEntry, NoteInput, PatientDocument,
+    Prescription, PrescriptionInput, ReassignOption, RecordSharing, SharedItemKind, SharedItemLink, SharedRecord, Slot, Specialty, VerifyResponse,
 } from './types';
 
 export interface Person {
@@ -65,7 +65,15 @@ export const consult = {
     checkPromo: (code: string, slotId: string) => post<ConsultPromoQuote>('/api/consult/promos/check', { code, slotId }),
     /** Codes this patient can use with this doctor now. */
     promos: (doctorId: string) => get<ConsultPromoQuote[]>('/api/consult/promos', { params: { doctorId } }),
-    createBooking: (body: CreateBookingInput) => post<CreateBookingResponse>('/api/consult/bookings', body),
+    /** With `shareRecord` set (either way), the consent version shown goes too, so the server can log it. */
+    createBooking: (body: CreateBookingInput) =>
+        post<CreateBookingResponse>('/api/consult/bookings', {
+            ...body,
+            ...(body.shareRecord !== undefined ? { shareConsentVersion: RECORD_SHARE_VERSION, channel: 'app' } : {}),
+        }),
+    /** "Let the doctor see my health record" on this booking, on or off. */
+    setRecordSharing: (id: string, share: boolean) =>
+        put<RecordSharing>(`/api/consult/bookings/${id}/record-sharing`, { share, consentVersion: RECORD_SHARE_VERSION, channel: 'app' }),
     bookings: () => get<BookingView[]>('/api/consult/bookings'),
     booking: (id: string) => get<BookingView>(`/api/consult/bookings/${id}`, { timeout: 10_000 }),
     verify: (id: string, body: { razorpay_order_id?: string; razorpay_payment_id: string; razorpay_signature: string }) =>
@@ -107,6 +115,20 @@ export const consult = {
     reassignOption: (id: string) =>
         get<{ option: ReassignOption | null }>(`/api/consult/bookings/${id}/reassign-option`).then((r) => r.option),
     reassign: (id: string, slotId: string) => post<BookingView>(`/api/consult/bookings/${id}/reassign`, { slotId }),
+};
+
+/** Medical records vault, per person on the account (Profile → Medical records). */
+export const records = {
+    list: (patientId: string) => get<{ documents: PatientDocument[]; max: number }>(`/api/consult/records/${patientId}/documents`),
+    upload: (patientId: string, file: { uri: string; name: string; mimeType: string }) => {
+        const form = new FormData();
+        // React Native's FormData takes a file as { uri, name, type }.
+        form.append('file', { uri: file.uri, name: file.name, type: file.mimeType } as unknown as Blob);
+        return api
+            .post<PatientDocument>(`/api/consult/records/${patientId}/documents`, form, { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60_000 })
+            .then((r) => r.data);
+    },
+    remove: (id: string) => api.delete<{ id: string; removed: boolean }>(`/api/consult/records/documents/${id}`).then((r) => r.data),
 };
 
 export interface PersonBody {
@@ -172,6 +194,16 @@ export const doctor = {
     saveNotes: (id: string, body: NoteInput) => put<ConsultNote>(`/api/doctor/me/consultations/${id}/notes`, body),
     issuePrescription: (id: string, body: PrescriptionInput) =>
         post<Prescription>(`/api/doctor/me/consultations/${id}/prescription`, body),
+    /** People this doctor saw or is booked to see, newest visit first; `q` is part of the name. */
+    patients: (q?: string, page = 1) =>
+        get<{ items: DoctorPatientSummary[]; nextPage: number | null }>('/api/doctor/me/patients', { params: { q: q?.trim() || undefined, page } }),
+    /** This doctor's own visits with one patient. */
+    patient: (id: string) => get<DoctorPatientDetail>(`/api/doctor/me/patients/${id}`),
+    /** The patient's whole record, when they shared it for this booking. Every call is logged. */
+    sharedRecord: (id: string) => get<SharedRecord>(`/api/doctor/me/consultations/${id}/record`),
+    /** A short link to one file or report of the shared record; each open is logged. */
+    openSharedItem: (id: string, kind: SharedItemKind, targetId: string) =>
+        get<SharedItemLink>(`/api/doctor/me/consultations/${id}/record/${kind}/${targetId}`),
 };
 
 // ── Catalog (doctor's test-picker in the prescription builder) ───────────────

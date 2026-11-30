@@ -13,6 +13,7 @@ import { PatientPrescription } from '@/components/consult/patient-prescription';
 import { PrescriptionTimeline } from '@/components/consult/prescription-timeline';
 import { QuestionsNotepad } from '@/components/consult/questions-notepad';
 import { InCallDelay, WaitingRoom } from '@/components/consult/waiting-room';
+import { RecordSharingCard } from '@/components/records/record-sharing-card';
 import { CheckingNotice, ConfirmingNotice, PaymentStatus } from '@/components/consult/payment-status';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { ActionButton, Notice } from '@/components/doctor/ui';
@@ -25,6 +26,7 @@ import { formatCountdown } from '@/lib/consult/bookingFlow';
 import { canChangeTime, changeTimeRules } from '@/lib/consult/changeTime';
 import { formatPaise } from '@/lib/consult/format';
 import { bookedPriceLines, refundDestination } from '@/lib/consult/price';
+import { showSharingCard } from '@/lib/consult/records';
 import { statusInfo } from '@/lib/consult/status';
 import { formatIstDateTime } from '@/lib/consult/time';
 import type { BookingView, JoinResponse } from '@/lib/consult/types';
@@ -217,6 +219,19 @@ export default function BookingScreen() {
                 />
               ) : null}
             </View>
+          ) : null}
+          {showSharingCard(booking.recordSharing) ? (
+            <RecordSharingCard
+              // A new answer from the server (here or on the web) starts the card again from it.
+              key={`${booking.consultationId}-${booking.recordSharing.shared}-${booking.status}-${booking.recordSharing.until}-${booking.recordSharing.lastViewedAt}-${booking.recordSharing.canShare}`}
+              bookingId={booking.consultationId}
+              doctorName={booking.doctorName}
+              patientName={booking.patientName}
+              // The account holder's own booking says "my", as on Review and pay.
+              forName={forFamily ? booking.patientName : undefined}
+              sharing={booking.recordSharing}
+              onChanged={() => void flow.refetch()}
+            />
           ) : null}
           {forFamily && ['CONFIRMED', 'RESCHEDULED', 'WAITING', 'IN_PROGRESS'].includes(booking.status) ? (
             <View style={styles.familyCard}>

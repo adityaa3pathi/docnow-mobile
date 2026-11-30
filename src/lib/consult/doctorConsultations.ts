@@ -2,10 +2,10 @@ import { statusInfo, type Tone } from './status';
 import { groupSlotsByDay, type DaySlots } from './time';
 import type { ConsultationStatus, DoctorConsultation } from './types';
 
-/** Adds a later page to the list, keeping one copy of any booking that shows twice. */
-export function mergePages(pages: { items: DoctorConsultation[] }[]): DoctorConsultation[] {
+/** Adds a later page to the list, keeping one copy of any row (booking, patient) that shows twice. */
+export function mergePages<T extends { id: string } = DoctorConsultation>(pages: { items: T[] }[]): T[] {
   const seen = new Set<string>();
-  const out: DoctorConsultation[] = [];
+  const out: T[] = [];
   for (const page of pages) {
     for (const item of page.items) {
       if (seen.has(item.id)) continue;

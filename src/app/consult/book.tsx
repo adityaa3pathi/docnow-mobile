@@ -9,6 +9,7 @@ import { PersonPicker } from '@/components/consult/person-picker';
 import { PromoBox } from '@/components/consult/promo-box';
 import { WalletToggle } from '@/components/consult/wallet-toggle';
 import { HealthDetailsForm } from '@/components/health/health-details-form';
+import { ShareRecordToggle } from '@/components/records/share-record-toggle';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Colors, Radius } from '@/constants/theme';
 import { account } from '@/lib/account/api';
@@ -23,7 +24,7 @@ import { attemptVariant } from '@/lib/consult/idempotency';
 import { forgetKey, keyFor, loadActiveBooking, saveActiveBooking } from '@/lib/consult/store';
 import { serverNow } from '@/lib/consult/time';
 import type { ConsultPromoQuote, DoctorPublicProfile, Slot } from '@/lib/consult/types';
-import { allergyState } from '@/lib/health';
+import { allergyState, isSelfPerson } from '@/lib/health';
 
 export default function BookScreen() {
   const { doctorId, slotId } = useLocalSearchParams<{ doctorId?: string; slotId?: string }>();
@@ -50,6 +51,10 @@ export default function BookScreen() {
   const [useWallet, setUseWallet] = useState(false);
   // A promo code the server priced for this slot; its use is only taken when the booking is made.
   const [promo, setPromo] = useState<ConsultPromoQuote | null>(null);
+  // "Share the health record", per person: unticked until ticked (DPDP Act consent), and one
+  // person's yes never carries over to another. Kept per person, so going back to a locked try
+  // shows the answer that try was sent with.
+  const [sharedFor, setSharedFor] = useState<Record<string, boolean>>({});
   // A code being checked: Pay waits for its price. Offers are read again after a refusal.
   const [promoChecking, setPromoChecking] = useState(false);
   const [offersVersion, setOffersVersion] = useState(0);
@@ -59,6 +64,8 @@ export default function BookScreen() {
   // shared by everyone on the screen, so the lock is too: changing them for another person and
   // coming back would otherwise mint a new key for the locked one.
   const [lockedFor, setLockedFor] = useState<string | null>(null);
+  // A held try that was not paid (promo not applied) keeps its key too: the share tick stays as sent.
+  const [shareHeldFor, setShareHeldFor] = useState<string | null>(null);
 
   const loadWallet = useCallback(async () => {
     try {
@@ -135,6 +142,7 @@ export default function BookScreen() {
   }, [userId, doctorId, slotId, backToDoctor, attempt]);
 
   const person = people?.find((p) => p.id === personId) ?? null;
+  const shareRecord = !!sharedFor[personId];
   const forFamily = !!person && isFamilyPerson(person);
   const intake = person ? (intakes[person.id] ?? intakeFromPerson(person)) : null;
   // Never-answered allergies: ask once here (skippable), so the doctor isn't left guessing. Family
@@ -172,11 +180,13 @@ export default function BookScreen() {
         ...(withWallet ? { useWallet: true, expectedWalletPaise: shown.walletPaise } : {}),
         ...(promo ? { promoCode: promo.code, expectedDiscountPaise: shown.discountPaise } : {}),
         ...(forFamily && intake ? bookingExtras(intake) : {}),
+        shareRecord,
       });
       await saveActiveBooking({ id: res.consultationId, slotId: slot.id, patientId: personId, userId });
       // A server that ignored the code (one without consult promos) would charge the full fee.
       // Never open checkout for an amount other than the one shown.
       if (promo && res.status === 'PENDING_PAYMENT' && (res.discountPaise ?? 0) !== shown.discountPaise) {
+        setShareHeldFor(personId);
         setProblem({ message: `The ${promo.code} discount was not applied to this booking, so we did not open payment. It is held unpaid in My consultations and ends on its own if you leave it.`, myLink: true });
         setBusy(false);
         return;
@@ -310,6 +320,17 @@ export default function BookScreen() {
           person={person}
           value={intake}
           onChange={(update) => setIntakes((cur) => ({ ...cur, [person.id]: update(cur[person.id] ?? intakeFromPerson(person)) }))}
+        />
+      ) : null}
+
+      {person ? (
+        <ShareRecordToggle
+          doctorName={doctor.displayName}
+          forName={isSelfPerson(person) ? undefined : person.name}
+          checked={shareRecord}
+          onChange={(on) => setSharedFor((cur) => ({ ...cur, [person.id]: on }))}
+          // A retry replays the unsettled try with the answer it was sent with: no change till then.
+          disabled={busy || lockedFor === person.id || shareHeldFor === person.id}
         />
       ) : null}
 
