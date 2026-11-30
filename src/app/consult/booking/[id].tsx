@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BookingSummary } from '@/components/consult/booking-summary';
@@ -13,6 +13,7 @@ import { JoinPanel } from '@/components/consult/join-panel';
 import { PatientPrescription } from '@/components/consult/patient-prescription';
 import { PrescriptionTimeline } from '@/components/consult/prescription-timeline';
 import { QuestionsNotepad } from '@/components/consult/questions-notepad';
+import { RateDoctorCard } from '@/components/consult/rate-doctor-card';
 import { InCallDelay, WaitingRoom } from '@/components/consult/waiting-room';
 import { RecordSharingCard } from '@/components/records/record-sharing-card';
 import { CheckingNotice, ConfirmingNotice, PaymentStatus } from '@/components/consult/payment-status';
@@ -56,7 +57,7 @@ function RefundLine({ booking }: { booking: BookingView }) {
 }
 
 export default function BookingScreen() {
-  const { id, pay: payParam, join: joinParam, change: changeParam } = useLocalSearchParams<{ id: string; pay?: string; join?: string; change?: string }>();
+  const { id, pay: payParam, join: joinParam, change: changeParam, review: reviewParam } = useLocalSearchParams<{ id: string; pay?: string; join?: string; change?: string; review?: string }>();
   const autoPay = payParam === '1';
   // From My Consultations: open the change-time sheet straight away.
   const autoChange = changeParam === '1';
@@ -68,6 +69,9 @@ export default function BookingScreen() {
   // Why the last change was refused when the booking can no longer move (cutoff, limit, changed elsewhere).
   const [changeNote, setChangeNote] = useState<string | null>(null);
   const autoChangeOpened = useRef(false);
+  // A "rate your doctor" link (?review=1) scrolls to the card once it is laid out.
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const reviewScrolled = useRef(false);
   const [activeCall, setActiveCall] = useState<JoinResponse | null>(null);
   const chat = useMemo(() => consult.chat(id), [id]);
   const queryClient = useQueryClient();
@@ -163,7 +167,7 @@ export default function BookingScreen() {
   const canCancel = !forYou && info.canCancel && decision.kind !== 'poll' && !booking.underStaffCheck && !paidButUnsettled;
 
   return (
-    <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
+    <ScrollView ref={scrollRef} style={styles.flex} contentContainerStyle={styles.content}>
       {options}
       {decision.kind === 'pay' && (
         <>
@@ -304,6 +308,19 @@ export default function BookingScreen() {
                 <Text style={styles.refreshBtnText}>Check again</Text>
               </Pressable>
             </View>
+          ) : null}
+          {booking.review ? (
+            <RateDoctorCard
+              bookingId={booking.consultationId}
+              doctorName={booking.doctorName}
+              state={booking.review}
+              onReviewed={() => void flow.refetch()}
+              onLayout={(e) => {
+                if (reviewParam !== '1' || reviewScrolled.current) return;
+                reviewScrolled.current = true;
+                scrollRef.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 16), animated: true });
+              }}
+            />
           ) : null}
         </>
       )}

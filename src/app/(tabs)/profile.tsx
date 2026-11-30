@@ -171,6 +171,7 @@ export default function ProfileScreen() {
         <Text style={styles.sectionHeading}>HELP</Text>
         <View style={styles.menuGroup}>
           <MenuRow icon="💬" title="Help and Support" sub="Chat, call or write to us" onPress={() => router.push('/info/help')} />
+          <MenuRow icon="⭐" title="Rate DocNow" sub="Tell us how we are doing" onPress={() => router.push('/account/rate')} />
           <MenuRow icon="ℹ️" title="About DocNow" onPress={() => router.push('/info/about')} />
         </View>
 

@@ -4,7 +4,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import { formatRupees } from '@/lib/consult/format';
+import { ratingA11y } from '@/lib/consult/reviews';
 import { nextFreeLabel } from '@/lib/consult/time';
+
+import { RatingBadge } from './reviews';
 import type { DoctorSummary } from '@/lib/consult/types';
 
 export function initials(name: string) {
@@ -31,7 +34,7 @@ export function DoctorCard({ doctor }: { doctor: DoctorSummary }) {
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       onPress={() => router.push(`/consult/doctor/${doctor.id}`)}
       accessibilityRole="button"
-      accessibilityLabel={[doctor.displayName, doctor.onlineNow ? 'online now' : '', doctor.specialty.name, years, nextText, `fee ${formatRupees(doctor.consultationFee)} for ${doctor.slotMinutes} minutes`, 'Book now'].filter(Boolean).join(', ')}>
+      accessibilityLabel={[doctor.displayName, doctor.onlineNow ? 'online now' : '', doctor.specialty.name, doctor.rating ? ratingA11y(doctor.rating) : '', years, nextText, `fee ${formatRupees(doctor.consultationFee)} for ${doctor.slotMinutes} minutes`, 'Book now'].filter(Boolean).join(', ')}>
       {({ pressed }) => (
         <>
           <View style={styles.top}>
@@ -46,6 +49,7 @@ export function DoctorCard({ doctor }: { doctor: DoctorSummary }) {
               ) : null}
               <Text style={styles.specialty} numberOfLines={1}>{doctor.specialty.name}</Text>
               <Text style={styles.muted} numberOfLines={1}>{doctor.qualification}</Text>
+              {doctor.rating ? <View style={styles.rating}><RatingBadge rating={doctor.rating} /></View> : null}
               <Text style={[styles.muted, styles.facts]}>
                 {years}
                 {doctor.languages.length > 0 ? ` · ${doctor.languages.join(', ')}` : ''}
@@ -88,6 +92,7 @@ const styles = StyleSheet.create({
   onlineText: { ...Type.caption, fontFamily: Fonts.semibold, color: Colors.successInk },
   specialty: { ...Type.small, fontFamily: Fonts.semibold, color: Colors.primary },
   muted: { ...Type.small, color: Colors.inkMuted },
+  rating: { marginTop: 4 },
   facts: { marginTop: Space[2] },
   strip: { marginHorizontal: Space[4], marginBottom: Space[4], paddingHorizontal: Space[3], paddingVertical: Space[2], borderRadius: Radius.md },
   stripOpen: { backgroundColor: Colors.successSoft },
