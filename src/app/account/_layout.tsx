@@ -16,6 +16,7 @@ export default function AccountLayout() {
             <Stack.Screen name="family" options={{ title: 'Family members' }} />
             <Stack.Screen name="health" options={{ title: 'Health details' }} />
             <Stack.Screen name="records" options={{ title: 'Medical records' }} />
+            <Stack.Screen name="vitals" options={{ title: 'Vitals' }} />
             <Stack.Screen name="addresses" options={{ title: 'Addresses' }} />
             <Stack.Screen name="wallet" options={{ title: 'Wallet' }} />
             <Stack.Screen name="referrals" options={{ title: 'Refer and earn' }} />

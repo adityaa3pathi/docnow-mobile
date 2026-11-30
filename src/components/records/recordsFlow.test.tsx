@@ -242,6 +242,8 @@ describe('Profile › Medical records', () => {
     vi.mocked(ImagePicker.launchImageLibraryAsync).mockResolvedValue({ canceled: false, assets: [{ uri: 'file:///big.jpg', fileName: 'big.jpg', mimeType: 'image/jpeg', fileSize: 11 * 1024 * 1024 }] } as never);
     await render(withQuery(<MedicalRecordsScreen />));
     await settle();
+    // The button stays disabled until the list has loaded.
+    await waitFor(() => expect(text()).toContain('0 of 50 files'));
     await tapLabel('Add from gallery');
     await flush();
     expect(upload).not.toHaveBeenCalled();

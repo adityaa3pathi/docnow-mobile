@@ -13,6 +13,8 @@ interface Props {
   value: string;
   mode: 'time' | 'datetime' | 'date';
   onChange: (value: string) => void;
+  /** Date mode: what an empty value reads (default "Any date"). */
+  emptyText?: string;
 }
 
 function shown(value: string, mode: Props['mode']) {
@@ -33,8 +35,8 @@ function startValue(value: string, mode: Props['mode']): Date {
   return localToPicker(value) ?? localToPicker(isoToIstLocal(new Date().toISOString())) ?? new Date();
 }
 
-export function TimeField({ label, value, mode, onChange }: Props) {
-  if (mode === 'date') return <DateField label={label} value={value} onChange={onChange} />;
+export function TimeField({ label, value, mode, onChange, emptyText }: Props) {
+  if (mode === 'date') return <DateField label={label} value={value} onChange={onChange} emptyText={emptyText} />;
   return <TimeOrDateTimeField label={label} value={value} mode={mode} onChange={onChange} />;
 }
 
@@ -42,9 +44,9 @@ export function TimeField({ label, value, mode, onChange }: Props) {
  * A day that may be left empty (a search filter). Empty reads "Any date" on both platforms, unlike the
  * iOS compact picker, which always shows a day; Done takes the shown day even when it is today; ✕ clears.
  */
-function DateField({ label, value, onChange }: Omit<Props, 'mode'>) {
+function DateField({ label, value, onChange, emptyText = 'Any date' }: Omit<Props, 'mode'>) {
   const [draft, setDraft] = useState<Date | null>(null);
-  const text = value ? shown(value, 'date') : 'Any date';
+  const text = value ? shown(value, 'date') : emptyText;
   const pickedDay = (d: Date) => pickerToLocal(d).slice(0, 10);
   const open = () => {
     const start = startValue(value, 'date');

@@ -1,4 +1,6 @@
 // Copied from docnowtesting/client/src/lib/consult/types.ts
+import type { RecordVitals } from '@/lib/vitals';
+
 export type ConsultationStatus =
     | 'PENDING_PAYMENT' | 'CONFIRMED' | 'RESCHEDULED' | 'WAITING' | 'IN_PROGRESS' | 'COMPLETED'
     | 'CANCELLED' | 'NO_SHOW_PATIENT' | 'NO_SHOW_DOCTOR' | 'EXPIRED' | 'REFUNDED';
@@ -164,8 +166,8 @@ export type SharedRecord =
         reports: { id: string; label: string; isFullReport: boolean; date: string }[];
         consultations: SharedPastConsultation[];
         documents: SharedFile[];
-        /** P8 vitals; null when the consent predates them. The app has no vitals view yet, so only its presence is used. */
-        vitals?: object | null;
+        /** P8 vitals. null: the patient's consent predates vitals (v1 wording). Older servers leave it out. */
+        vitals?: RecordVitals | null;
     }
     | { shared: false; reason: 'NOT_SHARED' | 'NOT_ACTIVE' | 'ENDED'; until: string };
 

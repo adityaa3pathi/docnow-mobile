@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { PrescriptionView } from '@/components/consult/prescription-view';
 import { ActionButton, Notice } from '@/components/doctor/ui';
+import { RecordVitalsSection } from '@/components/vitals/record-vitals-section';
 import { Colors, Radius, Type } from '@/constants/theme';
 import { doctor as doctorApi, friendlyError } from '@/lib/consult/api';
 import { closedMessage, sizeLabel } from '@/lib/consult/records';
@@ -11,7 +12,7 @@ import { formatIstDateTime, formatIstDay } from '@/lib/consult/time';
 import type { SharedFile, SharedItemKind, SharedPastConsultation, SharedRecord } from '@/lib/consult/types';
 import { reportsApi } from '@/lib/tests/api';
 
-type Tab = 'reports' | 'visits' | 'files';
+type Tab = 'reports' | 'visits' | 'files' | 'vitals';
 
 function ItemButton({ label, detail, busy, onPress, testID }: { label: string; detail: string; busy: boolean; onPress: () => void; testID?: string }) {
   return (
@@ -137,7 +138,7 @@ export function SharedRecordPanel({ consultationId }: { consultationId: string }
     return (
       <View style={styles.card} testID="shared-record">
         {header}
-        <Text style={styles.body}>Lab reports, earlier consultations and files, if the patient shared them for this booking. The patient can see when you opened it.</Text>
+        <Text style={styles.body}>Lab reports, earlier consultations, files and vitals, if the patient shared them for this booking. The patient can see when you opened it.</Text>
         <ActionButton label="Open health record" busyLabel="Loading..." variant="soft" busy={loading} onPress={() => void load()} />
       </View>
     );
@@ -164,6 +165,10 @@ export function SharedRecordPanel({ consultationId }: { consultationId: string }
     { id: 'reports', label: 'Lab reports', count: record.reports.length },
     { id: 'visits', label: 'Past visits', count: record.consultations.length },
     { id: 'files', label: 'Files', count: record.documents.length },
+    // P8: older servers leave vitals out; null (a v1 consent) is explained below the tabs.
+    ...(record.vitals
+      ? [{ id: 'vitals' as const, label: 'Vitals', count: record.vitals.bp.length + record.vitals.sugar.length + record.vitals.periods.length }]
+      : []),
   ];
 
   return (
@@ -179,7 +184,7 @@ export function SharedRecordPanel({ consultationId }: { consultationId: string }
             <Pressable
               key={t.id}
               onPress={() => setTab(t.id)}
-              style={[styles.tab, on && styles.tabOn]}
+              style={[styles.tab, tabs.length > 3 && styles.tabHalf, on && styles.tabOn]}
               accessibilityRole="tab"
               accessibilityLabel={`${t.label}, ${t.count}`}
               accessibilityState={{ selected: on }}
@@ -189,7 +194,7 @@ export function SharedRecordPanel({ consultationId }: { consultationId: string }
           );
         })}
       </View>
-      {record.vitals ? <Text style={styles.small}>Vitals are shared too. For now they open on the DocNow website.</Text> : null}
+      {record.vitals === null ? <Text style={styles.small}>Vitals are not included: the patient agreed to sharing before vitals were part of it.</Text> : null}
       {openError ? <Notice tone="error">{openError}</Notice> : null}
       <View style={styles.list}>
         {tab === 'reports'
@@ -217,6 +222,7 @@ export function SharedRecordPanel({ consultationId }: { consultationId: string }
                 <ItemButton key={f.id} label={f.name} detail={fileDetail(f)} busy={opening === f.id} onPress={() => void open('documents', f.id)} />
               ))
           : null}
+        {tab === 'vitals' ? <RecordVitalsSection vitals={record.vitals} /> : null}
       </View>
     </View>
   );
@@ -231,8 +237,10 @@ const styles = StyleSheet.create({
   strong: { fontWeight: '700' },
   small: { ...Type.caption, color: Colors.inkMuted },
   label: { ...Type.caption, color: Colors.inkMuted, textTransform: 'uppercase' },
-  tabs: { flexDirection: 'row', gap: 4, padding: 4, borderRadius: Radius.md, backgroundColor: Colors.cardMuted },
+  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderRadius: Radius.md, backgroundColor: Colors.cardMuted },
   tab: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.sm, paddingHorizontal: 4 },
+  // Four tabs (with Vitals) sit two by two, like the web on a phone, so the labels are not cut.
+  tabHalf: { flexBasis: '48%', flexGrow: 1 },
   tabOn: { backgroundColor: Colors.surface },
   tabText: { ...Type.caption, color: Colors.inkMuted },
   tabTextOn: { color: Colors.ink },

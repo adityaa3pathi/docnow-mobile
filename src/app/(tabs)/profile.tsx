@@ -143,6 +143,7 @@ export default function ProfileScreen() {
           <MenuRow icon="👨‍👩‍👧‍👦" title="Family Members" sub="Add, edit, or remove patient profiles" onPress={() => router.push('/account/family')} />
           <MenuRow icon="❤️" title="Health Details" sub="Allergies, conditions, medicines, blood group" onPress={() => router.push('/account/health')} />
           <MenuRow icon="🗂️" title="Medical Records" sub="Old prescriptions and reports, shared only when you choose" onPress={() => router.push('/account/records')} />
+          <MenuRow icon="📈" title="Vitals" sub="Blood pressure, sugar and periods" onPress={() => router.push('/account/vitals')} />
           <MenuRow icon="📍" title="Saved Addresses" sub="Where the sample collector comes" onPress={() => router.push('/account/addresses')} />
           <MenuRow icon="✏️" title="Edit Profile" sub="Name, email, age and gender" onPress={() => router.push('/account/edit')} />
           <MenuRow icon="🔑" title="Change Password" onPress={() => router.push('/account/password')} />
