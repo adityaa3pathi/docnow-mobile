@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Radius, Type } from '@/constants/theme';
+import { Colors, FontScale, Radius } from '@/constants/theme';
 import { ABOUT_TELEMEDICINE } from '@/lib/consult/consent';
 import { hapticImpact, ImpactFeedbackStyle } from '@/lib/haptics';
 
@@ -79,19 +79,19 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 44 },
   box: { marginTop: 1, borderRadius: Radius.sm, borderWidth: 2, borderColor: Colors.primary, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.card },
   boxOn: { backgroundColor: Colors.primary },
-  label: { flex: 1, fontSize: Type.body - 1, lineHeight: 19, color: Colors.foreground },
+  label: { flex: 1, fontSize: FontScale.body - 1, lineHeight: 19, color: Colors.foreground },
   labelSenior: { fontSize: 18, lineHeight: 26 },
   more: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 32 },
-  moreText: { fontSize: Type.caption, fontWeight: '700', color: Colors.primary, textDecorationLine: 'underline' },
+  moreText: { fontSize: FontScale.caption, fontWeight: '700', color: Colors.primary, textDecorationLine: 'underline' },
   moreSenior: { fontSize: 16 },
   backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(15, 23, 42, 0.45)' },
   sheet: { maxHeight: '80%', gap: 12, paddingTop: 20, paddingHorizontal: 20, borderTopLeftRadius: Radius.xxl, borderTopRightRadius: Radius.xxl, backgroundColor: Colors.card },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  sheetTitle: { flex: 1, fontSize: Type.headline - 2, fontWeight: '800', color: Colors.foreground },
+  sheetTitle: { flex: 1, fontSize: FontScale.headline - 2, fontWeight: '800', color: Colors.foreground },
   points: { gap: 12, paddingBottom: 8 },
   point: { flexDirection: 'row', gap: 10 },
   bullet: { width: 6, height: 6, marginTop: 8, borderRadius: 3, backgroundColor: Colors.primary },
-  pointText: { flex: 1, fontSize: Type.body, lineHeight: 21, color: Colors.foreground },
+  pointText: { flex: 1, fontSize: FontScale.body, lineHeight: 21, color: Colors.foreground },
   done: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.lg, backgroundColor: Colors.primary },
-  doneText: { fontSize: Type.title, fontWeight: '800', color: Colors.primaryForeground },
+  doneText: { fontSize: FontScale.title, fontWeight: '800', color: Colors.primaryForeground },
 });

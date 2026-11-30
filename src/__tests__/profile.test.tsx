@@ -2,6 +2,8 @@ import { act } from 'react';
 import { Alert, type AlertButton } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { router } from 'expo-router';
+
 import { api } from '@/lib/api';
 import { cleanup, flush, render } from '@/test-utils/render';
 import ProfileScreen from '@/app/(tabs)/profile';
@@ -14,8 +16,7 @@ vi.mock('@/lib/api', () => ({
 }));
 vi.mock('@/lib/push-registration', () => ({ clearPushRegistration: vi.fn(async () => {}) }));
 vi.mock('@/hooks/use-doctor-me', () => ({ useDoctorMe: () => ({ isSuccess: true, data: null }) }));
-vi.mock('@/components/tests/address-sheet', () => ({ AddressSheet: () => null }));
-vi.mock('@/components/tests/patient-sheet', () => ({ PatientSheet: () => null }));
+vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: { wallet: { balance: 250 } } }) }));
 vi.mock('expo-router', () => ({ router: { push: vi.fn(), replace: vi.fn() } }));
 
 /** Opens the confirmation and returns the alert's buttons. */
@@ -75,5 +76,33 @@ describe('Profile: Delete Account', () => {
 
     expect(signOut).not.toHaveBeenCalled();
     expect(alert).toHaveBeenLastCalledWith('Account not deleted', 'Please complete or cancel your upcoming consultation before deleting your account');
+  });
+});
+
+describe('Profile: account screens', () => {
+  afterEach(cleanup);
+
+  it('opens each account screen from its row', async () => {
+    await render(<ProfileScreen />);
+    const rows: [string, string][] = [
+      ['Family Members', '/account/family'],
+      ['Saved Addresses', '/account/addresses'],
+      ['Edit Profile', '/account/edit'],
+      ['Change Password', '/account/password'],
+      ['Refer and Earn', '/account/referrals'],
+      ['Lab Reports', '/lab/reports'],
+      ['Help and Support', '/info/help'],
+    ];
+    for (const [title, path] of rows) {
+      const row = document.querySelector<HTMLElement>(`[aria-label^="${title}"]`);
+      if (!row) throw new Error(`No row "${title}"`);
+      await act(async () => row.click());
+      expect(router.push).toHaveBeenLastCalledWith(path);
+    }
+  });
+
+  it('shows the wallet balance on the Wallet row', async () => {
+    await render(<ProfileScreen />);
+    expect(document.querySelector('[aria-label^="Wallet"]')?.getAttribute('aria-label')).toContain('250');
   });
 });

@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DoctorCard } from '@/components/consult/doctor-card';
 import { SpecialtyChips } from '@/components/consult/specialty-chips';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
-import { Colors, Radius, Type } from '@/constants/theme';
+import { Colors, FontScale, Radius } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
 
 /** Consult tab: every verified doctor, filterable by specialty (the filter lives in the URL). */
@@ -106,11 +106,11 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { paddingTop: 12, paddingBottom: 8, gap: 14 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
-  title: { fontSize: Type.hero, fontWeight: '800', color: Colors.foreground },
-  subtitle: { fontSize: Type.body - 1, color: Colors.mutedForeground, marginTop: 2 },
+  title: { fontSize: FontScale.hero, fontWeight: '800', color: Colors.foreground },
+  subtitle: { fontSize: FontScale.body - 1, color: Colors.mutedForeground, marginTop: 2 },
   myBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 10, borderRadius: Radius.lg, backgroundColor: Colors.primaryTint },
-  myText: { fontSize: Type.caption, fontWeight: '800', color: Colors.primary },
-  count: { paddingHorizontal: 16, fontSize: Type.caption, fontWeight: '700', color: Colors.mutedForeground, textTransform: 'uppercase', letterSpacing: 0.4 },
+  myText: { fontSize: FontScale.caption, fontWeight: '800', color: Colors.primary },
+  count: { paddingHorizontal: 16, fontSize: FontScale.caption, fontWeight: '700', color: Colors.mutedForeground, textTransform: 'uppercase', letterSpacing: 0.4 },
   cardWrap: { paddingHorizontal: 16, paddingBottom: 12 },
-  link: { color: Colors.primary, fontWeight: '700', fontSize: Type.body },
+  link: { color: Colors.primary, fontWeight: '700', fontSize: FontScale.body },
 });

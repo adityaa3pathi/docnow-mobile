@@ -5,7 +5,7 @@ import { api, errorMessage } from '@/lib/api';
 import { CONSENT_VERSION } from './consent';
 import type {
     AvailabilityWindow, BookingView, CancelPreview, CancelResult, CartAddResult, ConsultNote, ConsultationStatus,
-    ConsultAttachment, CreateBookingInput, CreateBookingResponse, DoctorConsultationPage, GuestInfo, DoctorConsultationRecord, DoctorMe, DoctorProfileInput,
+    ConsultAttachment, CreateBookingInput, CreateBookingResponse, DoctorConsultationPage, GuestInfo, DoctorConsultationRecord, DoctorGender, DoctorMe, DoctorProfileInput,
     DoctorPublicProfile, DoctorSummary, JoinResponse, LeaveEntry, NoteInput, Prescription, PrescriptionInput, ReassignOption,
     Slot, Specialty, VerifyResponse,
 } from './types';
@@ -49,6 +49,7 @@ export function errorText(e: unknown): string | undefined {
 const get = <T>(url: string, config?: object) => api.get<T>(url, config).then((r) => r.data);
 const put = <T>(url: string, body?: unknown) => api.put<T>(url, body).then((r) => r.data);
 const post = <T>(url: string, body?: unknown) => api.post<T>(url, body).then((r) => r.data);
+const patch = <T>(url: string, body?: unknown) => api.patch<T>(url, body).then((r) => r.data);
 
 export const consult = {
     specialties: () => get<Specialty[]>('/api/consult/specialties'),
@@ -97,6 +98,13 @@ export const consult = {
     reassign: (id: string, slotId: string) => post<BookingView>(`/api/consult/bookings/${id}/reassign`, { slotId }),
 };
 
+export interface PersonBody {
+    name: string;
+    relation: string;
+    age: number;
+    gender: string;
+}
+
 export const people = {
     list: () => get<Person[]>('/api/profile/patients'),
     ensureSelf: () => post<Person>('/api/profile/patients/ensure-self'),
@@ -105,12 +113,26 @@ export const people = {
     /** Saves the family intake (phone, language, health snapshot). */
     updateIntake: (id: string, body: PersonIntake) =>
         api.patch<{ patient: Person }>(`/api/profile/patients/${id}`, body).then((r) => r.data.patient),
+    update: (id: string, body: PersonBody) =>
+        put<{ patient: Person }>(`/api/profile/patients/${id}`, body).then((r) => r.patient),
+    /** Refused with 409 while this person still has bookings, so the screen shows the server's reason. */
+    remove: (id: string) => api.delete(`/api/profile/patients/${id}`).then(() => undefined),
 };
 
 export const doctor = {
     me: () => get<DoctorMe>('/api/doctor/me'),
     register: (body: DoctorProfileInput) => post<DoctorMe>('/api/doctor/register', body),
     resubmit: (body: DoctorProfileInput) => post<DoctorMe>('/api/doctor/resubmit', body),
+    updateMe: (body: { gender?: DoctorGender }) => patch<DoctorMe>('/api/doctor/me', body),
+    /** Multipart through the shared client, so the upload carries the same Bearer token and refresh. */
+    uploadPhoto: (file: { uri: string; name: string; type: string }) => {
+        const form = new FormData();
+        form.append('photo', file as unknown as Blob);
+        return api.post<{ photoUrl: string }>('/api/doctor/me/photo', form, {
+            headers: { 'Content-Type': 'multipart/form-data' },
+            timeout: 30_000,
+        }).then((r) => r.data);
+    },
     setAvailability: (windows: AvailabilityWindow[], slotMinutes?: number) =>
         put<AvailabilityWindow[]>('/api/doctor/me/availability', { windows, slotMinutes }),
     leave: () => get<LeaveEntry[]>('/api/doctor/me/leave'),
@@ -128,3 +150,31 @@ export const doctor = {
     issuePrescription: (id: string, body: PrescriptionInput) =>
         post<Prescription>(`/api/doctor/me/consultations/${id}/prescription`, body),
 };
+
+// ── Catalog (doctor's test-picker in the prescription builder) ───────────────
+
+export interface CatalogTest {
+  partnerCode: string;
+  name: string;
+}
+
+/** Same cap as the server's prescription schema. */
+export const MAX_TESTS = 10;
+const TEST_TYPES = 'TEST,PROFILE';
+
+/** Tests for the doctor's picker: a search, or the featured tests (else A to Z) for an empty box. */
+export const catalog = {
+  tests: async (search: string): Promise<CatalogTest[]> => {
+    const get = (path: string, params: Record<string, string | number>) =>
+      api.get<{ products?: CatalogTest[] }>(path, { params }).then((r) => r.data.products ?? []);
+    if (search) return get('/api/catalog/products', { search, type: TEST_TYPES, limit: 20 });
+    const featured = await get('/api/catalog/featured', { type: TEST_TYPES, limit: 12 });
+    return featured.length ? featured : get('/api/catalog/products', { type: TEST_TYPES, limit: 20 });
+  },
+};
+
+/** Adds or removes a test code, never going past MAX_TESTS. */
+export function toggleTestCode(codes: string[], code: string): string[] {
+  if (codes.includes(code)) return codes.filter((c) => c !== code);
+  return codes.length >= MAX_TESTS ? codes : [...codes, code];
+}
