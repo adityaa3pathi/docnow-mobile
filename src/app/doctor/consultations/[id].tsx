@@ -18,7 +18,7 @@ import { NotificationPrompt } from '@/components/notifications/notification-prom
 import { Colors, Radius } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';
 import { doctor, friendlyError } from '@/lib/consult/api';
-import { LIVE_CHAT_STATUSES } from '@/lib/consult/chat';
+import { CHAT_STATUSES, LIVE_CHAT_STATUSES } from '@/lib/consult/chat';
 import {
   canWritePrescription,
   patientWaiting,
@@ -292,7 +292,7 @@ export default function DoctorConsultationScreen() {
       ) : null}
 
       {/* Outside the call: messages sent while waiting, then the read-only transcript (part of the record). */}
-      {!inCall ? <ChatPanel api={chat} live={LIVE_CHAT_STATUSES.includes(record.status)} hideWhenEmpty /> : null}
+      {!inCall && CHAT_STATUSES.includes(record.status) ? <ChatPanel api={chat} live={LIVE_CHAT_STATUSES.includes(record.status)} hideWhenEmpty /> : null}
 
       {upcoming ? (
         <NotificationPrompt

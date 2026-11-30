@@ -20,6 +20,23 @@ import { formatIstTime } from '@/lib/consult/time';
 
 const MAX_PAGES_PER_READ = 5;
 
+/** My messages a read added that were not shown before (their local copies can go). */
+function pendingMatches(shown: ChatMessage[], page: ChatMessage[]): string[] {
+  const seen = new Set(shown.map((m) => m.id));
+  return page.filter((m) => m.mine && !seen.has(m.id)).map((m) => m.body);
+}
+
+/** Drops one local copy per arrived body, oldest first (the server keeps no client id on a message). */
+function dropDelivered(pending: Pending[], bodies: string[]): Pending[] {
+  const left = [...bodies];
+  return pending.filter((p) => {
+    const i = left.indexOf(p.body);
+    if (i < 0) return true;
+    left.splice(i, 1);
+    return false;
+  });
+}
+
 interface Pending {
   clientId: string;
   body: string;
@@ -67,8 +84,12 @@ export function ChatPanel({ api, live, language = 'en', senior = false, hideWhen
 
   const show = useCallback((page: ChatMessage[]) => {
     const fresh = newFromOthers(shown.current, page);
-    shown.current = mergeMessages(shown.current, page);
+    const before = shown.current;
+    shown.current = mergeMessages(before, page);
     setMessages(shown.current);
+    // The send's reply can be lost after the server saved it: a read then brings the message, so drop its local copy.
+    const arrived = pendingMatches(before, page);
+    if (arrived.length) setPending((p) => dropDelivered(p, arrived));
     return fresh;
   }, []);
 
@@ -76,26 +97,29 @@ export function ChatPanel({ api, live, language = 'en', senior = false, hideWhen
     // A slow network must not stack reads on top of each other.
     if (reading.current) return;
     reading.current = true;
+    let fresh = 0;
+    let ok = false;
     try {
-      let fresh = 0;
       // A long thread comes in pages of 200: keep reading while the server says there is more.
       for (let i = 0; i < MAX_PAGES_PER_READ; i++) {
         const page = await api.read(cursor.current);
         cursor.current = Math.max(cursor.current, lastSeq(page.messages));
         fresh += show(page.messages);
+        ok = true;
         setOpen(page.open);
         setMaxChars(page.maxChars);
         setLoadError(null);
         if (!page.hasMore) break;
       }
-      if (fresh > 0 && !firstRead.current) incoming.current?.(fresh);
     } catch (e) {
       // Gone (the family link expired) or not ours: stop asking.
       const status = errorStatus(e);
       if (status === 404 || status === 410) setOpen(false);
       setLoadError(friendlyError(e, copy.loadError));
     } finally {
-      firstRead.current = false;
+      // Pages read before a failure still count. What the first good read brings is history, not news.
+      if (fresh > 0 && !firstRead.current) incoming.current?.(fresh);
+      if (ok) firstRead.current = false;
       reading.current = false;
       setLoaded(true);
     }
@@ -145,7 +169,7 @@ export function ChatPanel({ api, live, language = 'en', senior = false, hideWhen
   }
 
   if (!loaded) {
-    return live ? (
+    return live && !hideWhenEmpty ? (
       <View style={[styles.card, styles.loading]} accessibilityRole="progressbar" accessibilityLabel={copy.title}>
         <ActivityIndicator color={Colors.primary} />
         <Text style={styles.muted}>{copy.title}</Text>
@@ -209,7 +233,8 @@ export function ChatPanel({ api, live, language = 'en', senior = false, hideWhen
           </View>
         ))}
       </ScrollView>
-      {[loadError, sendError === loadError ? null : sendError].filter(Boolean).map((error) => (
+      {/* Once closed, the closed line says it all; a send's 409 would only repeat it. */}
+      {[loadError, open === false || sendError === loadError ? null : sendError].filter(Boolean).map((error) => (
         <Text key={error} style={styles.failed} accessibilityRole="alert">
           {error}
         </Text>

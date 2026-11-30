@@ -89,16 +89,15 @@ function ToolsSheet({
     [room],
   );
 
-  if (!open) {
-    return (
-      <Pressable style={[styles.openSplitPill, lowerPill && styles.lowerPill]} onPress={onToggle} accessibilityRole="button" accessibilityLabel={`Open ${label}`}>
-        <Text style={styles.openSplitText}>📝 {label}</Text>
-      </Pressable>
-    );
-  }
-
+  // Minimised, the sheet stays mounted but hidden, so the prescription pad keeps what was typed (opening the chat minimises it).
   return (
-    <View style={styles.splitSheet}>
+    <>
+      {open ? null : (
+        <Pressable style={[styles.openSplitPill, lowerPill && styles.lowerPill]} onPress={onToggle} accessibilityRole="button" accessibilityLabel={`Open ${label}`}>
+          <Text style={styles.openSplitText}>📝 {label}</Text>
+        </Pressable>
+      )}
+    <View style={[styles.splitSheet, !open && styles.hidden]}>
       <View style={styles.splitHeader}>
         <View>
           <Text style={styles.splitTitle}>{label}</Text>
@@ -112,6 +111,7 @@ function ToolsSheet({
         {renderTools(tools)}
       </ScrollView>
     </View>
+    </>
   );
 }
 

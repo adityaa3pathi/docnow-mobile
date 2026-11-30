@@ -203,6 +203,42 @@ describe('ChatPanel', () => {
     expect(onIncoming).toHaveBeenCalledWith(2);
   });
 
+  it('does not count history as new when the first read failed', async () => {
+    vi.useFakeTimers();
+    const onIncoming = vi.fn();
+    const read = vi.fn<ChatApi['read']>()
+      .mockRejectedValueOnce(axiosError(500, 'Timeout'))
+      .mockResolvedValueOnce(thread([msg(1, 'old'), msg(2, 'older')]))
+      .mockResolvedValue(thread([msg(3, 'new')]));
+    await render(<ChatPanel api={{ read, send: vi.fn() }} live onIncoming={onIncoming} />);
+    await advanceSeconds(4);
+    expect(text()).toContain('older');
+    expect(onIncoming).not.toHaveBeenCalled();
+    await advanceSeconds(3);
+    expect(onIncoming).toHaveBeenCalledWith(1);
+  });
+
+  it('drops the "Not sent" copy when a read shows the server saved it after all', async () => {
+    const read = vi.fn<ChatApi['read']>().mockResolvedValueOnce(thread([])).mockResolvedValue(thread([msg(5, 'BP is 140/90', true)], false));
+    const send = vi.fn<ChatApi['send']>().mockRejectedValue({ isAxiosError: true, code: 'ECONNABORTED' });
+    await render(<ChatPanel api={{ read, send }} live={false} />);
+    await settle();
+    await type('BP is 140/90');
+    await tap($('chat-send'));
+    await settle();
+    expect(text().match(/BP is 140\/90/g)).toHaveLength(1);
+    expect(text()).not.toContain('Not sent.');
+    expect(text()).toContain('This chat is closed');
+  });
+
+  it('shows no loading card where an empty chat would be hidden', async () => {
+    const read = vi.fn<ChatApi['read']>().mockReturnValue(new Promise(() => {}));
+    await render(<ChatPanel api={{ read, send: vi.fn() }} live hideWhenEmpty />);
+    await settle();
+    expect(byLabel('Chat')).toBeNull();
+    expect(text()).toBe('');
+  });
+
   it('speaks Hindi with larger text for the family link', async () => {
     await render(<ChatPanel api={{ read: vi.fn().mockResolvedValue(thread([msg(1, 'नमस्ते', true)])), send: vi.fn() }} live language="hi" senior />);
     await settle();
@@ -275,6 +311,16 @@ function record(over: Partial<DoctorConsultationRecord> = {}): DoctorConsultatio
 }
 
 describe('Doctor screen chat', () => {
+  it('asks for no chat before anyone has joined', async () => {
+    vi.spyOn(doctorApi, 'consultation').mockResolvedValue(record({ status: 'CONFIRMED', patientJoinedAt: null, doctorJoinedAt: null, startsAt: later(DAY), slot: { endsAt: later(DAY + 15 * 60_000) } }));
+    const read = vi.fn<ChatApi['read']>();
+    vi.spyOn(doctorApi, 'chat').mockReturnValue({ read, send: vi.fn() });
+    await render(withQuery(<DoctorConsultationScreen />));
+    await settle();
+    await waitFor(() => expect(text()).toContain('Asha'));
+    expect(read).not.toHaveBeenCalled();
+  });
+
   it('keeps the transcript on the doctor\'s record after the visit', async () => {
     vi.spyOn(doctorApi, 'consultation').mockResolvedValue(record());
     const read = vi.fn<ChatApi['read']>().mockResolvedValue(thread([msg(1, 'I have a cough', true)], false));
