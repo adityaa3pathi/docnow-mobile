@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Fonts, Radius, Shadow, Space, Type } from '@/constants/theme';
 import {
-  activeFilterCount, EXPERIENCE_STEPS, FEE_STEPS, isFiltered, NO_FILTERS, SEARCH_MAX, SORT_LABELS,
+  activeFilterCount, canAddLanguage, EXPERIENCE_STEPS, LANGUAGE_MAX, FEE_STEPS, isFiltered, NO_FILTERS, SEARCH_MAX, SORT_LABELS,
   type DoctorFilterState, type DoctorSort,
 } from '@/lib/consult/doctorFilters';
 import { formatRupees } from '@/lib/consult/format';
@@ -86,8 +86,11 @@ function Chip({ label, on, onPress, icon, hint, testID }: { label: string; on: b
   );
 }
 
-function SheetGroup<T>({ title, options, selected, onPick, multi = false }: {
+function SheetGroup<T>({ title, options, selected, onPick, multi = false, disabled, note }: {
   title: string; options: Option<T>[]; selected: (v: T) => boolean; onPick: (v: T) => void; multi?: boolean;
+  /** Choices that can't be picked right now (still shown). */
+  disabled?: (v: T) => boolean;
+  note?: string | null;
 }) {
   return (
     <View style={styles.group}>
@@ -95,14 +98,16 @@ function SheetGroup<T>({ title, options, selected, onPick, multi = false }: {
       <View style={styles.groupRow} accessibilityRole={multi ? undefined : 'radiogroup'} accessibilityLabel={title}>
         {options.map((o) => {
           const on = selected(o.value);
+          const off = !on && !!disabled?.(o.value);
           return (
             <Pressable
               key={String(o.value)}
               onPress={() => onPick(o.value)}
-              style={[styles.chip, on && styles.chipOn]}
+              disabled={off}
+              style={[styles.chip, on && styles.chipOn, off && styles.chipOff]}
               accessibilityRole={multi ? 'checkbox' : 'radio'}
               accessibilityLabel={o.label}
-              accessibilityState={{ checked: on }}
+              accessibilityState={{ checked: on, disabled: off }}
               aria-checked={on}>
               {on ? <Check size={16} color={Colors.onPrimary} /> : null}
               <Text style={[styles.chipText, on && styles.chipTextOn]}>{o.label}</Text>
@@ -110,6 +115,7 @@ function SheetGroup<T>({ title, options, selected, onPick, multi = false }: {
           );
         })}
       </View>
+      {note ? <Text style={styles.note}>{note}</Text> : null}
     </View>
   );
 }
@@ -148,7 +154,9 @@ function FilterSheet({ value, onChange, languages }: { value: DoctorFilterState;
               <SheetGroup<DoctorSort> title="Sort by" options={SORTS} selected={(s) => draft.sort === s} onPick={(s) => set({ sort: s })} />
               {langs.length > 0 ? (
                 <SheetGroup<string> multi title="Language" options={langs.map((l) => ({ value: l, label: l }))}
-                  selected={(l) => draft.languages.includes(l)} onPick={(l) => set({ languages: toggleIn(draft.languages, l) })} />
+                  selected={(l) => draft.languages.includes(l)} onPick={(l) => set({ languages: toggleIn(draft.languages, l) })}
+                  disabled={(l) => !canAddLanguage(draft.languages, l)}
+                  note={langs.some((l) => !draft.languages.includes(l) && !canAddLanguage(draft.languages, l)) ? `Pick up to ${LANGUAGE_MAX} languages.` : null} />
               ) : null}
               <SheetGroup title="Gender" options={GENDERS} selected={(g) => draft.gender === g} onPick={(g) => set({ gender: toggle(draft.gender, g) })} />
               <SheetGroup title="Experience" options={EXPERIENCE} selected={(y) => draft.minExperience === y} onPick={(y) => set({ minExperience: toggle(draft.minExperience, y) })} />
@@ -232,6 +240,8 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   chipText: { ...Type.bodyStrong, color: Colors.ink },
   chipTextOn: { color: Colors.onPrimary },
+  chipOff: { opacity: 0.4 },
+  note: { ...Type.small, color: Colors.inkMuted },
   dot: { width: 8, height: 8, borderRadius: 4 },
   countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Space[3], minHeight: 24 },
   count: { ...Type.small, color: Colors.inkMuted, flexShrink: 1 },

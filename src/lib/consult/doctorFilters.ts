@@ -34,6 +34,21 @@ export const EXPERIENCE_STEPS = [5, 10, 15, 20];
 export const FEE_STEPS = [300, 500, 800, 1000];
 export const DOCTOR_PAGE_SIZE = 12;
 export const SEARCH_MAX = 80;
+/** Server limits on `lang`: at most 10 names of 30 characters, 200 characters joined. */
+export const LANGUAGE_MAX = 10;
+const LANGUAGE_PARAM_MAX = 200;
+
+/** Can one more language be ticked without going over the server's limits? */
+export function canAddLanguage(picked: string[], next: string): boolean {
+    return picked.length < LANGUAGE_MAX && next.length <= 30 && [...picked, next].join(',').length <= LANGUAGE_PARAM_MAX;
+}
+
+/** The languages the server will take, in order: the rest are dropped rather than sent to fail. */
+export function capLanguages(list: string[]): string[] {
+    const out: string[] = [];
+    for (const l of list) if (!out.includes(l) && canAddLanguage(out, l)) out.push(l);
+    return out;
+}
 
 /** The route param keys this file owns; others (like `specialty`) are left alone. */
 export const FILTER_PARAM_KEYS = ['q', 'now', 'lang', 'gender', 'exp', 'fee', 'sort'] as const;
@@ -70,7 +85,7 @@ export function filtersFromParams(p: Params): DoctorFilterState {
         q: (one(p, 'q') ?? '').slice(0, SEARCH_MAX),
         now: one(p, 'now') === '1',
         // Same limits as the server, so an edited link can't leave the list stuck on an error.
-        languages: [...new Set((one(p, 'lang') ?? '').slice(0, 200).split(',').map((l) => l.trim()).filter((l) => l && l.length <= 30))].slice(0, 10),
+        languages: capLanguages((one(p, 'lang') ?? '').split(',').map((l) => l.trim()).filter(Boolean)),
         gender: gender === 'Female' || gender === 'Male' ? gender : null,
         minExperience: exp !== null && /^\d+$/.test(exp) && Number(exp) <= 60 ? Number(exp) : null,
         maxFee: positive(one(p, 'fee'), 100_000),
@@ -86,7 +101,7 @@ export function filtersToParams(f: DoctorFilterState): Record<FilterParamKey, st
     return {
         q: f.q.trim(),
         now: f.now ? '1' : '',
-        lang: f.languages.join(','),
+        lang: capLanguages(f.languages).join(','),
         gender: f.gender ?? '',
         exp: f.minExperience !== null ? String(f.minExperience) : '',
         fee: f.maxFee !== null ? String(f.maxFee) : '',
@@ -100,7 +115,8 @@ export function directoryQuery(f: DoctorFilterState, specialtyId: string | null,
     if (specialtyId) q.specialtyId = specialtyId;
     if (f.q.trim()) q.q = f.q.trim();
     if (f.now) q.now = 1;
-    if (f.languages.length) q.lang = f.languages.join(',');
+    const langs = capLanguages(f.languages);
+    if (langs.length) q.lang = langs.join(',');
     if (f.gender) q.gender = f.gender;
     if (f.minExperience !== null) q.minExperience = f.minExperience;
     if (f.maxFee !== null) q.maxFee = f.maxFee;
@@ -113,8 +129,10 @@ export function nextDirectoryPage(last: { page: number; pageSize: number; total:
 }
 
 /**
- * Pages joined in order, each doctor once. A doctor can move between pages while scrolling (an
- * "Online now" or "Available soonest" order changes as doctors go on and off), so a repeat is dropped.
+ * Pages joined in order, each doctor once. The server sorts live (online doctors first, soonest
+ * free time), so a doctor who moved down a page while scrolling would come back: the repeat is
+ * dropped. One who moved up into a page already loaded is missed until the list is refreshed;
+ * fixing that needs a cursor from the server.
  */
 export function mergeDoctorPages<T extends { id: string }>(pages: { items: T[] }[]): T[] {
     const seen = new Set<string>();

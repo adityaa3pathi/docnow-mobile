@@ -156,6 +156,21 @@ describe('Consult tab doctor discovery', () => {
     expect(text()).toContain('Online now is for General Physicians');
   });
 
+  it('a link with an unknown specialty shows every doctor instead of an error', async () => {
+    route.params = { specialty: 'dermatology' };
+    await show();
+    expect(lastQuery()).toEqual({ page: 1, pageSize: 12, sort: 'recommended' });
+    expect(text()).toContain('Dr. Anil Rao');
+  });
+
+  it('with no online specialty on the server, an empty Online now list just says no Doc is online', async () => {
+    route.params = { specialty: GP.id, now: '1' };
+    vi.mocked(consult.directory).mockResolvedValue(page([], { onlineSpecialtyId: null }));
+    await show();
+    expect(text()).not.toContain('Online now is for General Physicians');
+    expect(text()).toContain('No Doc is online right now');
+  });
+
   it('no Doc online offers the full list again', async () => {
     route.params = { now: '1' };
     vi.mocked(consult.directory).mockResolvedValue(page([]));

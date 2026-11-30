@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-    activeFilterCount, directoryQuery, filtersFromParams, filtersToParams, isFiltered, mergeDoctorPages, nextDirectoryPage, NO_FILTERS,
+    activeFilterCount, canAddLanguage, directoryQuery, filtersFromParams, filtersToParams, isFiltered, mergeDoctorPages, nextDirectoryPage, NO_FILTERS,
     type DoctorFilterState,
 } from './doctorFilters';
 
@@ -35,6 +35,18 @@ describe('doctor filters in the route params', () => {
         expect(isFiltered(NO_FILTERS)).toBe(false);
         expect(isFiltered({ ...NO_FILTERS, q: 'a' })).toBe(true);
         expect(isFiltered({ ...NO_FILTERS, sort: 'experience' })).toBe(true);
+    });
+
+    it('never sends more languages than the server takes', () => {
+        const many = Array.from({ length: 12 }, (_, i) => `Lang${i}`);
+        expect(canAddLanguage(many.slice(0, 9), 'Tamil')).toBe(true);
+        expect(canAddLanguage(many.slice(0, 10), 'Tamil')).toBe(false);
+        // Six 30-letter names joined are 185 characters: one more fits only up to 200.
+        const long = ['x', 'y', 'z', 'w', 'v', 'u'].map((c) => c.repeat(30));
+        expect(canAddLanguage(long, 'a'.repeat(14))).toBe(true);
+        expect(canAddLanguage(long, 'a'.repeat(15))).toBe(false);
+        expect(String(directoryQuery({ ...NO_FILTERS, languages: many }, null).lang).split(',')).toHaveLength(10);
+        expect(filtersToParams({ ...NO_FILTERS, languages: many }).lang.split(',')).toHaveLength(10);
     });
 
     it('builds the API query with paging, and only the filters that are set', () => {

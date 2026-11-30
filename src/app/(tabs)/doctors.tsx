@@ -1,4 +1,4 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CalendarClock, ChevronRight, Zap } from 'lucide-react-native';
 import React, { useCallback, useMemo } from 'react';
@@ -12,10 +12,14 @@ import { SpecialtyChips } from '@/components/consult/specialty-chips';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Colors, FontScale, Radius, Type } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
+import type { DoctorPage } from '@/lib/consult/types';
 import {
   activeFilterCount, directoryQuery, FILTER_PARAM_KEYS, filtersFromParams, filtersToParams, mergeDoctorPages, nextDirectoryPage, NO_FILTERS,
   type DoctorFilterState,
 } from '@/lib/consult/doctorFilters';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ONLINE_REFRESH_MS = 30_000;
 
 /**
  * Consult tab: verified doctors, filtered, sorted and paged by the server. The specialty and every
@@ -25,7 +29,7 @@ import {
 export default function DoctorsScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<Record<string, string>>();
-  const specialtyId = params.specialty || null;
+  const wanted = params.specialty || null;
   // Only the filter keys decide the state, so an unrelated param change keeps the same object.
   const filterKey = FILTER_PARAM_KEYS.map((k) => params[k] ?? '').join('|');
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -34,21 +38,35 @@ export default function DoctorsScreen() {
   const setSpecialty = (id: string | null) => router.setParams({ specialty: id ?? '' });
 
   const specialties = useQuery({ queryKey: ['consult', 'specialties'], queryFn: consult.specialties });
+  // The server takes only a real specialty id: anything else from a link (a slug, an old id) shows
+  // every doctor instead of an error. Wait for the specialty list before loading one from the params.
+  const specialtyId = wanted && (specialties.data ? specialties.data.some((s) => s.id === wanted) : UUID.test(wanted)) ? wanted : null;
+  const ready = !wanted || !!specialties.data || !!specialties.error;
   const query = directoryQuery(filters, specialtyId);
+  const queryKey = ['consult', 'directory', query];
+  const client = useQueryClient();
   const doctors = useInfiniteQuery({
     // The whole query but the page is the key, so a later page always belongs to the list on screen.
-    queryKey: ['consult', 'directory', query],
+    queryKey,
+    enabled: ready,
     queryFn: ({ pageParam }) => consult.directory({ ...query, page: pageParam }),
     initialPageParam: 1,
     getNextPageParam: nextDirectoryPage,
     // A filter change keeps the old list (dimmed) on screen until the new one arrives.
     placeholderData: keepPreviousData,
     staleTime: 0,
+    // Who is online changes by the minute; the Online now list (GPs only, so short) keeps up.
+    refetchInterval: filters.now ? ONLINE_REFRESH_MS : false,
   });
+  /** Pull to refresh starts again from the top: one request, not one per page scrolled. */
+  const refresh = () => {
+    client.setQueryData<InfiniteData<DoctorPage, number>>(queryKey, (d) => (d ? { pages: d.pages.slice(0, 1), pageParams: d.pageParams.slice(0, 1) } : d));
+    void doctors.refetch();
+  };
   const first = doctors.data?.pages[0];
   const items = mergeDoctorPages(doctors.data?.pages ?? []);
   const stale = doctors.isPlaceholderData;
-  const loading = doctors.isLoading;
+  const loading = !ready || doctors.isLoading;
   const failed = !!doctors.error && !first;
   const filtered = activeFilterCount(filters) > 0 || filters.q.trim() !== '';
   const loadMore = () => {
@@ -83,6 +101,11 @@ export default function DoctorsScreen() {
         total={stale || !first ? null : first.total}
         loading={loading || stale}
       />
+      {doctors.isRefetchError ? (
+        <Text style={styles.refreshError} accessibilityLiveRegion="polite" testID="doctor-refresh-error">
+          Couldn&apos;t refresh the list. {friendlyError(doctors.error)}
+        </Text>
+      ) : null}
       {/* Online now: these Docs take instant calls, which go to the first free one, not a chosen one. */}
       {filters.now && !stale && items.length > 0 ? (
         <View style={styles.banner} testID="online-now-banner">
@@ -112,7 +135,7 @@ export default function DoctorsScreen() {
         />
       );
     }
-    if (filters.now && specialtyId && specialtyId !== first.onlineSpecialtyId) {
+    if (filters.now && specialtyId && first.onlineSpecialtyId && specialtyId !== first.onlineSpecialtyId) {
       return (
         <EmptyState
           title="Online now is for General Physicians"
@@ -172,7 +195,7 @@ export default function DoctorsScreen() {
             refreshing={doctors.isRefetching && !doctors.isFetchingNextPage && !stale}
             onRefresh={() => {
               void specialties.refetch();
-              void doctors.refetch();
+              refresh();
             }}
             tintColor={Colors.primary}
           />
@@ -204,6 +227,7 @@ const styles = StyleSheet.create({
   link: { color: Colors.primary, fontWeight: '700', fontSize: FontScale.body },
   textBtn: { justifyContent: 'center', minHeight: 44 },
   dim: { opacity: 0.5 },
+  refreshError: { ...Type.small, color: Colors.danger, paddingHorizontal: 16 },
   more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16 },
   moreText: { ...Type.small, color: Colors.inkMuted },
   banner: { gap: 8, marginHorizontal: 16, padding: 16, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.success, backgroundColor: Colors.successSoft },
