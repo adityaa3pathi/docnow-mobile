@@ -7,7 +7,7 @@ import { CONSENT_VERSION, RECORD_SHARE_VERSION } from './consent';
 import type {
     AvailabilityWindow, BookingView, CancelPreview, CancelResult, CartAddResult, ConsultNote, ConsultationStatus,
     ConsultAttachment, ConsultPromoQuote, CreateBookingInput, CreateBookingResponse, DoctorConsultationPage, GuestInfo, DoctorChangeRequest, DoctorConsultationRecord, DoctorGender, DoctorMe, DoctorProfileInput,
-    DoctorPatientDetail, DoctorPatientSummary, DoctorPublicProfile, DoctorSummary, JoinResponse, LeaveEntry, NoteInput, PatientDocument,
+    DoctorPage, DoctorPatientDetail, DoctorPatientSummary, DoctorPublicProfile, DoctorSummary, JoinResponse, LeaveEntry, NoteInput, PatientDocument,
     Prescription, PrescriptionInput, ReassignOption, RecordSharing, DoctorInstantState, InstantAvailability, InstantView, SharedItemKind, SharedItemLink, SharedRecord, Slot, Specialty, VerifyResponse,
 } from './types';
 
@@ -68,6 +68,8 @@ function chatApi(path: string): ChatApi {
 export const consult = {
     specialties: () => get<Specialty[]>('/api/consult/specialties'),
     doctors: (specialtyId?: string) => get<DoctorSummary[]>('/api/consult/doctors', { params: specialtyId ? { specialtyId } : undefined }),
+    /** One filtered, sorted page of the list; build `query` with directoryQuery(). */
+    directory: (query: Record<string, string | number>) => get<DoctorPage>('/api/consult/doctors', { params: query }),
     doctor: (id: string) => get<DoctorPublicProfile>(`/api/consult/doctors/${id}`),
     slots: (doctorId: string) => get<Slot[]>(`/api/consult/doctors/${doctorId}/slots`),
     /** What a promo code takes off this slot's fee. Nothing is used up. */

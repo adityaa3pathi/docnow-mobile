@@ -32,6 +32,20 @@ export interface DoctorSummary {
     /** ISO timestamp of the next available slot, null if none. */
     nextSlotAt?: string | null;
     gender?: DoctorGender | null;
+    /** Online in the doctor panel and free for a Consult a Doc now call (list endpoint only). */
+    onlineNow?: boolean;
+}
+
+/** One page of the doctor list (`GET /consult/doctors?page=`). */
+export interface DoctorPage {
+    items: DoctorSummary[];
+    total: number;
+    page: number;
+    pageSize: number;
+    /** Languages offered in the chosen specialty, most common first. */
+    languages: string[];
+    /** The only specialty whose doctors can be Online now (General Physician); null if missing. */
+    onlineSpecialtyId: string | null;
 }
 
 export interface DoctorPublicProfile extends DoctorSummary {

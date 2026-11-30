@@ -31,13 +31,19 @@ export function DoctorCard({ doctor }: { doctor: DoctorSummary }) {
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
       onPress={() => router.push(`/consult/doctor/${doctor.id}`)}
       accessibilityRole="button"
-      accessibilityLabel={[doctor.displayName, doctor.specialty.name, years, nextText, `fee ${formatRupees(doctor.consultationFee)} for ${doctor.slotMinutes} minutes`, 'Book now'].filter(Boolean).join(', ')}>
+      accessibilityLabel={[doctor.displayName, doctor.onlineNow ? 'online now' : '', doctor.specialty.name, years, nextText, `fee ${formatRupees(doctor.consultationFee)} for ${doctor.slotMinutes} minutes`, 'Book now'].filter(Boolean).join(', ')}>
       {({ pressed }) => (
         <>
           <View style={styles.top}>
             <DoctorAvatar doctor={doctor} size={64} />
             <View style={styles.body}>
               <Text style={styles.name} numberOfLines={2}>{doctor.displayName}</Text>
+              {doctor.onlineNow ? (
+                <View style={styles.online} testID="online-now-badge">
+                  <View style={styles.onlineDot} />
+                  <Text style={styles.onlineText}>Online now</Text>
+                </View>
+              ) : null}
               <Text style={styles.specialty} numberOfLines={1}>{doctor.specialty.name}</Text>
               <Text style={styles.muted} numberOfLines={1}>{doctor.qualification}</Text>
               <Text style={[styles.muted, styles.facts]}>
@@ -77,6 +83,9 @@ const styles = StyleSheet.create({
   initials: { fontFamily: Fonts.semibold, color: Colors.primary },
   body: { flex: 1 },
   name: { ...Type.bodyLg, fontFamily: Fonts.bold, color: Colors.ink },
+  online: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, marginTop: 4, marginBottom: 2, paddingHorizontal: 10, paddingVertical: 2, borderRadius: Radius.full, backgroundColor: Colors.successSoft },
+  onlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.success },
+  onlineText: { ...Type.caption, fontFamily: Fonts.semibold, color: Colors.successInk },
   specialty: { ...Type.small, fontFamily: Fonts.semibold, color: Colors.primary },
   muted: { ...Type.small, color: Colors.inkMuted },
   facts: { marginTop: Space[2] },
