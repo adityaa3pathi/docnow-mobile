@@ -77,6 +77,7 @@ describe('Review and pay with the DocNow wallet', () => {
     vi.spyOn(people, 'list').mockResolvedValue([SELF]);
     vi.spyOn(consult, 'doctor').mockResolvedValue({ id: 'd1', displayName: 'Dr Rao', consultationFee: 500, specialty: { id: 'x', name: 'GP', slug: 'gp' } } as never);
     vi.spyOn(consult, 'slots').mockResolvedValue([slot] as never);
+    vi.spyOn(consult, 'promos').mockResolvedValue([]);
   });
 
   it('shows no wallet line when it is empty, and pays the whole fee by card', async () => {

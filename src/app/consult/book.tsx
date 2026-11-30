@@ -6,6 +6,7 @@ import { AddPersonSheet } from '@/components/consult/add-person-sheet';
 import { BookingSummary } from '@/components/consult/booking-summary';
 import { FamilyIntakeSheet } from '@/components/consult/family-intake-sheet';
 import { PersonPicker } from '@/components/consult/person-picker';
+import { PromoBox } from '@/components/consult/promo-box';
 import { WalletToggle } from '@/components/consult/wallet-toggle';
 import { HealthDetailsForm } from '@/components/health/health-details-form';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
@@ -16,11 +17,12 @@ import { consult, errorStatus, errorText, friendlyError, people as peopleApi, ty
 import { mapCreateError } from '@/lib/consult/bookingFlow';
 import { bookingExtras, intakeError, intakeFromPerson, intakePatch, isFamilyPerson, type IntakeDraft } from '@/lib/consult/family';
 import { formatPaise } from '@/lib/consult/format';
-import { consultPrice, walletRupeesToPaise } from '@/lib/consult/price';
+import { consultPrice, priceLines, walletRupeesToPaise } from '@/lib/consult/price';
 import { sortPeople } from '@/lib/consult/people';
+import { attemptVariant } from '@/lib/consult/idempotency';
 import { forgetKey, keyFor, loadActiveBooking, saveActiveBooking } from '@/lib/consult/store';
 import { serverNow } from '@/lib/consult/time';
-import type { DoctorPublicProfile, Slot } from '@/lib/consult/types';
+import type { ConsultPromoQuote, DoctorPublicProfile, Slot } from '@/lib/consult/types';
 import { allergyState } from '@/lib/health';
 
 export default function BookScreen() {
@@ -46,9 +48,16 @@ export default function BookScreen() {
   // DocNow wallet: the balance in paise (null until loaded, or when it can't be read) and the tick.
   const [walletBalancePaise, setWalletBalancePaise] = useState<number | null>(null);
   const [useWallet, setUseWallet] = useState(false);
+  // A promo code the server priced for this slot; its use is only taken when the booking is made.
+  const [promo, setPromo] = useState<ConsultPromoQuote | null>(null);
+  // A code being checked: Pay waits for its price. Offers are read again after a refusal.
+  const [promoChecking, setPromoChecking] = useState(false);
+  const [offersVersion, setOffersVersion] = useState(0);
   // A try whose outcome is unknown (timeout, still being set up, ...) keeps its key, so the retry
-  // replays it. Flipping the wallet tick would use the other key and trip over that try's own hold,
-  // so the tick stays as it was for that person until a try settles.
+  // replays it. Flipping the wallet tick or the promo code would use another key and trip over that
+  // try's own hold, so both stay as they were until a try settles. The wallet tick and the code are
+  // shared by everyone on the screen, so the lock is too: changing them for another person and
+  // coming back would otherwise mint a new key for the locked one.
   const [lockedFor, setLockedFor] = useState<string | null>(null);
 
   const loadWallet = useCallback(async () => {
@@ -133,7 +142,7 @@ export default function BookScreen() {
   const askAllergies = !!person && !forFamily && allergyState(person) === 'unknown' && !skippedAllergies.includes(person.id);
 
   async function pay() {
-    if (!slot || !personId || !userId || busy) return;
+    if (!slot || !personId || !userId || busy || promoChecking) return;
     const invalid = forFamily && intake ? intakeError(intake) : null;
     if (invalid) {
       setProblem({ message: invalid });
@@ -145,10 +154,10 @@ export default function BookScreen() {
     }
     setBusy(true);
     setProblem(null);
-    const shown = consultPrice(Math.round((doctor?.consultationFee ?? 0) * 100), walletBalancePaise ?? 0, useWallet);
+    const shown = consultPrice(Math.round((doctor?.consultationFee ?? 0) * 100), walletBalancePaise ?? 0, useWallet, promo?.discountPaise);
     const withWallet = shown.walletPaise > 0;
-    // Paying from the wallet is a different request, so it gets its own key.
-    const variant = withWallet ? 'wallet' : '';
+    // How it is paid is part of the attempt: a different wallet choice or code is a new booking key.
+    const variant = attemptVariant(withWallet, promo?.code);
     try {
       // The intake lives on the person, so the next booking for them starts filled in.
       if (forFamily && person && intake) {
@@ -161,11 +170,19 @@ export default function BookScreen() {
         patientId: personId,
         idempotencyKey: key,
         ...(withWallet ? { useWallet: true, expectedWalletPaise: shown.walletPaise } : {}),
+        ...(promo ? { promoCode: promo.code, expectedDiscountPaise: shown.discountPaise } : {}),
         ...(forFamily && intake ? bookingExtras(intake) : {}),
       });
       await saveActiveBooking({ id: res.consultationId, slotId: slot.id, patientId: personId, userId });
-      // Replace, so back never returns to this screen. Paid in full from the wallet: already
-      // confirmed, so there is no checkout to open.
+      // A server that ignored the code (one without consult promos) would charge the full fee.
+      // Never open checkout for an amount other than the one shown.
+      if (promo && res.status === 'PENDING_PAYMENT' && (res.discountPaise ?? 0) !== shown.discountPaise) {
+        setProblem({ message: `The ${promo.code} discount was not applied to this booking, so we did not open payment. It is held unpaid in My consultations and ends on its own if you leave it.`, myLink: true });
+        setBusy(false);
+        return;
+      }
+      // Replace, so back never returns to this screen. Covered in full by the wallet or a promo:
+      // already confirmed, so there is no checkout to open.
       router.replace({
         pathname: '/consult/booking/[id]',
         params: res.status === 'CONFIRMED' ? { id: res.consultationId } : { id: res.consultationId, pay: '1' },
@@ -175,7 +192,24 @@ export default function BookScreen() {
       if (action.forgetKey) await forgetKey(slot.id, personId, variant);
       setLockedFor(action.forgetKey ? null : personId);
       const message = friendlyError(e);
-      if (action.kind === 'wallet_changed') {
+      if (action.kind === 'promo_changed' && promo) {
+        // Ask again what the code takes off now, and show the new amount before trying again.
+        const code = promo.code;
+        setOffersVersion((n) => n + 1);
+        try {
+          setPromo(await consult.checkPromo(code, slot.id));
+          setProblem({ message: `The discount for ${code} just changed. Check the new amount below and try again.` });
+        } catch (again) {
+          // The code no longer works at all: say why, as for a refusal.
+          setPromo(null);
+          setProblem({ message: `${friendlyError(again).replace(/\.$/, '')}. The code was removed; check the new amount.` });
+        }
+      } else if (action.kind === 'promo_refused' && promo) {
+        // The code stopped working (used up, expired) since it was applied: take it off, say why.
+        setPromo(null);
+        setOffersVersion((n) => n + 1);
+        setProblem({ message: `${message.replace(/\.$/, '')}. The code was removed; check the new amount.` });
+      } else if (action.kind === 'wallet_changed') {
         await loadWallet();
         setProblem({ message: 'Your wallet balance just changed. Check the amount below and try again.' });
       } else if (action.kind === 'slot_taken') backToDoctor('slot_taken');
@@ -199,14 +233,22 @@ export default function BookScreen() {
   }
   if (!doctor || !slot || !people) return <LoadingBlock label="Getting your booking ready" />;
 
-  const price = consultPrice(Math.round(doctor.consultationFee * 100), walletBalancePaise ?? 0, useWallet);
+  const price = consultPrice(Math.round(doctor.consultationFee * 100), walletBalancePaise ?? 0, useWallet, promo?.discountPaise);
   const fromWallet = price.walletPaise > 0;
-  const walletOnly = fromWallet && price.payPaise === 0;
-  // The ₹1 card minimum can leave the wallet nothing to pay (a fee of ₹1 or less): no tick then.
-  const walletUsable = consultPrice(price.feePaise, walletBalancePaise ?? 0, true).walletPaise > 0;
-  const walletLocked = lockedFor !== null && lockedFor === personId;
-  const payLabel = walletOnly ? `Book · ${formatPaise(price.walletPaise)} from wallet` : `Pay ${formatPaise(price.payPaise)}`;
-  const busyLabel = walletOnly ? 'Booking' : 'Getting your payment ready';
+  const reduced = fromWallet || price.discountPaise > 0;
+  const nothingByCard = price.payPaise === 0;
+  // The ₹1 card minimum can leave the wallet nothing to pay (a fee of ₹1 or less), and a promo can
+  // cover it all: no tick then.
+  const walletUsable = consultPrice(price.feePaise, walletBalancePaise ?? 0, true, promo?.discountPaise).walletPaise > 0;
+  const walletLocked = lockedFor !== null;
+  const payLabel = !nothingByCard
+    ? `Pay ${formatPaise(price.payPaise)}`
+    : fromWallet ? `Book · ${formatPaise(price.walletPaise)} from wallet` : 'Book · nothing to pay';
+  const payBlocked = !personId || busy || promoChecking;
+  const busyLabel = nothingByCard ? 'Booking' : 'Getting your payment ready';
+  const note = !nothingByCard
+    ? 'Your time is held for a few minutes while you pay.'
+    : fromWallet ? 'Paid from your DocNow wallet. Confirmed at once.' : 'Covered by your promo code. Confirmed at once.';
   return (
     <ScrollView contentContainerStyle={styles.content} style={styles.flex}>
       <Text style={styles.h1} accessibilityRole="header">Review and pay</Text>
@@ -215,20 +257,27 @@ export default function BookScreen() {
         specialty={doctor.specialty.name}
         startsAt={slot.startsAt}
         endsAt={slot.endsAt}
-        lines={fromWallet ? [
-          { label: 'Consultation fee', value: formatPaise(price.feePaise) },
-          { label: 'From DocNow wallet', value: `− ${formatPaise(price.walletPaise)}` },
-        ] : undefined}
-        amountLabel={fromWallet ? 'To pay now' : 'Fee'}
+        lines={priceLines(price, formatPaise, promo?.code)}
+        amountLabel={reduced ? 'To pay now' : 'Fee'}
         amount={formatPaise(price.payPaise)}
+      />
+
+      <PromoBox
+        doctorId={doctor.id}
+        slotId={slot.id}
+        applied={promo}
+        onChange={setPromo}
+        disabled={busy || walletLocked}
+        onCheckingChange={setPromoChecking}
+        refreshKey={offersVersion}
       />
 
       {walletUsable ? (
         <View style={styles.wallet}>
           <WalletToggle balancePaise={walletBalancePaise ?? 0} checked={useWallet} onChange={setUseWallet} price={price} disabled={busy || walletLocked} />
-          {walletLocked ? <Text style={styles.sub}>Your last try may still be going through, so try again with the same choice.</Text> : null}
         </View>
       ) : null}
+      {walletLocked ? <Text style={styles.sub}>Your last try may still be going through, so try again with the same choice.</Text> : null}
 
       <View style={styles.card}>
         <PersonPicker people={people} value={personId} onChange={setPersonId} onAdd={() => setAddOpen(true)} />
@@ -276,15 +325,15 @@ export default function BookScreen() {
       ) : null}
 
       <Pressable
-        style={[styles.button, (!personId || busy) && styles.disabled]}
-        disabled={!personId || busy}
+        style={[styles.button, payBlocked && styles.disabled]}
+        disabled={payBlocked}
         onPress={pay}
         accessibilityRole="button"
         accessibilityLabel={busy ? busyLabel : payLabel}
-        accessibilityState={{ disabled: !personId || busy, busy }}>
+        accessibilityState={{ disabled: payBlocked, busy }}>
         {busy ? <ActivityIndicator color={Colors.primaryForeground} /> : <Text style={styles.buttonText}>{payLabel}</Text>}
       </Pressable>
-      <Text style={styles.note}>{walletOnly ? 'Paid from your DocNow wallet. Confirmed at once.' : 'Your time is held for a few minutes while you pay.'}</Text>
+      <Text style={styles.note}>{note}</Text>
 
       <AddPersonSheet
         visible={addOpen}

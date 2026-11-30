@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AsyncStore } from './bookingFlow';
-import { attemptKey, forgetAttemptKey } from './idempotency';
+import { attemptKey, attemptVariant, forgetAllAttemptKeys, forgetAttemptKey, type ListingStore } from './idempotency';
 
 function memory(): AsyncStore {
     const m = new Map<string, string>();
@@ -8,6 +8,17 @@ function memory(): AsyncStore {
         getItem: async (k) => m.get(k) ?? null,
         setItem: async (k, v) => void m.set(k, v),
         removeItem: async (k) => void m.delete(k),
+    };
+}
+
+function listing(): ListingStore & { names: () => string[] } {
+    const m = new Map<string, string>();
+    return {
+        getItem: async (k) => m.get(k) ?? null,
+        setItem: async (k, v) => void m.set(k, v),
+        removeItem: async (k) => void m.delete(k),
+        getAllKeys: async () => [...m.keys()],
+        names: () => [...m.keys()],
     };
 }
 
@@ -52,5 +63,33 @@ describe('attemptKey', () => {
         await forgetAttemptKey('slot-1', 'person-1', s, 'wallet');
         expect(await attemptKey('slot-1', 'person-1', s, makeId)).toBe(plain);
         expect(await attemptKey('slot-1', 'person-1', s, makeId, 'wallet')).not.toBe(wallet);
+    });
+});
+
+describe('promo variants', () => {
+    it('name the wallet and the code, like the web', () => {
+        expect(attemptVariant(false)).toBe('');
+        expect(attemptVariant(true)).toBe('wallet');
+        expect(attemptVariant(false, 'DOC20')).toBe('promo-DOC20');
+        expect(attemptVariant(true, 'DOC20')).toBe('wallet-promo-DOC20');
+    });
+    it('a settled booking forgets every key for the slot and person, promo codes included, and no one else\'s', async () => {
+        const s = listing();
+        const promo = await attemptKey('slot-1', 'p1', s, makeId, 'wallet-promo-DOC20');
+        await attemptKey('slot-1', 'p1', s, makeId);
+        await attemptKey('slot-1', 'p1', s, makeId, 'promo-NEW50');
+        await attemptKey('slot-1', 'p10', s, makeId, 'promo-DOC20');
+        await s.setItem('consult-checkout-opened:c1', '1');
+        await forgetAllAttemptKeys('slot-1', 'p1', s);
+        expect(s.names().sort()).toEqual(['consult-attempt:slot-1:p10:promo-DOC20', 'consult-checkout-opened:c1']);
+        expect(await attemptKey('slot-1', 'p1', s, makeId, 'wallet-promo-DOC20')).not.toBe(promo);
+    });
+    it('without a key listing, the card and wallet keys still go', async () => {
+        const s = memory();
+        await attemptKey('slot-1', 'p1', s, makeId);
+        const w = await attemptKey('slot-1', 'p1', s, makeId, 'wallet');
+        await forgetAllAttemptKeys('slot-1', 'p1', s);
+        expect(await s.getItem('consult-attempt:slot-1:p1')).toBeNull();
+        expect(await attemptKey('slot-1', 'p1', s, makeId, 'wallet')).not.toBe(w);
     });
 });

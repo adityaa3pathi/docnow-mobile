@@ -99,6 +99,12 @@ describe('applyVerifyHint', () => {
 describe('mapCreateError', () => {
     it('409 slot taken goes back to the picker and forgets the key', () => {
         expect(mapCreateError(409, 'That slot was just taken')).toEqual({ kind: 'slot_taken', forgetKey: true });
+        expect(mapCreateError(409, 'Your promo code discount just changed. Please check the amount and try again')).toEqual({ kind: 'promo_changed', forgetKey: true });
+    });
+    it('400 promo refusals forget the key (nothing was created); other 400s keep it', () => {
+        expect(mapCreateError(400, 'This promo code has expired')).toEqual({ kind: 'promo_refused', forgetKey: true });
+        expect(mapCreateError(400, 'You have already used this promo code')).toEqual({ kind: 'promo_refused', forgetKey: true });
+        expect(mapCreateError(400, 'Invalid patient')).toEqual({ kind: 'other', forgetKey: false });
     });
     it('409 wallet changed asks to check the amount and forgets the key', () => {
         expect(mapCreateError(409, 'Your wallet balance just changed. Please check the amount and try again')).toEqual({ kind: 'wallet_changed', forgetKey: true });

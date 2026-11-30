@@ -1,12 +1,17 @@
 // Ported from docnowtesting/client/src/lib/consult/idempotency.ts, async over AsyncStorage.
-// One key per booking attempt (slot, person, and how it is paid, e.g. "wallet"). A repeat reuses it;
+// One key per booking attempt (slot, person, and how it is paid, e.g. "wallet" or "promo-DOC20"). A repeat reuses it;
 // changing how it is paid is a new attempt; a dead booking forgets it.
 import type { AsyncStore } from './bookingFlow';
 
 const PREFIX = 'consult-attempt:';
 
-/** Every way a booking can be paid that gets its own key: card only (''), and with the wallet. */
+/** The fixed ways a booking can be paid that get their own key: card only (''), and with the wallet. */
 export const ATTEMPT_VARIANTS = ['', 'wallet'] as const;
+
+/** The key variant for how a booking is paid: '', 'wallet', 'promo-DOC20' or 'wallet-promo-DOC20' (same as the web). */
+export function attemptVariant(withWallet: boolean, promoCode?: string | null): string {
+    return [withWallet ? 'wallet' : '', promoCode ? `promo-${promoCode}` : ''].filter(Boolean).join('-');
+}
 
 const keyName = (slotId: string, patientId: string, variant: string) => `${PREFIX}${slotId}:${patientId}${variant ? `:${variant}` : ''}`;
 
@@ -38,4 +43,29 @@ export async function forgetAttemptKey(slotId: string, patientId: string, store:
     } catch {
         // Nothing to forget.
     }
+}
+
+/** A store that can list its keys (AsyncStorage can), so every promo variant can be found. */
+export type ListingStore = AsyncStore & { getAllKeys?: () => Promise<readonly string[]> };
+
+/**
+ * A settled booking: the saved record doesn't say how it was paid, and a promo variant carries the
+ * code, so every key for this slot and person goes. Without a key listing, the fixed variants go.
+ */
+export async function forgetAllAttemptKeys(slotId: string, patientId: string, store: ListingStore | null) {
+    const base = keyName(slotId, patientId, '');
+    let names: string[] = ATTEMPT_VARIANTS.map((v) => keyName(slotId, patientId, v));
+    try {
+        const all = await store?.getAllKeys?.();
+        if (all) names = [...new Set([...names, ...all.filter((k) => k.startsWith(`${base}:`))])];
+    } catch {
+        // Listing failed: the fixed variants still go.
+    }
+    await Promise.all(names.map(async (name) => {
+        try {
+            await store?.removeItem(name);
+        } catch {
+            // Nothing to forget.
+        }
+    }));
 }

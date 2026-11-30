@@ -157,6 +157,7 @@ describe('booking for yourself', () => {
     vi.spyOn(people, 'ensureSelf').mockResolvedValue(SELF);
     vi.spyOn(consult, 'doctor').mockResolvedValue({ id: 'd1', displayName: 'Dr Rao', consultationFee: 500, specialty: { id: 'x', name: 'GP', slug: 'gp' } } as never);
     vi.spyOn(consult, 'slots').mockResolvedValue([slot] as never);
+    vi.spyOn(consult, 'promos').mockResolvedValue([]);
   });
 
   it('asks about never-answered allergies, and Pay waits for typed ones', async () => {
