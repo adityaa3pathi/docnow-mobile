@@ -44,6 +44,7 @@ export interface Props {
   renderTools?: (tools: RoomTools) => React.ReactNode;
   toolsLabel?: string;
   renderWaitingAid?: (ctx: WaitingAidContext) => React.ReactNode;
+  alert?: React.ReactNode;
 }
 
 export const CONSULT_EVENTS_TOPIC = 'consult-events';
@@ -172,12 +173,16 @@ function Stage({
   audioOnly,
   isSplit,
   isDoctor,
+  alert,
 }: {
   otherPartyName?: string;
   audioOnly: boolean;
   isSplit?: boolean;
   isDoctor: boolean;
+  alert?: React.ReactNode;
 }) {
+  // Bottom edge of every state, video included: the doctor's own camera is top right and the tools pill top centre.
+  const alertBox = alert ? <View style={styles.alert} pointerEvents="box-none">{alert}</View> : null;
   const connectionState = useConnectionState();
   const remoteParticipants = useRemoteParticipants();
   const tracks = useTracks([Track.Source.Camera, Track.Source.ScreenShare]);
@@ -197,6 +202,7 @@ function Stage({
       <View style={styles.statusBox}>
         <Text style={styles.statusEmoji}>⏳</Text>
         <Text style={styles.statusText}>Connecting to consultation room...</Text>
+        {alertBox}
       </View>
     );
   }
@@ -210,6 +216,7 @@ function Stage({
         </Text>
         <Text style={styles.statusSub}>You will see and hear them as soon as they enter.</Text>
         {roster.length ? <Text style={styles.rosterLine} testID="call-roster">Already here: {roster.join(', ')}</Text> : null}
+        {alertBox}
       </View>
     );
   }
@@ -220,6 +227,7 @@ function Stage({
         <Text style={styles.statusEmoji}>👋</Text>
         <Text style={styles.statusText}>{presence.statusMessage}</Text>
         <Text style={styles.statusSub}>The consultation has ended.</Text>
+        {alertBox}
       </View>
     );
   }
@@ -260,6 +268,7 @@ function Stage({
           })}
         </View>
       )}
+      {alertBox}
     </View>
   );
 }
@@ -273,7 +282,9 @@ function InCallExperience({
   renderTools,
   toolsLabel,
   renderWaitingAid,
+  alert,
 }: {
+  alert?: React.ReactNode;
   consultationId?: string;
   otherPartyName?: string;
   onLeave: () => void;
@@ -357,6 +368,7 @@ function InCallExperience({
           audioOnly={isAudioOnlyDegraded}
           isSplit={canShowSplit || (showTools && toolsOpen)}
           isDoctor={isDoctor}
+          alert={alert}
         />
 
         {showTools && renderTools ? (
@@ -450,6 +462,7 @@ export function CallRoomLiveKit(props: Props) {
             renderTools={props.renderTools}
             toolsLabel={props.toolsLabel ?? 'Prescription pad'}
             renderWaitingAid={props.renderWaitingAid}
+            alert={props.alert}
           />
         </LiveKitRoom>
       </View>
@@ -471,6 +484,13 @@ const styles = StyleSheet.create({
   },
   splitStage: {
     flex: 0.42,
+  },
+  alert: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    bottom: 12,
+    zIndex: 35,
   },
   remoteVideo: {
     flex: 1,

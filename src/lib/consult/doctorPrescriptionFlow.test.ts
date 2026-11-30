@@ -6,12 +6,15 @@ import {
     buildIssuePayload,
     DRAFT_MAX_AGE_MS,
     draftFromNote,
+    durationDaysOf,
     emptyDraft,
     issueFromPad,
     LIMITS,
+    medicineError,
     parseDraft,
     serializeDraft,
     toggleComplaint,
+    toMedicine,
     upsertMedicine,
     validatePad,
     type PadDraft,
@@ -103,7 +106,10 @@ describe('issue payload', () => {
         if (!res.ok) return;
         expect(res.payload.notes).toEqual({ complaints: 'Fever, Cough', findings: 'Temp 101F', diagnosis: 'Viral URTI', advice: undefined });
         expect(res.payload.prescription).toEqual({
-            medicines: [{ name: 'Paracetamol 650mg', dose: '', frequency: '1-1-1 (morning, afternoon, night)', duration: '3 Days', instructions: 'Before Food' }],
+            medicines: [{
+                name: 'Paracetamol 650mg', strength: '', dose: '', frequency: '', doseTimes: ['MORNING', 'AFTERNOON', 'NIGHT'],
+                foodTiming: 'BEFORE_FOOD', durationDays: 3, duration: '', instructions: '',
+            }],
             testCodes: ['CBC01'],
         });
     });
@@ -249,5 +255,37 @@ describe('doctor workspace rules', () => {
         expect(patientWaiting(record({ status: 'WAITING', patientJoinedAt: 'x' }), true)).toBe(false);
         expect(workspaceBadge(record({ status: 'IN_PROGRESS' }), true)).toEqual({ label: 'In call', tone: 'success' });
         expect(workspaceBadge(record({ status: 'COMPLETED' }), false).label).toBe('Completed');
+    });
+});
+
+describe('structured medicines', () => {
+    it('sends strength, times of day, food timing and days as fields', () => {
+        expect(toMedicine(med({ name: 'Paracetamol', strength: ' 650 mg ', dosage: '1-0-1', timing: 'Empty Stomach', duration: '5 Days' }))).toEqual({
+            name: 'Paracetamol', strength: '650 mg', dose: '', frequency: '', doseTimes: ['MORNING', 'NIGHT'],
+            foodTiming: 'EMPTY_STOMACH', durationDays: 5, duration: '', instructions: '',
+        });
+    });
+
+    it('keeps SOS and durations that are not whole days as text', () => {
+        const m = toMedicine(med({ dosage: 'SOS', duration: 'Until review' }));
+        expect(m).toMatchObject({ doseTimes: [], frequency: 'Only when needed (SOS)', durationDays: null, duration: 'Until review' });
+    });
+
+    it('reads typed day counts, and leaves out-of-range ones as text', () => {
+        expect(durationDaysOf('10 days')).toBe(10);
+        expect(durationDaysOf('1 Day')).toBe(1);
+        expect(durationDaysOf('0 days')).toBeNull();
+        expect(durationDaysOf('400 days')).toBeNull();
+        expect(durationDaysOf('2 weeks')).toBeNull();
+    });
+
+    it('still restores drafts saved before the strength field', () => {
+        const old = { id: 'o', name: 'Cetirizine 10mg', dosage: '0-0-1', timing: 'After Food', duration: '3 Days' };
+        const raw = JSON.stringify({ v: 1, savedAt: 1_700_000_000_000, draft: { ...draft(), medicines: [old] } });
+        expect(parseDraft(raw, 1_700_000_000_000)?.medicines).toEqual([old]);
+    });
+
+    it('refuses a strength longer than the server takes', () => {
+        expect(medicineError({ name: 'X', strength: 'y'.repeat(41), duration: '3 Days' })).toMatch(/Strength/);
     });
 });

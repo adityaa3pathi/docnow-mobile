@@ -6,6 +6,7 @@ import { AddPersonSheet } from '@/components/consult/add-person-sheet';
 import { BookingSummary } from '@/components/consult/booking-summary';
 import { FamilyIntakeSheet } from '@/components/consult/family-intake-sheet';
 import { PersonPicker } from '@/components/consult/person-picker';
+import { HealthDetailsForm } from '@/components/health/health-details-form';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Colors, Radius } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -17,6 +18,7 @@ import { sortPeople } from '@/lib/consult/people';
 import { forgetKey, keyFor, loadActiveBooking, saveActiveBooking } from '@/lib/consult/store';
 import { serverNow } from '@/lib/consult/time';
 import type { DoctorPublicProfile, Slot } from '@/lib/consult/types';
+import { allergyState } from '@/lib/health';
 
 export default function BookScreen() {
   const { doctorId, slotId } = useLocalSearchParams<{ doctorId?: string; slotId?: string }>();
@@ -34,6 +36,10 @@ export default function BookScreen() {
   const [problem, setProblem] = useState<{ message: string; myLink?: boolean } | null>(null);
   // One intake draft per family member picked, so switching people never loses what was typed.
   const [intakes, setIntakes] = useState<Record<string, IntakeDraft>>({});
+  // People whose allergy question was skipped on this screen; asked again next booking.
+  const [skippedAllergies, setSkippedAllergies] = useState<string[]>([]);
+  // Something typed in the allergy card but not saved: Pay waits, so it isn't lost.
+  const [allergyDraft, setAllergyDraft] = useState(false);
 
   const backToDoctor = useCallback(
     (notice: string) => {
@@ -87,6 +93,9 @@ export default function BookScreen() {
   const person = people?.find((p) => p.id === personId) ?? null;
   const forFamily = !!person && isFamilyPerson(person);
   const intake = person ? (intakes[person.id] ?? intakeFromPerson(person)) : null;
+  // Never-answered allergies: ask once here (skippable), so the doctor isn't left guessing. Family
+  // members are asked in their intake below instead.
+  const askAllergies = !!person && !forFamily && allergyState(person) === 'unknown' && !skippedAllergies.includes(person.id);
 
   async function pay() {
     if (!slot || !personId || !userId || busy) return;
@@ -95,12 +104,16 @@ export default function BookScreen() {
       setProblem({ message: invalid });
       return;
     }
+    if (askAllergies && allergyDraft) {
+      setProblem({ message: 'Save your allergy answer, or press Skip for now, before paying.' });
+      return;
+    }
     setBusy(true);
     setProblem(null);
     try {
       // The intake lives on the person, so the next booking for them starts filled in.
       if (forFamily && person && intake) {
-        const saved = await peopleApi.updateIntake(person.id, intakePatch(intake));
+        const saved = await peopleApi.updateIntake(person.id, intakePatch(intake, person));
         setPeople((cur) => (cur ? cur.map((p) => (p.id === saved.id ? { ...p, ...saved } : p)) : cur));
       }
       const key = await keyFor(slot.id, personId);
@@ -147,6 +160,28 @@ export default function BookScreen() {
       <View style={styles.card}>
         <PersonPicker people={people} value={personId} onChange={setPersonId} onAdd={() => setAddOpen(true)} />
       </View>
+
+      {askAllergies && person ? (
+        <View style={styles.card} testID="book-allergies">
+          <Text style={styles.h2} accessibilityRole="header">Do you have any allergies?</Text>
+          <Text style={styles.sub}>The doctor checks this before prescribing.</Text>
+          <HealthDetailsForm
+            key={person.id}
+            person={person}
+            mode="allergies"
+            saveLabel="Save allergies"
+            onSkip={() => {
+              setAllergyDraft(false);
+              setSkippedAllergies((cur) => [...cur, person.id]);
+            }}
+            onDirtyChange={setAllergyDraft}
+            onSaved={(saved) => {
+              setAllergyDraft(false);
+              setPeople((cur) => (cur ? cur.map((p) => (p.id === saved.id ? { ...p, ...saved } : p)) : cur));
+            }}
+          />
+        </View>
+      ) : null}
 
       {forFamily && person && intake ? (
         <FamilyIntakeSheet
@@ -195,7 +230,8 @@ const styles = StyleSheet.create({
   pad: { padding: 16 },
   content: { padding: 16, gap: 16 },
   h1: { fontSize: 22, fontWeight: '700', color: Colors.foreground },
-  card: { padding: 16, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.muted },
+  h2: { fontSize: 17, fontWeight: '700', color: Colors.foreground },
+  card: { gap: 8, padding: 16, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.muted },
   problem: { gap: 6, padding: 14, borderRadius: Radius.lg, backgroundColor: '#fef2f2' },
   problemText: { color: Colors.destructive, fontWeight: '600' },
   problemLink: { color: Colors.destructive, fontWeight: '700', textDecorationLine: 'underline' },
@@ -203,4 +239,5 @@ const styles = StyleSheet.create({
   buttonText: { color: Colors.primaryForeground, fontWeight: '700', fontSize: 16 },
   disabled: { opacity: 0.5 },
   note: { textAlign: 'center', fontSize: 12, color: Colors.mutedForeground },
+  sub: { fontSize: 13, color: Colors.mutedForeground, marginBottom: 4 },
 });

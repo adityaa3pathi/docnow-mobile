@@ -8,6 +8,7 @@ import { ChipGroup, Field, PasswordField } from '@/components/account/ui';
 import { ActionButton, Notice } from '@/components/doctor/ui';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import { useResendTimer } from '@/hooks/use-resend-timer';
+import { clearAllergyPrompt, markAllergyPrompt } from '@/lib/allergy-prompt';
 import {
   digitsOnly,
   emptySignupForm,
@@ -131,7 +132,14 @@ export default function Login() {
         setError(OTP_PROBLEM);
         return;
       }
-      await auth.signUp(signupBody(signup, code));
+      // Marked first: once signed in this screen is gone, and the app asks about allergies once.
+      await markAllergyPrompt(signup.mobile);
+      try {
+        await auth.signUp(signupBody(signup, code));
+      } catch (e) {
+        await clearAllergyPrompt();
+        throw e;
+      }
     });
 
   // --- Forgot password ---

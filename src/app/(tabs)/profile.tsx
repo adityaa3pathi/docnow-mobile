@@ -141,6 +141,7 @@ export default function ProfileScreen() {
         <Text style={styles.sectionHeading}>FAMILY & PREFERENCES</Text>
         <View style={styles.menuGroup}>
           <MenuRow icon="👨‍👩‍👧‍👦" title="Family Members" sub="Add, edit, or remove patient profiles" onPress={() => router.push('/account/family')} />
+          <MenuRow icon="❤️" title="Health Details" sub="Allergies, conditions, medicines, blood group" onPress={() => router.push('/account/health')} />
           <MenuRow icon="📍" title="Saved Addresses" sub="Where the sample collector comes" onPress={() => router.push('/account/addresses')} />
           <MenuRow icon="✏️" title="Edit Profile" sub="Name, email, age and gender" onPress={() => router.push('/account/edit')} />
           <MenuRow icon="🔑" title="Change Password" onPress={() => router.push('/account/password')} />

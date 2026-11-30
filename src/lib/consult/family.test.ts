@@ -103,3 +103,28 @@ describe('zero-login call links', () => {
         expect(`${copy.primary.start} (${copy.secondary.start})`).toBe('डॉक्टर से बात करें (Start Call)');
     });
 });
+
+describe('family intake allergies', () => {
+    const base = { id: 'p', name: 'Sunita', relation: 'Parent', age: 64, gender: 'Female' };
+
+    it('"None" confirms no known allergies; nothing picked keeps what is stored', () => {
+        const d = intakeFromPerson(base);
+        expect(intakePatch({ ...d, allergies: ['None'] })).toMatchObject({ noKnownAllergies: true });
+        expect(intakePatch({ ...d, allergies: ['None'] })).not.toHaveProperty('allergies');
+        expect(intakePatch({ ...d, allergies: [] })).not.toHaveProperty('allergies');
+        expect(intakePatch({ ...d, allergies: [] })).not.toHaveProperty('noKnownAllergies');
+        expect(intakePatch({ ...d, allergies: ['Sulfa'] })).toMatchObject({ allergies: ['Sulfa'] });
+    });
+
+    it('removing every saved allergy clears them', () => {
+        const saved = { ...base, allergies: ['Sulfa drugs'] };
+        expect(intakePatch({ ...intakeFromPerson(saved), allergies: [] }, saved)).toMatchObject({ allergies: [] });
+    });
+
+    it('starts with "None" only when no known allergies was confirmed', () => {
+        expect(intakeFromPerson({ ...base, allergies: [], allergiesConfirmedAt: '2026-11-24T05:00:00Z' }).allergies).toEqual(['None']);
+        expect(intakeFromPerson({ ...base, allergies: [], allergiesConfirmedAt: null }).allergies).toEqual([]);
+        expect(intakeFromPerson({ ...base, allergies: ['Sulfa'] }).allergies).toEqual(['Sulfa']);
+    });
+});
+

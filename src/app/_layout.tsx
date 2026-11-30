@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { AllergyPrompt } from '@/components/health/allergy-prompt';
 import { NotificationToast } from '@/components/notifications/notification-toast';
 import { useResumeBooking } from '@/hooks/use-resume-booking';
 import { useNotifications } from '@/hooks/useNotifications';
@@ -56,6 +57,7 @@ function Routes() {
   return (
     <>
       {user && <ResumeBooking />}
+      {user && <AllergyPrompt key={user.id} />}
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={!!user}>
           <Stack.Screen name="(tabs)" />
