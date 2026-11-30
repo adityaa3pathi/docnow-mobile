@@ -12,7 +12,7 @@ import {
 import * as Haptics from 'expo-haptics';
 import { ConnectionState, DisconnectReason, Track } from 'livekit-client';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius } from '@/constants/theme';
@@ -20,9 +20,12 @@ import { type ReconnectState, ObservableReconnectPolicy } from '@/lib/consult/re
 import { CONNECT_OPTIONS, buildRoomOptions } from '@/lib/consult/roomOptions';
 import { useDoctorPresence } from '@/lib/consult/useDoctorPresence';
 import { useNetworkAdaptation } from '@/lib/consult/useNetworkAdaptation';
+import { chatCopy, type ChatApi, type ChatLanguage } from '@/lib/consult/chat';
 import { partyOf } from '@/lib/consult/family';
+import { hapticImpact, ImpactFeedbackStyle } from '@/lib/haptics';
 import type { ConsultRoomEvent } from '@/lib/consult/types';
 import type { RoomTools, WaitingAidContext } from './call-room-view';
+import { ChatPanel } from './chat-panel';
 import { NetworkBanner } from './network-banner';
 import { PatientPrescription } from './patient-prescription';
 import { ReconnectOverlay } from './reconnect-overlay';
@@ -45,6 +48,17 @@ export interface Props {
   toolsLabel?: string;
   renderWaitingAid?: (ctx: WaitingAidContext) => React.ReactNode;
   alert?: React.ReactNode;
+  chat?: ChatApi;
+  chatLanguage?: ChatLanguage;
+  senior?: boolean;
+}
+
+/** The Chat button in the controls, with how many messages came while the chat was closed. */
+interface ChatButton {
+  open: boolean;
+  unread: number;
+  onToggle: () => void;
+  language?: ChatLanguage;
 }
 
 export const CONSULT_EVENTS_TOPIC = 'consult-events';
@@ -75,16 +89,15 @@ function ToolsSheet({
     [room],
   );
 
-  if (!open) {
-    return (
-      <Pressable style={[styles.openSplitPill, lowerPill && styles.lowerPill]} onPress={onToggle} accessibilityRole="button" accessibilityLabel={`Open ${label}`}>
-        <Text style={styles.openSplitText}>📝 {label}</Text>
-      </Pressable>
-    );
-  }
-
+  // Minimised, the sheet stays mounted but hidden, so the prescription pad keeps what was typed (opening the chat minimises it).
   return (
-    <View style={styles.splitSheet}>
+    <>
+      {open ? null : (
+        <Pressable style={[styles.openSplitPill, lowerPill && styles.lowerPill]} onPress={onToggle} accessibilityRole="button" accessibilityLabel={`Open ${label}`}>
+          <Text style={styles.openSplitText}>📝 {label}</Text>
+        </Pressable>
+      )}
+    <View style={[styles.splitSheet, !open && styles.hidden]}>
       <View style={styles.splitHeader}>
         <View>
           <Text style={styles.splitTitle}>{label}</Text>
@@ -98,15 +111,18 @@ function ToolsSheet({
         {renderTools(tools)}
       </ScrollView>
     </View>
+    </>
   );
 }
 
 function RoomControls({
   onLeave,
   audioOnly,
+  chat,
 }: {
   onLeave: () => void;
   audioOnly: boolean;
+  chat?: ChatButton;
 }) {
   const { localParticipant } = useLocalParticipant();
   const room = useRoomContext();
@@ -150,6 +166,22 @@ function RoomControls({
           <Text style={styles.ctrlText}>{isCamOn ? '📹' : '🚫'}</Text>
         </Pressable>
       )}
+
+      {chat ? (
+        <Pressable
+          testID="call-chat-button"
+          style={[styles.ctrlBtn, chat.open && styles.ctrlBtnOn]}
+          onPress={chat.onToggle}
+          accessibilityRole="button"
+          accessibilityLabel={chat.open ? chatCopy(chat.language).minimize : chatCopy(chat.language).open(chat.unread)}>
+          <Text style={styles.ctrlText}>💬</Text>
+          {chat.unread > 0 && !chat.open ? (
+            <View style={styles.unreadBadge} importantForAccessibility="no-hide-descendants">
+              <Text style={styles.unreadText}>{chat.unread > 9 ? '9+' : chat.unread}</Text>
+            </View>
+          ) : null}
+        </Pressable>
+      ) : null}
 
       <Pressable
         style={[styles.ctrlBtn, styles.leaveBtn]}
@@ -283,8 +315,14 @@ function InCallExperience({
   toolsLabel,
   renderWaitingAid,
   alert,
+  chat,
+  chatLanguage,
+  senior,
 }: {
   alert?: React.ReactNode;
+  chat?: ChatApi;
+  chatLanguage?: ChatLanguage;
+  senior?: boolean;
   consultationId?: string;
   otherPartyName?: string;
   onLeave: () => void;
@@ -301,6 +339,20 @@ function InCallExperience({
   const [hasIssuedPrescription, setHasIssuedPrescription] = useState(false);
   const [splitPrescriptionOpen, setSplitPrescriptionOpen] = useState(false);
   const [toolsOpen, setToolsOpen] = useState(false);
+  // The chat stays mounted while minimised, so it keeps polling (for the badge) and keeps the draft.
+  const [chatOpen, setChatOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
+  const chatOpenRef = useRef(false);
+  useEffect(() => {
+    chatOpenRef.current = chatOpen;
+  }, [chatOpen]);
+  // One sheet at a time: the chat, the tools, or the patient's prescription.
+  const toggleChat = () => {
+    setChatOpen((o) => !o);
+    setUnread(0);
+    setToolsOpen(false);
+    setSplitPrescriptionOpen(false);
+  };
   // The server and the doctor's app both announce an issued prescription; react once.
   const issuedSeen = useRef(false);
 
@@ -319,6 +371,7 @@ function InCallExperience({
         setIsDoctorDrafting(false);
         setHasIssuedPrescription(true);
         setSplitPrescriptionOpen(true);
+        setChatOpen(false);
         try {
           void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         } catch {
@@ -339,7 +392,7 @@ function InCallExperience({
   const waitingAid = !isDoctor && renderWaitingAid ? renderWaitingAid({ doctorPresent: presence.status !== 'waiting' }) : null;
 
   return (
-    <View style={styles.roomRoot}>
+    <KeyboardAvoidingView style={styles.roomRoot} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <NetworkBanner
         visible={isAudioOnlyDegraded}
         message="Switched to audio-only due to weak network"
@@ -355,7 +408,10 @@ function InCallExperience({
       {hasIssuedPrescription && !splitPrescriptionOpen && consultationId && (
         <Pressable
           style={styles.openSplitPill}
-          onPress={() => setSplitPrescriptionOpen(true)}
+          onPress={() => {
+            setSplitPrescriptionOpen(true);
+            setChatOpen(false);
+          }}
           accessibilityRole="button"
           accessibilityLabel="Open prescription viewer">
           <Text style={styles.openSplitText}>📄 View Prescription (Ready)</Text>
@@ -366,13 +422,22 @@ function InCallExperience({
         <Stage
           otherPartyName={otherPartyName}
           audioOnly={isAudioOnlyDegraded}
-          isSplit={canShowSplit || (showTools && toolsOpen)}
+          isSplit={canShowSplit || (showTools && toolsOpen) || chatOpen}
           isDoctor={isDoctor}
           alert={alert}
         />
 
         {showTools && renderTools ? (
-          <ToolsSheet label={toolsLabel} open={toolsOpen} onToggle={() => setToolsOpen((o) => !o)} renderTools={renderTools} lowerPill={!isDoctor} />
+          <ToolsSheet
+            label={toolsLabel}
+            open={toolsOpen}
+            onToggle={() => {
+              setToolsOpen((o) => !o);
+              setChatOpen(false);
+            }}
+            renderTools={renderTools}
+            lowerPill={!isDoctor}
+          />
         ) : null}
 
         {waitingAid ? (
@@ -401,16 +466,45 @@ function InCallExperience({
             </ScrollView>
           </View>
         )}
+
+        {chat ? (
+          <View style={[styles.splitSheet, !chatOpen && styles.hidden]} testID="call-chat-sheet">
+            <View style={styles.splitHeader}>
+              <Text style={styles.splitTitle}>💬 {chatCopy(chatLanguage).title}</Text>
+              <Pressable style={styles.splitCloseBtn} onPress={toggleChat} accessibilityRole="button" accessibilityLabel={chatCopy(chatLanguage).minimize}>
+                <Text style={styles.splitCloseText}>✕</Text>
+              </Pressable>
+            </View>
+            <View style={styles.chatBody}>
+              <ChatPanel
+                api={chat}
+                live
+                fill
+                language={chatLanguage}
+                senior={senior}
+                onIncoming={(n) => {
+                  if (chatOpenRef.current) return;
+                  setUnread((u) => u + n);
+                  hapticImpact(ImpactFeedbackStyle.Light);
+                }}
+              />
+            </View>
+          </View>
+        ) : null}
       </View>
 
-      <RoomControls onLeave={onLeave} audioOnly={isAudioOnlyDegraded} />
+      <RoomControls
+        onLeave={onLeave}
+        audioOnly={isAudioOnlyDegraded}
+        chat={chat ? { open: chatOpen, unread, onToggle: toggleChat, language: chatLanguage } : undefined}
+      />
 
       <ReconnectOverlay
         visible={isReconnecting}
         reconnectState={reconnectState}
         onLeave={onLeave}
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -463,6 +557,9 @@ export function CallRoomLiveKit(props: Props) {
             toolsLabel={props.toolsLabel ?? 'Prescription pad'}
             renderWaitingAid={props.renderWaitingAid}
             alert={props.alert}
+            chat={props.chat}
+            chatLanguage={props.chatLanguage}
+            senior={props.senior}
           />
         </LiveKitRoom>
       </View>
@@ -716,6 +813,33 @@ const styles = StyleSheet.create({
   },
   ctrlBtnOff: {
     backgroundColor: Colors.destructive,
+  },
+  ctrlBtnOn: {
+    backgroundColor: Colors.primary,
+  },
+  unreadBadge: {
+    position: 'absolute',
+    top: -2,
+    right: -2,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 5,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.destructive,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  unreadText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#fff',
+  },
+  hidden: {
+    display: 'none',
+  },
+  chatBody: {
+    flex: 1,
+    padding: 8,
   },
   leaveBtn: {
     backgroundColor: Colors.destructive,

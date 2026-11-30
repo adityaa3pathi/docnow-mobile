@@ -2,6 +2,7 @@
 import { isAxiosError } from 'axios';
 
 import { api, errorMessage } from '@/lib/api';
+import type { ChatApi, ChatMessage, ChatThread } from './chat';
 import { CONSENT_VERSION, RECORD_SHARE_VERSION } from './consent';
 import type {
     AvailabilityWindow, BookingView, CancelPreview, CancelResult, CartAddResult, ConsultNote, ConsultationStatus,
@@ -56,6 +57,14 @@ const put = <T>(url: string, body?: unknown) => api.put<T>(url, body).then((r) =
 const post = <T>(url: string, body?: unknown) => api.post<T>(url, body).then((r) => r.data);
 const patch = <T>(url: string, body?: unknown) => api.patch<T>(url, body).then((r) => r.data);
 
+/** In-call chat routes have the same shape on every side; only the base path differs. */
+function chatApi(path: string): ChatApi {
+    return {
+        read: (after) => get<ChatThread>(path, { params: { after } }),
+        send: (body, clientId) => post<ChatMessage>(path, { body, clientId }),
+    };
+}
+
 export const consult = {
     specialties: () => get<Specialty[]>('/api/consult/specialties'),
     doctors: (specialtyId?: string) => get<DoctorSummary[]>('/api/consult/doctors', { params: specialtyId ? { specialtyId } : undefined }),
@@ -83,6 +92,8 @@ export const consult = {
     /** Moves the booking to another free time of the same doctor, within its rules (P4). */
     changeTime: (id: string, newSlotId: string) => post<BookingView>(`/api/consult/bookings/${id}/change-time`, { newSlotId }),
     join: (id: string, consent: true) => post<JoinResponse>(`/api/consult/bookings/${id}/join`, { consent, consentVersion: CONSENT_VERSION, channel: 'app' }),
+    /** The call's text chat (booker, caregiver, or the accepted family member). */
+    chat: (id: string): ChatApi => chatApi(`/api/consult/bookings/${id}/chat`),
     prescription: (id: string) => get<Prescription>(`/api/consult/bookings/${id}/prescription`),
     prescriptionPdfUrl: (id: string) => `${process.env.EXPO_PUBLIC_API_URL ?? ''}/api/consult/bookings/${id}/prescription.pdf`,
     /** A signed link that opens the PDF without sign-in headers (in-app browser, sharing). */
@@ -98,6 +109,8 @@ export const consult = {
     /** `consent` is the NMC teleconsultation checkbox; the server refuses the join without it. */
     guestJoin: (token: string, consent: true) =>
         post<JoinResponse>(`/api/consult/guest/${encodeURIComponent(token)}/join`, { consent, consentVersion: CONSENT_VERSION }),
+    /** The family link's chat: works until 15 minutes after the slot (410 after that). */
+    guestChat: (token: string): ChatApi => chatApi(`/api/consult/guest/${encodeURIComponent(token)}/chat`),
     /** Uploads one photo / PDF of an outside record; book with its id in `attachmentIds`. */
     uploadAttachment: (file: { uri: string; name: string; mimeType: string }) => {
         const form = new FormData();
@@ -188,6 +201,7 @@ export const doctor = {
         get<DoctorConsultationPage>('/api/doctor/me/consultations', { params: { scope, limit: 30, ...(cursor ? { cursor } : {}), ...filters } }),
     consultation: (id: string) => get<DoctorConsultationRecord>(`/api/doctor/me/consultations/${id}`, { timeout: 10_000 }),
     join: (id: string) => post<JoinResponse>(`/api/doctor/me/consultations/${id}/join`),
+    chat: (id: string): ChatApi => chatApi(`/api/doctor/me/consultations/${id}/chat`),
     /** Moves IN_PROGRESS to COMPLETED and closes the video room for everyone. */
     end: (id: string) => post<{ status: ConsultationStatus }>(`/api/doctor/me/consultations/${id}/end`),
     /** Notes lock once a prescription is issued (409). */

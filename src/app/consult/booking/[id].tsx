@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { BookingSummary } from '@/components/consult/booking-summary';
 import { CallRoomView } from '@/components/consult/call-room-view';
 import { CancelSheet } from '@/components/consult/cancel-sheet';
 import { ChangeTimeSheet } from '@/components/consult/change-time-sheet';
+import { ChatPanel } from '@/components/consult/chat-panel';
 import { BookedForYouBadge, FamilyAcceptCard, ShareCallLinkButton } from '@/components/consult/family-access';
 import { JoinPanel } from '@/components/consult/join-panel';
 import { PatientPrescription } from '@/components/consult/patient-prescription';
@@ -24,6 +25,7 @@ import { useServerNow } from '@/hooks/use-server-now';
 import { consult } from '@/lib/consult/api';
 import { formatCountdown } from '@/lib/consult/bookingFlow';
 import { canChangeTime, changeTimeRules } from '@/lib/consult/changeTime';
+import { CHAT_STATUSES, LIVE_CHAT_STATUSES } from '@/lib/consult/chat';
 import { formatPaise } from '@/lib/consult/format';
 import { bookedPriceLines, refundDestination } from '@/lib/consult/price';
 import { showSharingCard } from '@/lib/consult/records';
@@ -67,6 +69,7 @@ export default function BookingScreen() {
   const [changeNote, setChangeNote] = useState<string | null>(null);
   const autoChangeOpened = useRef(false);
   const [activeCall, setActiveCall] = useState<JoinResponse | null>(null);
+  const chat = useMemo(() => consult.chat(id), [id]);
   const queryClient = useQueryClient();
   const { booking, decision, pay } = flow;
 
@@ -275,6 +278,10 @@ export default function BookingScreen() {
               doctorName={booking.doctorName}
             />
           )}
+          {/* Outside the call: messages sent while waiting, then the read-only transcript. In the call it moves into the room. */}
+          {!inCall && CHAT_STATUSES.includes(booking.status) ? (
+            <ChatPanel api={chat} live={LIVE_CHAT_STATUSES.includes(booking.status)} hideWhenEmpty />
+          ) : null}
           {booking.status === 'CONFIRMED' || booking.status === 'WAITING' ? (
             <NotificationPrompt
               title="Know the moment your doctor joins"
@@ -351,6 +358,7 @@ export default function BookingScreen() {
         otherPartyName={`Dr. ${booking.doctorName}`}
         toolsLabel="My questions"
         renderTools={() => <QuestionsNotepad consultationId={booking.consultationId} inCall />}
+        chat={chat}
         renderWaitingAid={({ doctorPresent }) => (
           <InCallDelay booking={booking} doctorPresent={doctorPresent} onResolved={afterDelayAction} />
         )}

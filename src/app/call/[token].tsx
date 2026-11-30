@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -31,6 +31,7 @@ export default function GuestCallScreen() {
   const [call, setCall] = useState<JoinResponse | null>(null);
   const [consented, setConsented] = useState(false);
   const announced = useRef(false);
+  const chat = useMemo(() => consult.guestChat(token), [token]);
 
   const load = useCallback(async () => {
     try {
@@ -158,6 +159,9 @@ export default function GuestCallScreen() {
         token={call?.token ?? ''}
         role={call?.role ?? 'patient'}
         otherPartyName={dr}
+        chat={chat}
+        chatLanguage={lang ?? info.language}
+        senior
         onLeave={() => {
           setCall(null);
           void load();
