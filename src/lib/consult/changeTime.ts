@@ -23,6 +23,7 @@ export function movableSlots(slots: Slot[], currentStartsAt: string, nowMs: numb
 }
 
 /** The booker can change the time from this booking now (the server checks again). */
-export function canChangeTime(b: { status: string; isBookedForYou?: boolean; selfReschedule?: SelfReschedule }): boolean {
-    return b.status === 'CONFIRMED' && !b.isBookedForYou && !!b.selfReschedule?.allowed;
+export function canChangeTime(b: { status: string; isBookedForYou?: boolean; isInstant?: boolean; selfReschedule?: SelfReschedule }): boolean {
+    // An instant consult has no time to move.
+    return b.status === 'CONFIRMED' && !b.isBookedForYou && !b.isInstant && !!b.selfReschedule?.allowed;
 }

@@ -25,6 +25,8 @@ describe('change time', () => {
         expect(canChangeTime({ status: 'CONFIRMED', selfReschedule: { ...rules, allowed: false } })).toBe(false);
         expect(canChangeTime({ status: 'WAITING', selfReschedule: rules })).toBe(false);
         expect(canChangeTime({ status: 'CONFIRMED', isBookedForYou: true, selfReschedule: rules })).toBe(false);
+        // An instant consult has no time to move, whatever the server sends.
+        expect(canChangeTime({ status: 'CONFIRMED', isInstant: true, selfReschedule: rules })).toBe(false);
         // Older servers leave selfReschedule out.
         expect(canChangeTime({ status: 'CONFIRMED' })).toBe(false);
     });

@@ -17,7 +17,7 @@ export function ConsultationRow({ item }: { item: DoctorConsultation }) {
       onPress={() => router.push({ pathname: '/doctor/consultations/[id]' as any, params: { id: item.id } })}
       accessibilityRole="button"
       accessibilityHint="Opens the consultation"
-      accessibilityLabel={`${item.patientName}, ${when}, Indian time, ${status.label}`}>
+      accessibilityLabel={`${item.patientName}, ${item.isInstant ? 'instant consult, ' : ''}${when}, Indian time, ${status.label}`}>
       <View style={styles.top}>
         <Text style={styles.name} numberOfLines={1}>{item.patientName}</Text>
         <Badge tone={status.tone}>{status.label}</Badge>
@@ -25,7 +25,7 @@ export function ConsultationRow({ item }: { item: DoctorConsultation }) {
       <View style={styles.bottom}>
         <View>
           <Text style={styles.when}>{when}</Text>
-          <Text style={styles.small}>Indian time</Text>
+          <Text style={styles.small}>{item.isInstant ? 'Instant consult · Indian time' : 'Indian time'}</Text>
         </View>
         <Text style={styles.chevron}>›</Text>
       </View>

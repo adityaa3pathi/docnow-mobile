@@ -260,7 +260,8 @@ export default function DoctorConsultationScreen() {
           <Badge tone={badge.tone}>{badge.label}</Badge>
         </View>
         <Text style={styles.when}>{when}</Text>
-        <Text style={styles.meta}>{callLabel} consultation</Text>
+        <Text style={styles.meta}>{record.isInstant ? `Instant ${callLabel.toLowerCase()}` : callLabel} consultation</Text>
+        {record.isInstant && record.instantReason ? <Text style={styles.meta}>Reason: {record.instantReason}</Text> : null}
       </View>
 
       {waiting ? (

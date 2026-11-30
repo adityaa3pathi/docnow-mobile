@@ -3,6 +3,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { ConsultationRow } from '@/components/doctor/consultation-row';
+import { InstantSwitch } from '@/components/doctor/instant-desk';
 import { Card } from '@/components/doctor/ui';
 import { Colors, Radius } from '@/constants/theme';
 import { useDoctorConsultations } from '@/hooks/use-doctor-consultations';
@@ -47,6 +48,8 @@ export function DoctorHome() {
       contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={me.isRefetching || next.isRefetching} onRefresh={refresh} tintColor={Colors.primary} />}>
       <Text style={styles.title} accessibilityRole="header">Hello, {me.data.displayName}</Text>
+
+      <InstantSwitch />
 
       <Card>
         <Text style={styles.heading} accessibilityRole="header">Next consultation</Text>

@@ -204,7 +204,7 @@ export default function BookingScreen() {
           {movedTo && booking.status === 'CONFIRMED' && Date.parse(booking.startsAt) === Date.parse(movedTo) ? (
             <Notice tone="success">Moved to {formatIstDateTime(movedTo)}. Dr. {booking.doctorName} has the new time.</Notice>
           ) : null}
-          {!forYou && booking.status === 'CONFIRMED' && booking.selfReschedule && !waiting ? (
+          {!forYou && booking.status === 'CONFIRMED' && booking.selfReschedule && !booking.isInstant && !waiting ? (
             <View style={styles.changeCard} testID="change-time-card">
               <Text style={styles.changeTitle}>Need another time?</Text>
               <Text style={styles.changeBody}>
