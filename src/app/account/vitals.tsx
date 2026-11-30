@@ -56,7 +56,9 @@ export default function VitalsScreen() {
 
   async function onRefresh() {
     setRefreshing(true);
-    await queryClient.invalidateQueries({ queryKey: ['vitals'] }).finally(() => setRefreshing(false));
+    await Promise.all([queryClient.invalidateQueries({ queryKey: ['vitals'] }), queryClient.invalidateQueries({ queryKey: PEOPLE_KEY })]).finally(() =>
+      setRefreshing(false),
+    );
   }
 
   return (
@@ -76,7 +78,11 @@ export default function VitalsScreen() {
             label="Whose vitals"
             options={list.data.map((p) => [p.id, isSelfPerson(p) ? `${p.name} (you)` : `${p.name} · ${p.relation}`] as [string, string])}
             value={person.id}
-            onChange={setChosenId}
+            onChange={(id) => {
+              setChosenId(id);
+              // A tab the next person does not have falls back to BP for good, not just while shown.
+              if (view === 'PERIODS' && !tracksPeriods(list.data?.find((p) => p.id === id)?.gender)) setView('BP');
+            }}
           />
         ) : null}
 

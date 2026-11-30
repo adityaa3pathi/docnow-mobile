@@ -152,6 +152,7 @@ export function ReadingsPanel({ kind, personId, forName }: { kind: VitalKind; pe
         <EmptyState title={`No ${name} readings in this period for ${forName}`} body="Add one from your home monitor or a check-up." />
       ) : (
         <>
+          {q.isError ? <Notice tone="error">{friendlyError(q.error)} Showing what loaded earlier.</Notice> : null}
           <View style={styles.chartCard}>
             <VitalsChart readings={readings} kind={kind} />
           </View>

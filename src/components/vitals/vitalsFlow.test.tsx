@@ -35,12 +35,14 @@ async function type(id: string, value: string) {
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
-/** React Query hands results over on a timer. */
+/** React Query hands results over on a timer; the screen chains two queries (people, then vitals), so give it a few turns. */
 async function settle() {
-  await act(async () => {
-    await new Promise((r) => setTimeout(r, 0));
-  });
-  await flush();
+  for (let i = 0; i < 3; i++) {
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    await flush();
+  }
 }
 function withQuery(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -160,6 +162,38 @@ describe('Profile › Vitals: blood pressure and sugar', () => {
     expect(byLabel('Periods')).toBeNull();
     expect(text()).toContain('for Ravi');
   });
+
+  it('a person without Periods sends the tab back to blood pressure for good', async () => {
+    vi.spyOn(people, 'list').mockResolvedValue([SELF, DAD, { ...SELF, id: 'p-sis', name: 'Neha', relation: 'Sibling' }]);
+    vi.spyOn(vitalsApi, 'readings').mockResolvedValue(page([]));
+    const periods = vi.spyOn(vitalsApi, 'periods').mockResolvedValue({ logs: [], estimate: null });
+    await render(withQuery(<VitalsScreen />));
+    await settle();
+    await tapLabel('Periods');
+    await settle();
+    expect(periods).toHaveBeenCalledWith('p-self');
+
+    await tapLabel('Ravi · Parent');
+    await settle();
+    await tapLabel('Neha · Sibling');
+    await settle();
+    expect(periods).not.toHaveBeenCalledWith('p-sis');
+    expect(byLabel('Add blood pressure reading')).not.toBeNull();
+  });
+
+  it('a failed refresh says so and keeps the readings', async () => {
+    vi.spyOn(vitalsApi, 'readings').mockResolvedValueOnce(page([bp('a', '2026-11-20T02:30:00Z', 128, 84)])).mockRejectedValue(axiosError(500, 'Server error'));
+    vi.spyOn(vitalsApi, 'addReading').mockResolvedValue(bp('b', '2026-11-30T06:30:00Z', 120, 80));
+    await render(withQuery(<VitalsScreen />));
+    await settle();
+    await tapLabel('Add blood pressure reading');
+    await type('bp-systolic', '120');
+    await type('bp-diastolic', '80');
+    await tapLabel('Save reading');
+    await settle();
+    await waitFor(() => expect(text()).toContain('Server error Showing what loaded earlier.'));
+    expect($('reading-a')).not.toBeNull();
+  });
 });
 
 describe('Profile › Vitals: periods', () => {
@@ -249,13 +283,27 @@ describe('Profile › Vitals: periods', () => {
     await settle();
     expect(remove).toHaveBeenCalledWith('p1');
   });
+
+  it('deleting the log being edited closes its form', async () => {
+    vi.spyOn(vitalsApi, 'periods').mockResolvedValue({ logs: LOGS, estimate: ESTIMATE });
+    vi.spyOn(vitalsApi, 'removePeriod').mockResolvedValue({ id: 'p1', removed: true });
+    const alert = vi.spyOn(Alert, 'alert').mockImplementation(() => {});
+    await openPeriods();
+    await tapLabel('Edit the period from 30 Oct 2026');
+    expect(byLabel('Save changes')).not.toBeNull();
+    await tapLabel('Delete the period from 30 Oct 2026');
+    await act(async () => alert.mock.calls[0]![2]!.find((b) => b.text === 'Delete')!.onPress!());
+    await settle();
+    expect(byLabel('Save changes')).toBeNull();
+  });
 });
 
 describe("doctor: Vitals in the patient's health record", () => {
   const VITALS: RecordVitals = {
     since: '2026-08-30',
     totals: { bp: 40, sugar: 1, periods: 2 },
-    bp: [bp('b2', '2026-11-29T02:30:00Z', 150, 95, { note: 'morning' }), bp('b1', '2026-11-20T02:30:00Z', 128, 84)],
+    // Oldest first on purpose: "Latest" goes by time, not by list order.
+    bp: [bp('b1', '2026-11-20T02:30:00Z', 128, 84), bp('b2', '2026-11-29T02:30:00Z', 150, 95, { note: 'morning' })],
     sugar: [sugar('s1', '2026-11-28T02:30:00Z', 104)],
     periods: [period('p1', '2026-11-01', '2026-11-05', { flow: 'HEAVY', symptoms: ['CRAMPS'] })],
     periodEstimate: { nextStart: '2026-11-29', averageCycleDays: 28, cyclesUsed: 3, passed: true },
@@ -271,7 +319,8 @@ describe("doctor: Vitals in the patient's health record", () => {
     await flush();
     expect(text()).not.toContain('open on the DocNow website');
 
-    await tapLabel('Vitals, 4');
+    // Counts every reading and log, not only the latest ones sent.
+    await tapLabel('Vitals, 43');
     expect(text()).toContain('Typed in by the patient (not measured by DocNow). Readings since 30 Aug 2026.');
     expect(text()).toContain('Latest 150/95 mmHg');
     expect(text()).toContain('Showing the latest 2 of 40 readings in this period; the chart covers only these.');

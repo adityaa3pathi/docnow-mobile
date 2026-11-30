@@ -12,7 +12,9 @@ import { VitalsChart } from './vitals-chart';
 function Readings({ title, readings, total, kind }: { title: string; readings: VitalReading[]; total?: number; kind: 'BP' | 'SUGAR' }) {
   const [open, setOpen] = useState(false);
   if (!readings.length) return null;
-  const latest = readings[0]!;
+  // Newest first, whatever order the server sent.
+  const sorted = [...readings].sort((a, b) => b.measuredAt.localeCompare(a.measuredAt));
+  const latest = sorted[0]!;
   const detail = readingDetail(latest);
   return (
     <View style={styles.section}>
@@ -38,7 +40,7 @@ function Readings({ title, readings, total, kind }: { title: string; readings: V
       </Pressable>
       {open ? (
         <View style={styles.list}>
-          {readings.map((r, i) => {
+          {sorted.map((r, i) => {
             const d = readingDetail(r);
             return (
               <View key={r.id} style={[styles.row, i > 0 && styles.rowLine]}>

@@ -177,7 +177,10 @@ export function PeriodsPanel({ personId, forName }: { personId: string; forName:
           setNotice(null);
           vitalsApi
             .removePeriod(l.id)
-            .then(() => refresh())
+            .then(() => {
+              setForm((f) => (f?.editing?.id === l.id ? null : f));
+              return refresh();
+            })
             .catch((e) => setNotice(friendlyError(e, 'The period could not be deleted. Please try again.')));
         },
       },
@@ -211,6 +214,7 @@ export function PeriodsPanel({ personId, forName }: { personId: string; forName:
         </View>
       )}
       {notice ? <Notice tone="error">{notice}</Notice> : null}
+      {q.isError ? <Notice tone="error">{friendlyError(q.error)} Showing what loaded earlier.</Notice> : null}
       <PeriodCalendar logs={logs} estimate={estimate} today={today} />
       {logs.length === 0 ? (
         <EmptyState title={`No periods logged yet for ${forName}`} />

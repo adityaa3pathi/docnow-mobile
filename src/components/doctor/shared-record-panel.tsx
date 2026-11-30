@@ -11,6 +11,7 @@ import { closedMessage, sizeLabel } from '@/lib/consult/records';
 import { formatIstDateTime, formatIstDay } from '@/lib/consult/time';
 import type { SharedFile, SharedItemKind, SharedPastConsultation, SharedRecord } from '@/lib/consult/types';
 import { reportsApi } from '@/lib/tests/api';
+import type { RecordVitals } from '@/lib/vitals';
 
 type Tab = 'reports' | 'visits' | 'files' | 'vitals';
 
@@ -30,6 +31,9 @@ function ItemButton({ label, detail, busy, onPress, testID }: { label: string; d
     </Pressable>
   );
 }
+
+/** All of them, not just the latest ones the server sent (the tab says "latest N of M" inside). */
+const vitalsCount = (v: RecordVitals) => (v.totals ? v.totals.bp + v.totals.sugar + v.totals.periods : v.bp.length + v.sugar.length + v.periods.length);
 
 const fileDetail = (f: SharedFile) => `${formatIstDay(f.uploadedAt)} · ${sizeLabel(f.sizeBytes)}`;
 
@@ -167,7 +171,7 @@ export function SharedRecordPanel({ consultationId }: { consultationId: string }
     { id: 'files', label: 'Files', count: record.documents.length },
     // P8: older servers leave vitals out; null (a v1 consent) is explained below the tabs.
     ...(record.vitals
-      ? [{ id: 'vitals' as const, label: 'Vitals', count: record.vitals.bp.length + record.vitals.sugar.length + record.vitals.periods.length }]
+      ? [{ id: 'vitals' as const, label: 'Vitals', count: vitalsCount(record.vitals) }]
       : []),
   ];
 
