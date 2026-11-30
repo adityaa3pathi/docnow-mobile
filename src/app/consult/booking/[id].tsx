@@ -223,10 +223,12 @@ export default function BookingScreen() {
           {showSharingCard(booking.recordSharing) ? (
             <RecordSharingCard
               // A new answer from the server (here or on the web) starts the card again from it.
-              key={`${booking.consultationId}-${booking.recordSharing.shared}-${booking.status}`}
+              key={`${booking.consultationId}-${booking.recordSharing.shared}-${booking.status}-${booking.recordSharing.until}-${booking.recordSharing.lastViewedAt}-${booking.recordSharing.canShare}`}
               bookingId={booking.consultationId}
               doctorName={booking.doctorName}
               patientName={booking.patientName}
+              // The account holder's own booking says "my", as on Review and pay.
+              forName={forFamily ? booking.patientName : undefined}
               sharing={booking.recordSharing}
               onChanged={() => void flow.refetch()}
             />

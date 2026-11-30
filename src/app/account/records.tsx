@@ -38,6 +38,9 @@ export default function MedicalRecordsScreen() {
     queryKey: docsKey(person?.id ?? ''),
     queryFn: () => records.list(person!.id),
     enabled: !!person,
+    // Links are signed for an hour: read them again well before, so thumbnails keep loading.
+    staleTime: 20 * 60_000,
+    refetchInterval: 30 * 60_000,
   });
   const [uploading, setUploading] = useState<{ done: number; of: number } | null>(null);
   const [notice, setNotice] = useState<{ text: string; settings?: boolean } | null>(null);
@@ -106,6 +109,23 @@ export default function MedicalRecordsScreen() {
       ...(failed.length ? [failed.length === 1 ? failed[0] : `${failed.length} photos could not be uploaded. Please try again.`] : []),
     ];
     if (problems.length) setNotice({ text: problems.join(' ') });
+  }
+
+  /** Opens a fresh signed link: the one on screen may be close to its hour. */
+  async function view(d: PatientDocument) {
+    setNotice(null);
+    try {
+      const fresh = await records.list(d.patientId);
+      queryClient.setQueryData<Docs>(docsKey(d.patientId), fresh);
+      const now = fresh.documents.find((x) => x.id === d.id);
+      if (!now) {
+        setNotice({ text: 'This file was deleted.' });
+        return;
+      }
+      await WebBrowser.openBrowserAsync(now.url);
+    } catch (e) {
+      setNotice({ text: friendlyError(e, 'The file could not be opened. Please try again.') });
+    }
   }
 
   function confirmRemove(d: PatientDocument) {
@@ -195,7 +215,7 @@ export default function MedicalRecordsScreen() {
             <View key={d.id} style={styles.row} testID={`record-${d.id}`}>
               <Pressable
                 style={styles.open}
-                onPress={() => void WebBrowser.openBrowserAsync(d.url)}
+                onPress={() => void view(d)}
                 accessibilityRole="button"
                 accessibilityLabel={`View ${d.name}`}>
                 {isInlineImage(d.mimeType) ? (

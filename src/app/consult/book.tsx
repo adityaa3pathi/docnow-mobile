@@ -64,6 +64,8 @@ export default function BookScreen() {
   // shared by everyone on the screen, so the lock is too: changing them for another person and
   // coming back would otherwise mint a new key for the locked one.
   const [lockedFor, setLockedFor] = useState<string | null>(null);
+  // A held try that was not paid (promo not applied) keeps its key too: the share tick stays as sent.
+  const [shareHeldFor, setShareHeldFor] = useState<string | null>(null);
 
   const loadWallet = useCallback(async () => {
     try {
@@ -184,6 +186,7 @@ export default function BookScreen() {
       // A server that ignored the code (one without consult promos) would charge the full fee.
       // Never open checkout for an amount other than the one shown.
       if (promo && res.status === 'PENDING_PAYMENT' && (res.discountPaise ?? 0) !== shown.discountPaise) {
+        setShareHeldFor(personId);
         setProblem({ message: `The ${promo.code} discount was not applied to this booking, so we did not open payment. It is held unpaid in My consultations and ends on its own if you leave it.`, myLink: true });
         setBusy(false);
         return;
@@ -327,7 +330,7 @@ export default function BookScreen() {
           checked={shareRecord}
           onChange={(on) => setSharedFor((cur) => ({ ...cur, [person.id]: on }))}
           // A retry replays the unsettled try with the answer it was sent with: no change till then.
-          disabled={busy || lockedFor === person.id}
+          disabled={busy || lockedFor === person.id || shareHeldFor === person.id}
         />
       ) : null}
 

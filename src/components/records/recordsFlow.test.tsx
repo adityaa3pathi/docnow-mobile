@@ -148,7 +148,6 @@ describe('booking page: sharing card', () => {
 
     expect(text()).toContain('Health record not shared');
     expect(text()).toContain('Dr. Rao sees only the details on this booking.');
-    expect(text()).toContain("Let Dr. Rao see Asha's DocNow health record");
     await tapLabel('I agree, share it');
     await flush();
     expect(set).toHaveBeenLastCalledWith('c1', true);
@@ -171,6 +170,14 @@ describe('booking page: sharing card', () => {
     expect(text()).toContain('This booking has ended, so its sharing cannot be switched on');
   });
 
+  it("says 'my' on the account holder's own booking, the name on a family one", async () => {
+    await render(<RecordSharingCard bookingId="c1" doctorName="Rao" patientName="Asha" sharing={sharing()} />);
+    expect(text()).toContain('Let Dr. Rao see my DocNow health record');
+    await cleanup();
+    await render(<RecordSharingCard bookingId="c1" doctorName="Rao" patientName="Meena" forName="Meena" sharing={sharing()} />);
+    expect(text()).toContain("Let Dr. Rao see Meena's DocNow health record");
+  });
+
   it('is not shown when it can not be switched on', async () => {
     await render(<RecordSharingCard bookingId="c1" doctorName="Dr Rao" patientName="Asha" sharing={sharing({ canShare: false })} />);
     expect($('record-sharing-card')).toBeNull();
@@ -190,8 +197,11 @@ describe('Profile › Medical records', () => {
     await waitFor(() => expect($('record-a')).not.toBeNull());
     expect(text()).toContain('1 of 50 files');
 
+    // Opens a freshly signed link, not the one read when the screen opened.
+    vi.mocked(records.list).mockImplementationOnce(async () => ({ documents: [doc('a', 'p-self', { url: 'https://s3.test/a?fresh' })], max: 50 }));
     await tapLabel('View a.jpg');
-    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://s3.test/a');
+    await flush();
+    expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://s3.test/a?fresh');
 
     await tapLabel('Meena, Parent');
     await settle();
@@ -301,6 +311,26 @@ describe("doctor: the patient's health record", () => {
     await flush();
     expect(openItem).toHaveBeenLastCalledWith('c1', 'attachments', 'att1');
     expect(WebBrowser.openBrowserAsync).toHaveBeenLastCalledWith('https://s3.test/ecg');
+  });
+
+  it('a double tap opens one view; a failed refresh says so and keeps the lists', async () => {
+    vi.spyOn(doctor, 'sharedRecord').mockResolvedValueOnce(OPEN).mockRejectedValueOnce({ isAxiosError: true, response: { status: 500, data: { error: 'Server error' } } });
+    const pending = deferred<{ kind: 'report'; viewToken: string }>();
+    const openItem = vi.spyOn(doctor, 'openSharedItem').mockReturnValue(pending.promise);
+    await render(<SharedRecordPanel consultationId="c1" />);
+    await tapLabel('Open health record');
+    await flush();
+
+    const report = byLabel('Open CBC (partial), Sun, 1 Nov')!;
+    await act(async () => { report.click(); report.click(); });
+    await act(async () => pending.resolve({ kind: 'report', viewToken: 'tok' }));
+    await flush();
+    expect(openItem).toHaveBeenCalledTimes(1);
+
+    await tapLabel('Refresh health record');
+    await flush();
+    expect(text()).toContain('Server error Showing what loaded earlier.');
+    expect(text()).toContain('Lab reports (1)');
   });
 
   it('says why the record is closed, and shows an open that failed', async () => {

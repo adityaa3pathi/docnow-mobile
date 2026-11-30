@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Badge } from '@/components/consult/badge';
-import { ErrorState, LoadingBlock } from '@/components/consult/states';
+import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Colors, Radius, Type } from '@/constants/theme';
 import { doctor, friendlyError } from '@/lib/consult/api';
 import { doctorStatusLabel } from '@/lib/consult/doctorConsultations';
@@ -36,6 +36,7 @@ export default function DoctorPatientScreen() {
         <Text style={styles.small}>Your visits only. Their full DocNow record opens from a booking they shared it for.</Text>
       </View>
       <Text style={styles.heading} accessibilityRole="header">Your visits ({visits.length})</Text>
+      {visits.length === 0 ? <EmptyState title="No visits with you" body="A booking moved to another doctor no longer shows here." /> : null}
       {visits.map((v) => {
         const status = doctorStatusLabel(v.status);
         return (

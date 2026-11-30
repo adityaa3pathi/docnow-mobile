@@ -13,6 +13,8 @@ interface Props {
   bookingId: string;
   doctorName: string;
   patientName: string;
+  /** Family bookings: whose record, in the consent wording. Left out for the account holder ("my"). */
+  forName?: string;
   sharing: RecordSharing;
   /** The server's answer after a switch, so the booking query can hold it. */
   onChanged?: (sharing: RecordSharing) => void;
@@ -22,7 +24,7 @@ interface Props {
  * "Let the doctor see the health record" on one booking: on or off, until when, and when the doctor
  * last opened it. Switching on shows the same wording as Review and pay; switching off is immediate.
  */
-export function RecordSharingCard({ bookingId, doctorName, patientName, sharing: initial, onChanged }: Props) {
+export function RecordSharingCard({ bookingId, doctorName, patientName, forName, sharing: initial, onChanged }: Props) {
   const [sharing, setSharing] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export function RecordSharingCard({ bookingId, doctorName, patientName, sharing:
         <ActionButton label="Stop sharing" busyLabel="Stopping..." variant="soft" busy={busy} onPress={() => void set(false)} />
       ) : (
         <View style={styles.offer}>
-          <Text style={styles.body}>{recordShareText(doctorName, patientName)}</Text>
+          <Text style={styles.body}>{recordShareText(doctorName, forName)}</Text>
           <ActionButton label="I agree, share it" busyLabel="Sharing..." busy={busy} onPress={() => void set(true)} />
         </View>
       )}

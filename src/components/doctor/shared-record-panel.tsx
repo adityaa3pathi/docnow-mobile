@@ -89,6 +89,8 @@ export function SharedRecordPanel({ consultationId }: { consultationId: string }
   const [openError, setOpenError] = useState<string | null>(null);
   // Only the newest load may land: a slow first answer must not overwrite a refresh.
   const latest = useRef(0);
+  // Set before the await, so a quick double tap opens (and logs) one view, not two.
+  const openingNow = useRef(false);
 
   async function load() {
     const mine = ++latest.current;
@@ -105,7 +107,8 @@ export function SharedRecordPanel({ consultationId }: { consultationId: string }
   }
 
   async function open(kind: SharedItemKind, id: string) {
-    if (opening) return;
+    if (openingNow.current) return;
+    openingNow.current = true;
     setOpening(id);
     setOpenError(null);
     try {
@@ -114,6 +117,7 @@ export function SharedRecordPanel({ consultationId }: { consultationId: string }
     } catch (e) {
       setOpenError(friendlyError(e, 'This file could not be opened. Please try again.'));
     } finally {
+      openingNow.current = false;
       setOpening(null);
     }
   }
@@ -150,6 +154,7 @@ export function SharedRecordPanel({ consultationId }: { consultationId: string }
     return (
       <View style={styles.card} testID="shared-record">
         {header}
+        {error ? <Notice tone="error">{error}</Notice> : null}
         <Notice tone="info">🔒 {closedMessage(record)}</Notice>
       </View>
     );
@@ -164,6 +169,8 @@ export function SharedRecordPanel({ consultationId }: { consultationId: string }
   return (
     <View style={styles.card} testID="shared-record">
       {header}
+      {/* A failed refresh keeps the last lists, so say they may be out of date. */}
+      {error ? <Notice tone="error">{error} Showing what loaded earlier.</Notice> : null}
       <Text style={styles.small}>Shared by the patient until {formatIstDateTime(record.until)}. Each file you open is recorded.</Text>
       <View style={styles.tabs} accessibilityRole="tablist">
         {tabs.map((t) => {
