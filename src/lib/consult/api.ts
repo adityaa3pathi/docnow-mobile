@@ -8,7 +8,7 @@ import type {
     AvailabilityWindow, BookingView, CancelPreview, CancelResult, CartAddResult, ConsultNote, ConsultationStatus,
     ConsultAttachment, ConsultPromoQuote, CreateBookingInput, CreateBookingResponse, DoctorConsultationPage, GuestInfo, DoctorChangeRequest, DoctorConsultationRecord, DoctorGender, DoctorMe, DoctorProfileInput,
     DoctorPatientDetail, DoctorPatientSummary, DoctorPublicProfile, DoctorSummary, JoinResponse, LeaveEntry, NoteInput, PatientDocument,
-    Prescription, PrescriptionInput, ReassignOption, RecordSharing, SharedItemKind, SharedItemLink, SharedRecord, Slot, Specialty, VerifyResponse,
+    Prescription, PrescriptionInput, ReassignOption, RecordSharing, DoctorInstantState, InstantAvailability, InstantView, SharedItemKind, SharedItemLink, SharedRecord, Slot, Specialty, VerifyResponse,
 } from './types';
 
 export interface Person {
@@ -168,8 +168,23 @@ export const people = {
     remove: (id: string) => api.delete(`/api/profile/patients/${id}`).then(() => undefined),
 };
 
+/** Consult a Doc now (P10): the patient's side. Pushes are best effort; the screen polls. */
+export const instant = {
+    availability: () => get<InstantAvailability>('/api/consult/instant/availability'),
+    active: () => get<{ request: InstantView | null }>('/api/consult/instant/active'),
+    start: (body: { patientId: string; reason: string; shareRecord?: boolean }) => post<InstantView>('/api/consult/instant', body),
+    poll: (id: string) => get<InstantView>(`/api/consult/instant/${id}`, { timeout: 10_000 }),
+    cancel: (id: string) => post<InstantView>(`/api/consult/instant/${id}/cancel`),
+};
+
 export const doctor = {
     me: () => get<DoctorMe>('/api/doctor/me'),
+    /** Instant consults: the online switch, the check-in (keeps the doctor online; how a ring arrives), answering a ring. */
+    instantState: () => get<DoctorInstantState>('/api/doctor/me/instant'),
+    setOnline: (online: boolean) => put<DoctorInstantState>('/api/doctor/me/instant/online', { online }),
+    checkIn: () => api.post<DoctorInstantState>('/api/doctor/me/instant/check-in', undefined, { timeout: 10_000 }).then((r) => r.data),
+    acceptInstant: (id: string) => post<DoctorInstantState>(`/api/doctor/me/instant/${id}/accept`),
+    declineInstant: (id: string) => post<DoctorInstantState>(`/api/doctor/me/instant/${id}/decline`),
     register: (body: DoctorProfileInput) => post<DoctorMe>('/api/doctor/register', body),
     resubmit: (body: DoctorProfileInput) => post<DoctorMe>('/api/doctor/resubmit', body),
     /**

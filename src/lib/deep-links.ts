@@ -8,6 +8,9 @@
  *   docnow://records/report/<reportId>             patient opens a lab report
  *   docnow://consult/guest/<guestToken>            family member joins without signing in
  *   https://docnow.in/call/<guestToken>            same, as a universal / app link
+ *   docnow://consult/now                           patient's "Consult a Doc now" request (a Doc accepted)
+ *   docnow://consult                               the Consult tab (e.g. no Doc was free)
+ *   docnow://doctor                                doctor home (an instant consult is ringing)
  */
 export const DEEP_LINK_SCHEME = 'docnow';
 
@@ -16,12 +19,25 @@ export type DeepLinkTarget =
     | { kind: 'doctor-consultation'; id: string }
     | { kind: 'prescription'; id: string }
     | { kind: 'report'; id: string }
-    | { kind: 'guest-call'; id: string };
+    | { kind: 'guest-call'; id: string }
+    // Pages without an id (P10 instant-consult pushes).
+    | { kind: 'consult-now' }
+    | { kind: 'consult-home' }
+    | { kind: 'doctor-home' };
+
+type IdKind = Extract<DeepLinkTarget, { id: string }>['kind'];
+type PlainKind = Exclude<DeepLinkTarget['kind'], IdKind>;
+
+const PLAIN: { path: readonly string[]; kind: PlainKind }[] = [
+    { path: ['consult', 'now'], kind: 'consult-now' },
+    { path: ['consult'], kind: 'consult-home' },
+    { path: ['doctor'], kind: 'doctor-home' },
+];
 
 // Consultation ids are UUIDs; the looser pattern still refuses slashes, dots and encoded characters.
 const ID = /^[A-Za-z0-9-]{1,64}$/;
 
-const ROUTES: { prefix: readonly string[]; kind: DeepLinkTarget['kind'] }[] = [
+const ROUTES: { prefix: readonly string[]; kind: IdKind }[] = [
     { prefix: ['consult', 'room'], kind: 'consult-room' },
     { prefix: ['doctor', 'consultations'], kind: 'doctor-consultation' },
     { prefix: ['records', 'prescription'], kind: 'prescription' },
@@ -52,6 +68,9 @@ export function parseDeepLink(url: string | null | undefined): DeepLinkTarget | 
         return null;
     }
     const parts = pathOf(url).split('/');
+    for (const page of PLAIN) {
+        if (parts.length === page.path.length && page.path.every((p, i) => parts[i]?.toLowerCase() === p)) return { kind: page.kind };
+    }
     for (const route of ROUTES) {
         if (parts.length !== route.prefix.length + 1) continue;
         if (!route.prefix.every((p, i) => parts[i]?.toLowerCase() === p)) continue;
@@ -74,11 +93,20 @@ export function deepLinkPath(target: DeepLinkTarget): string {
             return `/records/report/${target.id}`;
         case 'guest-call':
             return `/call/${target.id}`;
+        case 'consult-now':
+            return '/consult/now';
+        case 'consult-home':
+            return '/doctors';
+        case 'doctor-home':
+            return '/doctor';
     }
 }
 
 /** The public link for a target, for the server or share sheets to send. */
 export function deepLinkUrl(target: DeepLinkTarget): string {
+    if (target.kind === 'consult-now') return `${DEEP_LINK_SCHEME}://consult/now`;
+    if (target.kind === 'consult-home') return `${DEEP_LINK_SCHEME}://consult`;
+    if (target.kind === 'doctor-home') return `${DEEP_LINK_SCHEME}://doctor`;
     const segment = {
         'consult-room': 'consult/room',
         'doctor-consultation': 'doctor/consultations',

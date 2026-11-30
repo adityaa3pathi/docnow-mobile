@@ -114,6 +114,9 @@ export function CancelSheet({ visible, bookingId, unpaid, freeByPromo, onClose, 
                   {preview && freeByPromo ? (
                     <Text style={styles.body}>Nothing was paid for this booking (your promo code covered it), so there is nothing to refund.</Text>
                   ) : null}
+                  {preview?.instant && !freeByPromo ? (
+                    <Text style={styles.body}>Instant consult: you get a full refund if you cancel before the doctor joins.</Text>
+                  ) : null}
                   {preview && !freeByPromo ? (
                     <Text style={styles.body}>
                       About {formatPaise(preview.refundPaise)} will be refunded ({preview.percent}% of {formatPaise(preview.paidPaise)}). This is an estimate. You will see the final amount after cancelling.

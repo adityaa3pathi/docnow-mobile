@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { InstantDeskProvider } from '@/components/doctor/instant-desk';
 import { AllergyPrompt } from '@/components/health/allergy-prompt';
 import { NotificationToast } from '@/components/notifications/notification-toast';
 import { useResumeBooking } from '@/hooks/use-resume-booking';
@@ -58,6 +59,8 @@ function Routes() {
     <>
       {user && <ResumeBooking />}
       {user && <AllergyPrompt key={user.id} />}
+      {/* Instant consults for approved GPs: check-ins and the ring sheet over every screen. */}
+      <InstantDeskProvider userId={user?.id ?? null}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={!!user}>
           <Stack.Screen name="(tabs)" />
@@ -79,6 +82,7 @@ function Routes() {
         {/* Family call links work signed in or not: the link itself is the invitation. */}
         <Stack.Screen name="call/[token]" />
       </Stack>
+      </InstantDeskProvider>
       <NotificationToast toast={notifications.toast} onOpen={notifications.openToast} onDismiss={notifications.dismissToast} />
     </>
   );

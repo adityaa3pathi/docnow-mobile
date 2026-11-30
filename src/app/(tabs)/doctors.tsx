@@ -6,6 +6,7 @@ import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'rea
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DoctorCard } from '@/components/consult/doctor-card';
+import { InstantCard } from '@/components/consult/instant-card';
 import { SpecialtyChips } from '@/components/consult/specialty-chips';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Colors, FontScale, Radius } from '@/constants/theme';
@@ -42,6 +43,7 @@ export default function DoctorsScreen() {
           <ChevronRight size={16} color={Colors.primary} />
         </Pressable>
       </View>
+      <InstantCard />
       {specialties.data && specialties.data.length > 0 ? (
         <SpecialtyChips specialties={specialties.data} value={specialtyId} onChange={setSpecialty} />
       ) : null}

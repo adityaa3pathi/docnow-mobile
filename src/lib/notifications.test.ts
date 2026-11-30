@@ -125,6 +125,20 @@ describe('deep-link parser', () => {
         expect(parseDeepLink(url)).toEqual(target);
     });
 
+    it('opens the instant-consult pages the server pushes (P10)', () => {
+        expect(parseDeepLink('docnow://consult/now')).toEqual({ kind: 'consult-now' });
+        expect(parseDeepLink('docnow://consult')).toEqual({ kind: 'consult-home' });
+        expect(parseDeepLink('docnow://doctor')).toEqual({ kind: 'doctor-home' });
+        expect(deepLinkPath({ kind: 'consult-now' })).toBe('/consult/now');
+        expect(deepLinkPath({ kind: 'consult-home' })).toBe('/doctors');
+        expect(deepLinkPath({ kind: 'doctor-home' })).toBe('/doctor');
+        expect(deepLinkUrl({ kind: 'consult-now' })).toBe('docnow://consult/now');
+        expect(parseDeepLink(deepLinkUrl({ kind: 'doctor-home' }))).toEqual({ kind: 'doctor-home' });
+        // Only the exact pages: a near miss is not ours.
+        expect(parseDeepLink('docnow://consult/now/x')).toBeNull();
+        expect(parseDeepLink('docnow://doctor/unknown')).toBeNull();
+    });
+
     it('accepts the shapes the OS and Expo hand over', () => {
         const room = { kind: 'consult-room', id: UUID };
         expect(parseDeepLink(`docnow:///consult/room/${UUID}`)).toEqual(room);
