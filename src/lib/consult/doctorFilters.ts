@@ -1,9 +1,19 @@
-// Copied from docnowtesting/client/src/lib/consult/doctorFilters.ts
-import type { DoctorSummary } from './types';
-
+/**
+ * Doctor list filters. The server filters, sorts and pages (`GET /consult/doctors?page=`); this file
+ * maps the filter state to and from the screen's route params (so a filtered list survives going
+ * back and can be deep linked) and to the API query.
+ *
+ * Ported from the website's client/src/lib/consult/doctorFilters.ts (P10 S2). Differences: the
+ * app pages by scrolling, so the page number is not part of the state or the params, and params
+ * are expo-router's plain object rather than URLSearchParams.
+ */
 export type DoctorSort = 'recommended' | 'soonest' | 'fee_low' | 'fee_high' | 'experience';
 
 export interface DoctorFilterState {
+    /** Part of a doctor's name. */
+    q: string;
+    /** Online in the doctor panel and free right now (GPs only; see /consult/now). */
+    now: boolean;
     languages: string[];
     gender: 'Female' | 'Male' | null;
     minExperience: number | null;
@@ -11,7 +21,7 @@ export interface DoctorFilterState {
     sort: DoctorSort;
 }
 
-export const NO_FILTERS: DoctorFilterState = { languages: [], gender: null, minExperience: null, maxFee: null, sort: 'recommended' };
+export const NO_FILTERS: DoctorFilterState = { q: '', now: false, languages: [], gender: null, minExperience: null, maxFee: null, sort: 'recommended' };
 
 export const SORT_LABELS: Record<DoctorSort, string> = {
     recommended: 'Recommended',
@@ -22,34 +32,93 @@ export const SORT_LABELS: Record<DoctorSort, string> = {
 };
 export const EXPERIENCE_STEPS = [5, 10, 15, 20];
 export const FEE_STEPS = [300, 500, 800, 1000];
+export const DOCTOR_PAGE_SIZE = 12;
+export const SEARCH_MAX = 80;
 
-const soonest = (d: DoctorSummary) => (d.nextSlotAt ? Date.parse(d.nextSlotAt) : Number.POSITIVE_INFINITY);
+/** The route param keys this file owns; others (like `specialty`) are left alone. */
+export const FILTER_PARAM_KEYS = ['q', 'now', 'lang', 'gender', 'exp', 'fee', 'sort'] as const;
+type FilterParamKey = (typeof FILTER_PARAM_KEYS)[number];
 
-/** Languages offered by these doctors, most common first, so the menu only lists real choices. */
-export function languageOptions(doctors: DoctorSummary[]): string[] {
-    const count = new Map<string, number>();
-    for (const d of doctors) for (const l of d.languages) count.set(l, (count.get(l) ?? 0) + 1);
-    return [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([l]) => l);
-}
-
+/** Chosen filters, not counting search or sort. */
 export function activeFilterCount(f: DoctorFilterState): number {
-    return (f.languages.length ? 1 : 0) + (f.gender ? 1 : 0) + (f.minExperience !== null ? 1 : 0) + (f.maxFee !== null ? 1 : 0);
+    return (f.now ? 1 : 0) + (f.languages.length ? 1 : 0) + (f.gender ? 1 : 0) + (f.minExperience !== null ? 1 : 0) + (f.maxFee !== null ? 1 : 0);
 }
 
-/** Doctors matching every chosen filter (any chosen language), in the chosen order. */
-export function applyDoctorFilters(doctors: DoctorSummary[], f: DoctorFilterState): DoctorSummary[] {
-    const kept = doctors.filter((d) =>
-        (f.languages.length === 0 || f.languages.some((l) => d.languages.includes(l)))
-        && (!f.gender || d.gender === f.gender)
-        && (f.minExperience === null || d.experienceYears >= f.minExperience)
-        && (f.maxFee === null || d.consultationFee <= f.maxFee));
-    const by: Record<DoctorSort, (a: DoctorSummary, b: DoctorSummary) => number> = {
-        // Who can see you soonest, then experience: the order most patients pick by.
-        recommended: (a, b) => soonest(a) - soonest(b) || b.experienceYears - a.experienceYears,
-        soonest: (a, b) => soonest(a) - soonest(b),
-        fee_low: (a, b) => a.consultationFee - b.consultationFee,
-        fee_high: (a, b) => b.consultationFee - a.consultationFee,
-        experience: (a, b) => b.experienceYears - a.experienceYears,
+export function isFiltered(f: DoctorFilterState): boolean {
+    return activeFilterCount(f) > 0 || f.q.trim() !== '' || f.sort !== 'recommended';
+}
+
+const positive = (v: string | null, max: number): number | null => {
+    if (!v || !/^\d+$/.test(v)) return null;
+    const n = Number(v);
+    return n >= 1 && n <= max ? n : null;
+};
+
+type Params = Record<string, string | string[] | undefined>;
+const one = (p: Params, k: string): string | null => {
+    const v = p[k];
+    const s = Array.isArray(v) ? v[0] : v;
+    return s === undefined || s === '' ? null : s;
+};
+
+/** Param keys: q, now=1, lang=Hindi,English, gender, exp, fee, sort. Unknown or bad values are dropped, never guessed. */
+export function filtersFromParams(p: Params): DoctorFilterState {
+    const gender = one(p, 'gender');
+    const sort = one(p, 'sort') as DoctorSort | null;
+    const exp = one(p, 'exp');
+    return {
+        q: (one(p, 'q') ?? '').slice(0, SEARCH_MAX),
+        now: one(p, 'now') === '1',
+        // Same limits as the server, so an edited link can't leave the list stuck on an error.
+        languages: [...new Set((one(p, 'lang') ?? '').slice(0, 200).split(',').map((l) => l.trim()).filter((l) => l && l.length <= 30))].slice(0, 10),
+        gender: gender === 'Female' || gender === 'Male' ? gender : null,
+        minExperience: exp !== null && /^\d+$/.test(exp) && Number(exp) <= 60 ? Number(exp) : null,
+        maxFee: positive(one(p, 'fee'), 100_000),
+        sort: sort && Object.prototype.hasOwnProperty.call(SORT_LABELS, sort) ? sort : 'recommended',
     };
-    return [...kept].sort((a, b) => by[f.sort](a, b) || a.displayName.localeCompare(b.displayName));
+}
+
+/**
+ * Every filter key for `router.setParams`, which merges: a default is written as '' so a filter
+ * that was set before is cleared rather than kept.
+ */
+export function filtersToParams(f: DoctorFilterState): Record<FilterParamKey, string> {
+    return {
+        q: f.q.trim(),
+        now: f.now ? '1' : '',
+        lang: f.languages.join(','),
+        gender: f.gender ?? '',
+        exp: f.minExperience !== null ? String(f.minExperience) : '',
+        fee: f.maxFee !== null ? String(f.maxFee) : '',
+        sort: f.sort !== 'recommended' ? f.sort : '',
+    };
+}
+
+/** The API query for one page of the list. */
+export function directoryQuery(f: DoctorFilterState, specialtyId: string | null, page = 1): Record<string, string | number> {
+    const q: Record<string, string | number> = { page, pageSize: DOCTOR_PAGE_SIZE, sort: f.sort };
+    if (specialtyId) q.specialtyId = specialtyId;
+    if (f.q.trim()) q.q = f.q.trim();
+    if (f.now) q.now = 1;
+    if (f.languages.length) q.lang = f.languages.join(',');
+    if (f.gender) q.gender = f.gender;
+    if (f.minExperience !== null) q.minExperience = f.minExperience;
+    if (f.maxFee !== null) q.maxFee = f.maxFee;
+    return q;
+}
+
+/** The page after `last`, or undefined once every doctor is loaded. */
+export function nextDirectoryPage(last: { page: number; pageSize: number; total: number; items: unknown[] }): number | undefined {
+    return last.items.length > 0 && last.page * last.pageSize < last.total ? last.page + 1 : undefined;
+}
+
+/**
+ * Pages joined in order, each doctor once. A doctor can move between pages while scrolling (an
+ * "Online now" or "Available soonest" order changes as doctors go on and off), so a repeat is dropped.
+ */
+export function mergeDoctorPages<T extends { id: string }>(pages: { items: T[] }[]): T[] {
+    const seen = new Set<string>();
+    const out: T[] = [];
+    for (const p of pages) for (const d of p.items) if (!seen.has(d.id)) { seen.add(d.id); out.push(d); }
+    return out;
 }
