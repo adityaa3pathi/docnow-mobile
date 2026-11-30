@@ -37,6 +37,7 @@ export default function DoctorLayout() {
         <Stack.Screen name="consultations" options={{ title: 'Consultations' }} />
         <Stack.Screen name="consultations/[id]" options={{ title: 'Consultation' }} />
         <Stack.Screen name="hours" options={{ title: 'Weekly hours' }} />
+        <Stack.Screen name="profile" options={{ title: 'Your profile' }} />
         <Stack.Screen name="leave" options={{ title: 'Leave' }} />
       </Stack.Protected>
       <Stack.Protected guard={!approved}>

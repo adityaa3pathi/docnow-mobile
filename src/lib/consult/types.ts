@@ -215,6 +215,34 @@ export interface DoctorMe extends DoctorSummary {
     statusReason: string | null;
     specialtyId: string;
     availability: AvailabilityWindow[];
+    /** Recent changes sent for approval, newest first. Only GET /doctor/me sends it. */
+    changeRequests?: DoctorChangeRequest[];
+}
+
+export type DoctorChangeKind = 'AVAILABILITY' | 'PROFILE';
+export type DoctorChangeStatus = 'PENDING' | 'APPROVED' | 'REJECTED';
+export interface HoursChange {
+    windows: AvailabilityWindow[];
+    slotMinutes: number;
+}
+export interface ProfileChange {
+    bio?: string | null;
+    languages?: string[];
+    experienceYears?: number;
+}
+
+/** A doctor's new hours or profile text waiting for (or decided by) a super admin. */
+export interface DoctorChangeRequest {
+    id: string;
+    kind: DoctorChangeKind;
+    /** WITHDRAWN only in the doctor's own list: a change they took back. */
+    status: DoctorChangeStatus | 'WITHDRAWN';
+    payload: HoursChange | ProfileChange;
+    /** The live values when the doctor sent it. */
+    previous: HoursChange | ProfileChange;
+    reviewReason: string | null;
+    createdAt: string;
+    reviewedAt: string | null;
 }
 
 export interface LeaveEntry {

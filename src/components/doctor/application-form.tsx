@@ -29,7 +29,8 @@ function fromExisting(d?: DoctorMe): DoctorFormValues {
   };
 }
 
-function Field({ label, hint, error, ...input }: { label: string; hint?: string; error?: string } & TextInputProps) {
+/** A labelled text box with a hint or an error under it. */
+export function Field({ label, hint, error, ...input }: { label: string; hint?: string; error?: string } & TextInputProps) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>

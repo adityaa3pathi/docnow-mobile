@@ -5,7 +5,7 @@ import { api, errorMessage } from '@/lib/api';
 import { CONSENT_VERSION } from './consent';
 import type {
     AvailabilityWindow, BookingView, CancelPreview, CancelResult, CartAddResult, ConsultNote, ConsultationStatus,
-    ConsultAttachment, CreateBookingInput, CreateBookingResponse, DoctorConsultationPage, GuestInfo, DoctorConsultationRecord, DoctorGender, DoctorMe, DoctorProfileInput,
+    ConsultAttachment, CreateBookingInput, CreateBookingResponse, DoctorConsultationPage, GuestInfo, DoctorChangeRequest, DoctorConsultationRecord, DoctorGender, DoctorMe, DoctorProfileInput,
     DoctorPublicProfile, DoctorSummary, JoinResponse, LeaveEntry, NoteInput, Prescription, PrescriptionInput, ReassignOption,
     Slot, Specialty, VerifyResponse,
 } from './types';
@@ -123,7 +123,12 @@ export const doctor = {
     me: () => get<DoctorMe>('/api/doctor/me'),
     register: (body: DoctorProfileInput) => post<DoctorMe>('/api/doctor/register', body),
     resubmit: (body: DoctorProfileInput) => post<DoctorMe>('/api/doctor/resubmit', body),
-    updateMe: (body: { gender?: DoctorGender }) => patch<DoctorMe>('/api/doctor/me', body),
+    /**
+     * Gender applies at once. Bio, languages and experience wait for a super admin: `request` is the
+     * pending change, or null when nothing differs from the live profile.
+     */
+    updateMe: (body: { gender?: DoctorGender; bio?: string; languages?: string[]; experienceYears?: number }) =>
+        patch<{ doctor: DoctorMe; request: DoctorChangeRequest | null }>('/api/doctor/me', body),
     /** Multipart through the shared client, so the upload carries the same Bearer token and refresh. */
     uploadPhoto: (file: { uri: string; name: string; type: string }) => {
         const form = new FormData();
@@ -133,8 +138,11 @@ export const doctor = {
             timeout: 30_000,
         }).then((r) => r.data);
     },
+    /** New hours wait for a super admin; `request` is null when they match the live hours. */
     setAvailability: (windows: AvailabilityWindow[], slotMinutes?: number) =>
-        put<AvailabilityWindow[]>('/api/doctor/me/availability', { windows, slotMinutes }),
+        put<{ request: DoctorChangeRequest | null }>('/api/doctor/me/availability', { windows, slotMinutes }),
+    /** Takes back a change still waiting for approval. */
+    withdrawChange: (id: string) => api.delete(`/api/doctor/me/changes/${id}`).then((r) => r.data),
     leave: () => get<LeaveEntry[]>('/api/doctor/me/leave'),
     addLeave: (body: { startsAt: string; endsAt: string; reason?: string }) =>
         post<{ leave: LeaveEntry; bookedConflicts: number }>('/api/doctor/me/leave', body),
