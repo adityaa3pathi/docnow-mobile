@@ -13,6 +13,8 @@ export const DOCTOR_CHECK_IN_MS = 3000;
 /** From this long into a search, the emergency line shows. */
 export const EMERGENCY_HINT_AFTER_MS = 3 * 60_000;
 export const REASON_MAX = 200;
+/** App: how often the form and the Consult tab card re-read who is online. */
+export const AVAILABILITY_REFRESH_MS = 30_000;
 
 export type InstantScreen = 'searching' | 'pay' | 'booked' | 'ended';
 

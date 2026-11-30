@@ -60,7 +60,7 @@ function Routes() {
       {user && <ResumeBooking />}
       {user && <AllergyPrompt key={user.id} />}
       {/* Instant consults for approved GPs: check-ins and the ring sheet over every screen. */}
-      <InstantDeskProvider key={user?.id ?? 'none'} enabled={!!user}>
+      <InstantDeskProvider userId={user?.id ?? null}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={!!user}>
           <Stack.Screen name="(tabs)" />

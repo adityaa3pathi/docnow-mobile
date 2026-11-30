@@ -223,4 +223,40 @@ describe('Consult a Doc now', () => {
     expect(text()).toContain('We tried for 10 minutes. Nothing was charged.');
     expect(text()).toContain('Call 112');
   });
+
+  it('turns Find on when a Doc comes online while the form is open', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: false });
+    const avail = vi.mocked(instant.availability).mockResolvedValue({ ...ONLINE, online: 0, free: 0, feeMinPaise: null, feeMaxPaise: null });
+    await render(withQuery(<ConsultNowScreen />));
+    await waitFor(() => expect(byLabel('Find a Doc now')?.getAttribute('aria-disabled')).toBe('true'));
+    avail.mockResolvedValue(ONLINE);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    await flush();
+    expect(byLabel('Find a Doc now')?.getAttribute('aria-disabled')).not.toBe('true');
+    expect(text()).toContain('2 Docs online now');
+  });
+
+  it('already looking elsewhere: shows that request instead of the form', async () => {
+    vi.spyOn(instant, 'start').mockRejectedValue(Object.assign(new Error('x'), { isAxiosError: true, response: { status: 409, data: { error: 'You are already looking for a Doc.' } } }));
+    vi.spyOn(instant, 'poll').mockResolvedValue(view());
+    await render(withQuery(<ConsultNowScreen />));
+    await waitFor(() => expect($('instant-reason')).not.toBeNull());
+    vi.mocked(instant.active).mockResolvedValue({ request: view() });
+    await type('instant-reason', 'fever since yesterday');
+    await tap(byLabel('Find a Doc now'));
+    await waitFor(() => expect(text()).toContain('Finding a Doc for you'));
+  });
+
+  it('too late for Not now: reads it again and opens the booking', async () => {
+    vi.mocked(instant.active).mockResolvedValue({ request: ACCEPTED() });
+    const poll = vi.spyOn(instant, 'poll').mockResolvedValue(ACCEPTED());
+    vi.spyOn(instant, 'cancel').mockRejectedValue(Object.assign(new Error('x'), { isAxiosError: true, response: { status: 409, data: { error: 'This consultation is already paid.' } } }));
+    await render(withQuery(<ConsultNowScreen />));
+    await waitFor(() => expect(byLabel('Not now')).not.toBeNull());
+    poll.mockResolvedValue({ ...ACCEPTED(), status: 'BOOKED', consultationId: 'c5' });
+    await tap(byLabel('Not now'));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith({ pathname: '/consult/booking/[id]', params: { id: 'c5' } }));
+  });
 });

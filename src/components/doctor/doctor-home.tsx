@@ -3,7 +3,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'r
 
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { ConsultationRow } from '@/components/doctor/consultation-row';
-import { InstantSwitch } from '@/components/doctor/instant-desk';
+import { InstantSwitch, useInstantDesk } from '@/components/doctor/instant-desk';
 import { Card } from '@/components/doctor/ui';
 import { Colors, Radius } from '@/constants/theme';
 import { useDoctorConsultations } from '@/hooks/use-doctor-consultations';
@@ -31,6 +31,7 @@ function changeNews(me: DoctorMe, kind: DoctorChangeKind | undefined): { text: s
 export function DoctorHome() {
   const me = useDoctorMe();
   const next = useDoctorConsultations('upcoming');
+  const desk = useInstantDesk();
 
   if (me.isLoading) return <LoadingBlock label="Loading your doctor page" />;
   if (!me.data) {
@@ -40,6 +41,7 @@ export function DoctorHome() {
   const refresh = () => {
     void me.refetch();
     void next.refetch();
+    desk?.refresh();
   };
 
   return (

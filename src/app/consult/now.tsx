@@ -20,7 +20,7 @@ import { consult, errorStatus, errorText, friendlyError, instant, people as peop
 import { formatCountdown, mapCreateError } from '@/lib/consult/bookingFlow';
 import { formatPaise } from '@/lib/consult/format';
 import {
-  EMERGENCY_HINT_AFTER_MS, INSTANT_POLL_MS, REASON_MAX, cleanReason, docsOnline, elapsed, endedCopy, feeRange, instantScreen, instantVariant, queueLine, secondsLeft,
+  AVAILABILITY_REFRESH_MS, EMERGENCY_HINT_AFTER_MS, INSTANT_POLL_MS, REASON_MAX, cleanReason, docsOnline, elapsed, endedCopy, feeRange, instantScreen, instantVariant, queueLine, secondsLeft,
 } from '@/lib/consult/instant';
 import { sortPeople } from '@/lib/consult/people';
 import { consultPrice, priceLines, walletRupeesToPaise } from '@/lib/consult/price';
@@ -180,6 +180,14 @@ export default function ConsultNowScreen() {
     if (screen === 'ended') void loadAvailability();
   }, [screen, loadAvailability]);
 
+  // On the form (and after an end), keep "who is online" fresh, so Find turns on when a Doc does.
+  const idle = loaded && (screen === 'form' || screen === 'ended');
+  useEffect(() => {
+    if (!idle || !appActive) return;
+    const t = setInterval(() => void loadAvailability(), AVAILABILITY_REFRESH_MS);
+    return () => clearInterval(t);
+  }, [idle, appActive, loadAvailability]);
+
   async function start() {
     if (!personId || busy) return;
     if (allergyDraft && !skippedAllergies.includes(personId)) {
@@ -203,7 +211,11 @@ export default function ConsultNowScreen() {
         setProblem('Your session ended. Please log in again.');
         void signOut();
       } else setProblem(friendlyError(e));
-      if (errorStatus(e) === 409) void loadAvailability();
+      if (errorStatus(e) === 409) {
+        void loadAvailability();
+        // Already looking (another phone, the web): show that request instead of the form.
+        instant.active().then((a) => { if (a.request) { setProblem(null); setRequest(a.request); } }).catch(() => {});
+      }
     } finally {
       setBusy(false);
     }
@@ -217,10 +229,8 @@ export default function ConsultNowScreen() {
       setRequest(await instant.cancel(request.id));
     } catch (e) {
       setProblem(friendlyError(e));
-      // Too late to stop: it was paid meanwhile, so open the booking.
-      if (errorStatus(e) === 409 && request.consultationId) {
-        router.replace({ pathname: '/consult/booking/[id]', params: { id: request.consultationId } });
-      }
+      // Too late to stop (paid meanwhile, say): read it again; a booked request opens the booking.
+      if (errorStatus(e) === 409) instant.poll(request.id).then(setRequest).catch(() => {});
     } finally {
       setBusy(false);
     }

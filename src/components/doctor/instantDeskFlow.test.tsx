@@ -1,13 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { act, type ReactNode } from 'react';
+import { act } from 'react';
 import { Vibration } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { doctor as doctorApi } from '@/lib/consult/api';
 import type { DoctorInstantState, DoctorMe } from '@/lib/consult/types';
 import { cleanup, flush, render, waitFor } from '@/test-utils/render';
-import { InstantDeskProvider, InstantSwitch, RING_VIBRATION } from './instant-desk';
+import { DESK_RETRY_MS, InstantDeskProvider, InstantSwitch, RING_VIBRATION } from './instant-desk';
 
 vi.mock('expo-router', () => ({
   router: { push: vi.fn(), replace: vi.fn() },
@@ -62,11 +62,11 @@ const RING = () => ({
   feePaise: 35000,
 });
 
-async function mount(enabled = true) {
+async function mount(userId: string | null = 'u1') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await render(
     <QueryClientProvider client={client}>
-      <InstantDeskProvider enabled={enabled}>
+      <InstantDeskProvider userId={userId}>
         <InstantSwitch />
       </InstantDeskProvider>
     </QueryClientProvider>,
@@ -93,7 +93,7 @@ describe('Instant consults for the doctor', () => {
     await cleanup();
 
     state.mockClear();
-    await mount(false);
+    await mount(null);
     expect(state).not.toHaveBeenCalled();
     expect($('instant-switch')).toBeNull();
   });
@@ -167,5 +167,54 @@ describe('Instant consults for the doctor', () => {
     await settle();
     expect(decline).toHaveBeenCalledWith('ir1');
     expect(text()).toContain('This request is no longer ringing.');
+  });
+
+  it('ends a ring at 0:00 by itself and stops the buzz, even with no check-in answer', async () => {
+    const ring = { ...RING(), ringExpiresAt: new Date(Date.now() + 5_000).toISOString() };
+    vi.spyOn(doctorApi, 'instantState').mockResolvedValue(desk({ online: true, ring }));
+    vi.spyOn(doctorApi, 'checkIn').mockRejectedValue(Object.assign(new Error('offline'), { isAxiosError: true }));
+    const vibrate = vi.spyOn(Vibration, 'vibrate').mockImplementation(() => {});
+    const stop = vi.spyOn(Vibration, 'cancel').mockImplementation(() => {});
+    await mount();
+    await waitFor(() => expect($('instant-ring')).not.toBeNull());
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 6; i++) await wait(1000);
+    expect($('instant-ring')).toBeNull();
+    expect(stop).toHaveBeenCalled();
+  });
+
+  it('tries the first read again after a failure, so the switch still shows', async () => {
+    const state = vi.spyOn(doctorApi, 'instantState')
+      .mockRejectedValueOnce(Object.assign(new Error('timeout'), { isAxiosError: true }))
+      .mockResolvedValue(desk());
+    await mount();
+    expect($('instant-switch')).toBeNull();
+    await wait(DESK_RETRY_MS);
+    await settle();
+    expect(state).toHaveBeenCalledTimes(2);
+    expect($('instant-switch')).not.toBeNull();
+  });
+
+  it("never shows one account's desk to the next", async () => {
+    vi.spyOn(doctorApi, 'instantState').mockResolvedValue(desk());
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const ui = (userId: string | null) => (
+      <QueryClientProvider client={client}>
+        <InstantDeskProvider userId={userId}>
+          <InstantSwitch />
+        </InstantDeskProvider>
+      </QueryClientProvider>
+    );
+    const view = await render(ui('u1'));
+    await settle();
+    expect($('instant-switch')).not.toBeNull();
+    await view.rerender(ui(null));
+    await settle();
+    expect($('instant-switch')).toBeNull();
+    // Another doctor signs in: nothing shows until their own read lands.
+    vi.mocked(doctorApi.instantState).mockReturnValue(new Promise(() => {}));
+    await view.rerender(ui('u2'));
+    await settle();
+    expect($('instant-switch')).toBeNull();
   });
 });

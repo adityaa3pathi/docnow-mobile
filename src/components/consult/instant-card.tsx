@@ -8,11 +8,9 @@ import { Colors, Radius, Type } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';
 import { instant } from '@/lib/consult/api';
 import { formatPaise } from '@/lib/consult/format';
-import { docsOnline, feeRange } from '@/lib/consult/instant';
+import { AVAILABILITY_REFRESH_MS, docsOnline, feeRange } from '@/lib/consult/instant';
 import { nextFreeLabel } from '@/lib/consult/time';
 import type { InstantAvailability } from '@/lib/consult/types';
-
-export const INSTANT_CARD_REFRESH_MS = 30_000;
 
 /**
  * "Consult a Doc now" on the Consult tab: how many Docs are online and the fee range. With nobody
@@ -27,7 +25,7 @@ export function InstantCard() {
     let alive = true;
     const load = () => instant.availability().then((r) => { if (alive) setA(r); }).catch(() => { /* the card stays as it was */ });
     load();
-    const t = setInterval(load, INSTANT_CARD_REFRESH_MS);
+    const t = setInterval(load, AVAILABILITY_REFRESH_MS);
     return () => {
       alive = false;
       clearInterval(t);

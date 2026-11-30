@@ -23,9 +23,17 @@ interface Desk {
   busy: boolean;
   error: string | null;
   toggle: () => void;
+  /** Read the state again now (pull to refresh on the doctor home). */
+  refresh: () => void;
 }
 
+/** After a failed first read, try again this often until one works. */
+export const DESK_RETRY_MS = 10_000;
+
 const DeskContext = createContext<Desk | null>(null);
+
+/** The desk, or null for anyone who does not take instant consults (and before the first read). */
+export const useInstantDesk = () => useContext(DeskContext);
 
 /**
  * Instant consults for an approved General Physician (P10), app-wide like the web's doctor pages:
@@ -34,27 +42,38 @@ const DeskContext = createContext<Desk | null>(null);
  * the patient has paid. Timers stop in the background, so the server sets the doctor offline after
  * a while there; a ring push ("Patient waiting for a Doc") brings them back to the doctor home.
  */
-export function InstantDeskProvider({ enabled, children }: { enabled: boolean; children: ReactNode }) {
-  const me = useQuery({ queryKey: DOCTOR_ME_KEY, queryFn: fetchDoctorMe, enabled, staleTime: 30_000, retry: 1 });
-  const approved = enabled && me.data?.status === 'APPROVED';
+export function InstantDeskProvider({ userId, children }: { userId: string | null; children: ReactNode }) {
+  // Shares the tabs layout's query (same key), so no extra request for patients.
+  const me = useQuery({ queryKey: DOCTOR_ME_KEY, queryFn: fetchDoctorMe, enabled: !!userId, staleTime: 30_000, retry: 1 });
+  const approved = !!userId && me.data?.status === 'APPROVED';
   const appActive = useAppActive();
   const pathname = usePathname();
 
-  const [state, setState] = useState<DoctorInstantState | null>(null);
+  // Tagged with the account it was read for, so another account never sees it. The provider wraps
+  // the whole navigator, so it is never remounted (a key would reset navigation on sign-in).
+  const [held, setHeld] = useState<{ userId: string; state: DoctorInstantState } | null>(null);
+  const state = approved && held && held.userId === userId ? held.state : null;
+  const setState = useCallback((s: DoctorInstantState) => { if (userId) setHeld({ userId, state: s }); }, [userId]);
+  const [readAttempt, setReadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => serverNow());
   const opened = useRef<string | null>(null);
 
-  // Read once, and again on every return to the front (the server may have set them offline).
+  // Read once, again on every return to the front (the server may have set them offline), and
+  // again every few seconds after a failure, so one bad network moment can't hide the switch.
   useEffect(() => {
     if (!approved || !appActive) return;
     let alive = true;
-    doctorApi.instantState().then((s) => { if (alive) setState(s); }).catch(() => { /* not eligible, or offline: nothing shows */ });
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    doctorApi.instantState()
+      .then((s) => { if (alive) setState(s); })
+      .catch(() => { if (alive) retry = setTimeout(() => setReadAttempt((n) => n + 1), DESK_RETRY_MS); });
     return () => {
       alive = false;
+      clearTimeout(retry);
     };
-  }, [approved, appActive]);
+  }, [approved, appActive, readAttempt, setState]);
 
   const online = !!state?.online;
   const waiting = !!state?.accepted || !!state?.toJoin;
@@ -70,7 +89,7 @@ export function InstantDeskProvider({ enabled, children }: { enabled: boolean; c
       alive = false;
       clearInterval(t);
     };
-  }, [approved, appActive, online, waiting]);
+  }, [approved, appActive, online, waiting, setState]);
 
   // Keyed on ids: every check-in brings new objects, and the buzz must not restart each time.
   const ringId = state?.ring?.id ?? null;
@@ -86,11 +105,15 @@ export function InstantDeskProvider({ enabled, children }: { enabled: boolean; c
     };
   }, [ringId, acceptedId]);
 
+  // A ring ends on its own at 0:00 even when no check-in says so (background, no network), and the
+  // buzz stops while the app is in the background.
+  const ringExpired = !!state?.ring && secondsLeft(state.ring.ringExpiresAt, now) === 0;
+  const ringing = !!ringId && !ringExpired && appActive;
   useEffect(() => {
-    if (!ringId) return;
+    if (!ringing) return;
     Vibration.vibrate(RING_VIBRATION, true);
     return () => Vibration.cancel();
-  }, [ringId]);
+  }, [ringing, ringId]);
 
   // Paid: open the consultation once, where the doctor joins as for any booking.
   const toJoin = state?.toJoin?.consultationId ?? null;
@@ -113,14 +136,21 @@ export function InstantDeskProvider({ enabled, children }: { enabled: boolean; c
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [setState]);
 
   const value = useMemo<Desk | null>(
-    () => (approved && state?.eligible ? { state, now, busy, error, toggle: () => void act(() => doctorApi.setOnline(!state.online)) } : null),
-    [approved, state, now, busy, error, act],
+    () => (state?.eligible ? {
+      state,
+      now,
+      busy,
+      error,
+      toggle: () => void act(() => doctorApi.setOnline(!state.online)),
+      refresh: () => setReadAttempt((n) => n + 1),
+    } : null),
+    [state, now, busy, error, act],
   );
 
-  const ring = value ? state?.ring ?? null : null;
+  const ring = value && !ringExpired ? state?.ring ?? null : null;
   return (
     <DeskContext.Provider value={value}>
       {children}
