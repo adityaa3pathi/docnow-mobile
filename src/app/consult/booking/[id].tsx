@@ -6,6 +6,7 @@ import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text
 import { BookingSummary } from '@/components/consult/booking-summary';
 import { CallRoomView } from '@/components/consult/call-room-view';
 import { CancelSheet } from '@/components/consult/cancel-sheet';
+import { ChangeTimeSheet } from '@/components/consult/change-time-sheet';
 import { BookedForYouBadge, FamilyAcceptCard, ShareCallLinkButton } from '@/components/consult/family-access';
 import { JoinPanel } from '@/components/consult/join-panel';
 import { PatientPrescription } from '@/components/consult/patient-prescription';
@@ -14,14 +15,17 @@ import { QuestionsNotepad } from '@/components/consult/questions-notepad';
 import { InCallDelay, WaitingRoom } from '@/components/consult/waiting-room';
 import { CheckingNotice, ConfirmingNotice, PaymentStatus } from '@/components/consult/payment-status';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
+import { ActionButton, Notice } from '@/components/doctor/ui';
 import { NotificationPrompt } from '@/components/notifications/notification-prompt';
 import { Colors, Radius } from '@/constants/theme';
 import { useBookingFlow } from '@/hooks/use-booking-flow';
 import { useServerNow } from '@/hooks/use-server-now';
 import { consult } from '@/lib/consult/api';
 import { formatCountdown } from '@/lib/consult/bookingFlow';
+import { canChangeTime, changeTimeRules } from '@/lib/consult/changeTime';
 import { formatPaise } from '@/lib/consult/format';
 import { statusInfo } from '@/lib/consult/status';
+import { formatIstDateTime } from '@/lib/consult/time';
 import type { BookingView, JoinResponse } from '@/lib/consult/types';
 import { showWaitingRoom } from '@/lib/consult/waitingRoom';
 
@@ -40,11 +44,18 @@ function RefundLine({ booking }: { booking: BookingView }) {
 }
 
 export default function BookingScreen() {
-  const { id, pay: payParam, join: joinParam } = useLocalSearchParams<{ id: string; pay?: string; join?: string }>();
+  const { id, pay: payParam, join: joinParam, change: changeParam } = useLocalSearchParams<{ id: string; pay?: string; join?: string; change?: string }>();
   const autoPay = payParam === '1';
+  // From My Consultations: open the change-time sheet straight away.
+  const autoChange = changeParam === '1';
   const flow = useBookingFlow(id, true);
   const autoOpened = useRef(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [changeOpen, setChangeOpen] = useState(false);
+  const [movedTo, setMovedTo] = useState<string | null>(null);
+  // Why the last change was refused when the booking can no longer move (cutoff, limit, changed elsewhere).
+  const [changeNote, setChangeNote] = useState<string | null>(null);
+  const autoChangeOpened = useRef(false);
   const [activeCall, setActiveCall] = useState<JoinResponse | null>(null);
   const queryClient = useQueryClient();
   const { booking, decision, pay } = flow;
@@ -56,6 +67,14 @@ export default function BookingScreen() {
       void pay();
     }
   }, [autoPay, decision?.kind, pay]);
+
+  const changeAllowed = !!booking && canChangeTime(booking);
+  useEffect(() => {
+    if (autoChange && !autoChangeOpened.current && changeAllowed) {
+      autoChangeOpened.current = true;
+      setChangeOpen(true);
+    }
+  }, [autoChange, changeAllowed]);
 
   const busyPaying = flow.opening || decision?.kind === 'poll';
   // Back stays on this screen while checkout is open or a payment check is running.
@@ -169,6 +188,29 @@ export default function BookingScreen() {
           {forYou ? <BookedForYouBadge booking={booking} /> : <PaymentStatus result={decision.result} fresh={fresh} statusLabel={info.label} doctorId={booking.doctorId} />}
           {summary}
           {forYou ? null : <RefundLine booking={booking} />}
+          {/* Only while the booking still sits at the moved-to time (not after a cancel or another move). */}
+          {movedTo && booking.status === 'CONFIRMED' && Date.parse(booking.startsAt) === Date.parse(movedTo) ? (
+            <Notice tone="success">Moved to {formatIstDateTime(movedTo)}. Dr. {booking.doctorName} has the new time.</Notice>
+          ) : null}
+          {!forYou && booking.status === 'CONFIRMED' && booking.selfReschedule && !waiting ? (
+            <View style={styles.changeCard} testID="change-time-card">
+              <Text style={styles.changeTitle}>Need another time?</Text>
+              <Text style={styles.changeBody}>
+                {booking.selfReschedule.allowed ? changeTimeRules(booking.selfReschedule) : booking.selfReschedule.reason}
+              </Text>
+              {changeNote ? <Notice tone="warning">{changeNote}</Notice> : null}
+              {changeAllowed ? (
+                <ActionButton
+                  label="Change time"
+                  variant="soft"
+                  onPress={() => {
+                    setChangeNote(null);
+                    setChangeOpen(true);
+                  }}
+                />
+              ) : null}
+            </View>
+          ) : null}
           {forFamily && ['CONFIRMED', 'RESCHEDULED', 'WAITING', 'IN_PROGRESS'].includes(booking.status) ? (
             <View style={styles.familyCard}>
               <Text style={styles.familyTitle}>
@@ -245,6 +287,28 @@ export default function BookingScreen() {
           <Text style={styles.outlineText}>{booking.status === 'PENDING_PAYMENT' ? 'Cancel this booking' : 'Cancel consultation'}</Text>
         </Pressable>
       )}
+      {booking.selfReschedule ? (
+        <ChangeTimeSheet
+          visible={changeOpen}
+          booking={{ ...booking, selfReschedule: booking.selfReschedule }}
+          onClose={() => setChangeOpen(false)}
+          onStale={(message) => {
+            setChangeOpen(false);
+            setChangeNote(message);
+            void flow.refetch();
+            void queryClient.invalidateQueries({ queryKey: ['consult', 'bookings'] });
+          }}
+          onChanged={(b) => {
+            setChangeOpen(false);
+            setChangeNote(null);
+            setMovedTo(b.startsAt);
+            void flow.refetch();
+            void queryClient.invalidateQueries({ queryKey: ['consult', 'bookings'] });
+            // The doctor's free times changed: the new one is taken, the old one is free again.
+            void queryClient.invalidateQueries({ queryKey: ['consult', 'slots', booking.doctorId] });
+          }}
+        />
+      ) : null}
       <CancelSheet
         visible={cancelOpen}
         bookingId={booking.consultationId}
@@ -304,6 +368,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
+  changeCard: { gap: 8, padding: 16, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.muted, backgroundColor: Colors.background },
+  changeTitle: { fontSize: 15, fontWeight: '700', color: Colors.foreground },
+  changeBody: { fontSize: 13, color: Colors.mutedForeground, lineHeight: 18 },
   familyCard: { gap: 8, padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.primaryTint, borderWidth: 1, borderColor: Colors.primarySubtle },
   familyTitle: { fontSize: 15, fontWeight: '800', color: Colors.primary },
   familyBody: { fontSize: 13, color: Colors.foreground, lineHeight: 18 },
