@@ -18,7 +18,8 @@ export default function RateDocNowScreen() {
   const [saved, setSaved] = useState(false);
 
   if (mine.isLoading) return <LoadingBlock label="Loading your review" />;
-  if (mine.error || !mine.data) {
+  // A failed background re-read keeps the screen (and any words being typed); only a first read failure replaces it.
+  if (!mine.data) {
     return (
       <View style={styles.pad}>
         <ErrorState message={friendlyError(mine.error)} onRetry={() => void mine.refetch()} />

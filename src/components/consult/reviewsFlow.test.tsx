@@ -133,6 +133,34 @@ describe('Rate your doctor on the booking', () => {
     expect($('review-text')).not.toBeNull();
   });
 
+  it('re-reads the booking when the server refuses, and keeps the reason when that closes the card', async () => {
+    vi.spyOn(consult, 'review').mockRejectedValue(axiosError(409, 'Reviews close 48 hours after the consultation'));
+    const stale = vi.fn();
+    const ui = (state: typeof openState | { review: null; canReview: false; closesAt: null }) => (
+      <RateDoctorCard bookingId="c1" doctorName="Meera" state={state} onStale={stale} />
+    );
+    const view = await render(ui(openState));
+    await tap($('star-5'), 'star 5');
+    await tapLabel('Send review');
+    await flush();
+    expect(stale).toHaveBeenCalledTimes(1);
+    // The re-read says it is closed now: no form, but the reason stays.
+    await view.rerender(ui({ review: null, canReview: false, closesAt: null }));
+    expect($('review-text')).toBeNull();
+    expect($('rate-doctor-card')?.textContent).toContain('Reviews close 48 hours after the consultation');
+  });
+
+  it('does not re-read the booking for a plain network failure', async () => {
+    vi.spyOn(consult, 'review').mockRejectedValue({ isAxiosError: true });
+    const stale = vi.fn();
+    await render(<RateDoctorCard bookingId="c1" doctorName="Meera" state={openState} onStale={stale} />);
+    await tap($('star-5'), 'star 5');
+    await tapLabel('Send review');
+    await flush();
+    expect(stale).not.toHaveBeenCalled();
+    expect(text()).toContain('We could not reach the server');
+  });
+
   it('shows nothing when closed and unwritten, and a note on a hidden review', async () => {
     await render(<RateDoctorCard bookingId="c1" doctorName="Dr Meera" state={{ review: null, canReview: false, closesAt: null }} />);
     expect($('rate-doctor-card')).toBeNull();
@@ -236,6 +264,21 @@ describe('Profile › Rate DocNow', () => {
     await flush();
     expect(save).toHaveBeenLastCalledWith({ rating: 5, text: 'Much better now' });
     expect(text()).toContain('Much better now');
+  });
+
+  it('keeps the form and the words when a background re-read fails', async () => {
+    const read = vi.spyOn(consult, 'myAppReview').mockResolvedValueOnce({ review: own() }).mockRejectedValue(axiosError(500, 'Server busy'));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await render(<QueryClientProvider client={client}><RateDocNowScreen /></QueryClientProvider>);
+    await settle();
+    await tapLabel('Change my review');
+    await typeReview('Half typed');
+    await act(async () => {
+      await client.refetchQueries({ queryKey: ['consult', 'app-review'] });
+    });
+    await settle();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect((document.querySelector('[data-testid="review-text"]') as HTMLTextAreaElement | null)?.value).toBe('Half typed');
   });
 
   it('keeps a removed review closed', async () => {

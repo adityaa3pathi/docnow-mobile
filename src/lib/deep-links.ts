@@ -7,6 +7,7 @@
  *   docnow://records/prescription/<consultationId> patient opens the issued prescription
  *   docnow://records/report/<reportId>             patient opens a lab report
  *   docnow://consult/guest/<guestToken>            family member joins without signing in
+ *   docnow://consult/review/<consultationId>       patient rates the doctor after the visit
  *   https://docnow.in/call/<guestToken>            same, as a universal / app link
  *   docnow://consult/now                           patient's "Consult a Doc now" request (a Doc accepted)
  *   docnow://consult                               the Consult tab (e.g. no Doc was free)
@@ -16,6 +17,7 @@ export const DEEP_LINK_SCHEME = 'docnow';
 
 export type DeepLinkTarget =
     | { kind: 'consult-room'; id: string }
+    | { kind: 'consult-review'; id: string }
     | { kind: 'doctor-consultation'; id: string }
     | { kind: 'prescription'; id: string }
     | { kind: 'report'; id: string }
@@ -39,6 +41,7 @@ const ID = /^[A-Za-z0-9-]{1,64}$/;
 
 const ROUTES: { prefix: readonly string[]; kind: IdKind }[] = [
     { prefix: ['consult', 'room'], kind: 'consult-room' },
+    { prefix: ['consult', 'review'], kind: 'consult-review' },
     { prefix: ['doctor', 'consultations'], kind: 'doctor-consultation' },
     { prefix: ['records', 'prescription'], kind: 'prescription' },
     { prefix: ['records', 'report'], kind: 'report' },
@@ -85,6 +88,8 @@ export function deepLinkPath(target: DeepLinkTarget): string {
     switch (target.kind) {
         case 'consult-room':
             return `/consult/booking/${target.id}?join=1`;
+        case 'consult-review':
+            return `/consult/booking/${target.id}?review=1`;
         case 'doctor-consultation':
             return `/doctor/consultations/${target.id}`;
         case 'prescription':
@@ -109,6 +114,7 @@ export function deepLinkUrl(target: DeepLinkTarget): string {
     if (target.kind === 'doctor-home') return `${DEEP_LINK_SCHEME}://doctor`;
     const segment = {
         'consult-room': 'consult/room',
+        'consult-review': 'consult/review',
         'doctor-consultation': 'doctor/consultations',
         prescription: 'records/prescription',
         report: 'records/report',

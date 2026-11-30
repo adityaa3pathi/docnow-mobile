@@ -69,9 +69,10 @@ export default function BookingScreen() {
   // Why the last change was refused when the booking can no longer move (cutoff, limit, changed elsewhere).
   const [changeNote, setChangeNote] = useState<string | null>(null);
   const autoChangeOpened = useRef(false);
-  // A "rate your doctor" link (?review=1) scrolls to the card once it is laid out.
+  // A "rate your doctor" link (?review=1) scrolls to the card. Content above it (prescription, chat) loads
+  // after it, so it follows the card for a few seconds, until the user scrolls by hand.
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
-  const reviewScrolled = useRef(false);
+  const reviewFollow = useRef<{ until: number } | 'off' | null>(null);
   const [activeCall, setActiveCall] = useState<JoinResponse | null>(null);
   const chat = useMemo(() => consult.chat(id), [id]);
   const queryClient = useQueryClient();
@@ -167,7 +168,13 @@ export default function BookingScreen() {
   const canCancel = !forYou && info.canCancel && decision.kind !== 'poll' && !booking.underStaffCheck && !paidButUnsettled;
 
   return (
-    <ScrollView ref={scrollRef} style={styles.flex} contentContainerStyle={styles.content}>
+    <ScrollView
+      ref={scrollRef}
+      style={styles.flex}
+      contentContainerStyle={styles.content}
+      onScrollBeginDrag={() => {
+        reviewFollow.current = 'off';
+      }}>
       {options}
       {decision.kind === 'pay' && (
         <>
@@ -315,9 +322,12 @@ export default function BookingScreen() {
               doctorName={booking.doctorName}
               state={booking.review}
               onReviewed={() => void flow.refetch()}
+              onStale={() => void flow.refetch()}
               onLayout={(e) => {
-                if (reviewParam !== '1' || reviewScrolled.current) return;
-                reviewScrolled.current = true;
+                if (reviewParam !== '1' || reviewFollow.current === 'off') return;
+                const now = Date.now();
+                if (reviewFollow.current === null) reviewFollow.current = { until: now + 5_000 };
+                else if (now > reviewFollow.current.until) return;
                 scrollRef.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 16), animated: true });
               }}
             />

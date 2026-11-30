@@ -51,6 +51,7 @@ describe('reviews', () => {
     expect(withDr('Meera Rao')).toBe('Dr. Meera Rao');
     expect(withDr('Dr. Meera Rao')).toBe('Dr. Meera Rao');
     expect(withDr('Dr Meera')).toBe('Dr Meera');
+    expect(withDr('Dr.Meera Rao')).toBe('Dr.Meera Rao');
     expect(withDr('Drishti Shah')).toBe('Dr. Drishti Shah');
   });
 });

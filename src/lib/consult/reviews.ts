@@ -59,7 +59,7 @@ export function nextReviewPage(last: { items: unknown[]; total: number; page: nu
   return last.page + 1;
 }
 
-/** "Dr. Meera" from the booking's bare name; a name that already has the title keeps it ("Drishti" does not). */
+/** "Dr. Meera" from the booking's bare name; a name that already has the title ("Dr Meera", "Dr.Meera") keeps it, "Drishti" does not. */
 export function withDr(name: string): string {
-  return /^dr\.?\s/i.test(name) ? name : `Dr. ${name}`;
+  return /^dr(\.|\s)/i.test(name) ? name : `Dr. ${name}`;
 }
