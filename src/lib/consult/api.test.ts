@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { api } from '@/lib/api';
-import { consult, errorStatus, errorText, friendlyError } from './api';
+import { consult, doctor, errorStatus, errorText, friendlyError } from './api';
 
 vi.mock('expo-secure-store', () => ({
     getItemAsync: vi.fn(),
@@ -64,5 +64,18 @@ describe('health record consent', () => {
         await consult.setRecordSharing('c1', false);
         expect(put).toHaveBeenCalledWith('/api/consult/bookings/c1/record-sharing', { share: false, consentVersion: 'record-share-v2', channel: 'app' });
         put.mockRestore();
+    });
+});
+
+describe('in-call chat', () => {
+    it('reads after a cursor and sends with a client id, on each side', async () => {
+        const get = vi.spyOn(api, 'get').mockResolvedValue({ data: { open: true, maxChars: 1000, hasMore: false, messages: [] } });
+        const post = vi.spyOn(api, 'post').mockResolvedValue({ data: {} });
+        await consult.chat('c1').read(4);
+        expect(get).toHaveBeenLastCalledWith('/api/consult/bookings/c1/chat', { params: { after: 4 } });
+        await doctor.chat('c1').send('Any fever?', 'c_abc12345');
+        expect(post).toHaveBeenLastCalledWith('/api/doctor/me/consultations/c1/chat', { body: 'Any fever?', clientId: 'c_abc12345' });
+        await consult.guestChat('a/b').read(0);
+        expect(get).toHaveBeenLastCalledWith('/api/consult/guest/a%2Fb/chat', { params: { after: 0 } });
     });
 });

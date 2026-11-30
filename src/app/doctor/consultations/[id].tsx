@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Badge } from '@/components/consult/badge';
 import { CallRoomView } from '@/components/consult/call-room-view';
+import { ChatPanel } from '@/components/consult/chat-panel';
 import { PrescriptionView } from '@/components/consult/prescription-view';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { AllergyAlert } from '@/components/doctor/allergy-alert';
@@ -17,6 +18,7 @@ import { NotificationPrompt } from '@/components/notifications/notification-prom
 import { Colors, Radius } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';
 import { doctor, friendlyError } from '@/lib/consult/api';
+import { LIVE_CHAT_STATUSES } from '@/lib/consult/chat';
 import {
   canWritePrescription,
   patientWaiting,
@@ -132,6 +134,7 @@ export default function DoctorConsultationScreen() {
   const [showRx, setShowRx] = useState(false);
   const [now, setNow] = useState(() => serverNow());
   const inCall = call !== null;
+  const chat = useMemo(() => doctor.chat(id), [id]);
 
   const query = useQuery({
     queryKey: ['doctor', 'consultation', id],
@@ -288,6 +291,9 @@ export default function DoctorConsultationScreen() {
         <ActionButton label="Mark consultation complete" variant="soft" busy={ending} busyLabel="Completing..." onPress={() => void complete()} />
       ) : null}
 
+      {/* Outside the call: messages sent while waiting, then the read-only transcript (part of the record). */}
+      {!inCall ? <ChatPanel api={chat} live={LIVE_CHAT_STATUSES.includes(record.status)} hideWhenEmpty /> : null}
+
       {upcoming ? (
         <NotificationPrompt
           title="Get alerted when your patient joins"
@@ -333,6 +339,7 @@ export default function DoctorConsultationScreen() {
         otherPartyName={record.patient.name}
         onLeave={leaveCall}
         toolsLabel="Prescription pad"
+        chat={chat}
         alert={<AllergyAlert variant="overlay" allergies={record.patient.allergies} allergiesConfirmedAt={record.patient.allergiesConfirmedAt} />}
         renderTools={({ publish }) =>
           record.prescription ? (

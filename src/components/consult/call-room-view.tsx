@@ -1,9 +1,11 @@
 import React from 'react';
-import { Modal, NativeModules, Pressable, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, NativeModules, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius } from '@/constants/theme';
+import type { ChatApi, ChatLanguage } from '@/lib/consult/chat';
 import type { ConsultRoomEvent } from '@/lib/consult/types';
+import { ChatPanel } from './chat-panel';
 
 export interface Props {
   visible: boolean;
@@ -20,6 +22,11 @@ export interface Props {
   renderWaitingAid?: (ctx: WaitingAidContext) => React.ReactNode;
   /** Shown on the video for the whole call (the doctor's allergy banner). */
   alert?: React.ReactNode;
+  /** The call's text chat (P9), behind a Chat button so the video stays visible. */
+  chat?: ChatApi;
+  /** The chat's language and larger text (the family link). */
+  chatLanguage?: ChatLanguage;
+  senior?: boolean;
 }
 
 export interface WaitingAidContext {
@@ -52,10 +59,11 @@ export function CallRoomView(props: Props) {
     return <LiveRoomComponent {...props} />;
   }
 
-  // Graceful fallback screen when running inside Expo Go
+  // Graceful fallback screen when running inside Expo Go. The chat still works here: typing reaches the other side.
   return (
     <Modal visible={props.visible} animationType="slide" transparent={false} onRequestClose={props.onLeave}>
-      <View style={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView style={styles.flex} contentContainerStyle={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]} keyboardShouldPersistTaps="handled">
         <View style={styles.content}>
           <Text style={styles.icon}>📹</Text>
           <Text style={styles.title}>Live Video Consultation</Text>
@@ -75,17 +83,21 @@ export function CallRoomView(props: Props) {
             <Text style={styles.closeBtnText}>Return to Appointment</Text>
           </Pressable>
         </View>
-      </View>
+        {props.chat ? <ChatPanel api={props.chat} live language={props.chatLanguage} senior={props.senior} /> : null}
+      </ScrollView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
+  flex: { flex: 1, backgroundColor: Colors.background },
   container: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: Colors.background,
     justifyContent: 'center',
     padding: 24,
+    gap: 16,
   },
   content: {
     backgroundColor: Colors.card,
