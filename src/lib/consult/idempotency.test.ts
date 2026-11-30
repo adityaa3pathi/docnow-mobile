@@ -43,4 +43,14 @@ describe('attemptKey', () => {
         expect(await attemptKey('s', 'p', null, makeId)).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
         await expect(forgetAttemptKey('s', 'p', broken)).resolves.toBeUndefined();
     });
+    it('keeps a wallet attempt apart from a card-only one', async () => {
+        const s = memory();
+        const plain = await attemptKey('slot-1', 'person-1', s, makeId);
+        const wallet = await attemptKey('slot-1', 'person-1', s, makeId, 'wallet');
+        expect(wallet).not.toBe(plain);
+        expect(await attemptKey('slot-1', 'person-1', s, makeId, 'wallet')).toBe(wallet);
+        await forgetAttemptKey('slot-1', 'person-1', s, 'wallet');
+        expect(await attemptKey('slot-1', 'person-1', s, makeId)).toBe(plain);
+        expect(await attemptKey('slot-1', 'person-1', s, makeId, 'wallet')).not.toBe(wallet);
+    });
 });

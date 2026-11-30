@@ -18,9 +18,18 @@ export interface WalletEntryView {
     balance: string;
 }
 
+/** Tags for consultation entries, as on the website; other types show as stored (ORDER, REFUND, ...). */
+const TAGS: Record<string, string> = {
+    CONSULT: 'Consultation',
+    CONSULT_REDEBIT: 'Consultation',
+    CONSULT_RELEASE: 'Returned',
+    CONSULT_REFUND: 'Refund',
+};
+
 /** "REFERRAL" and "PAY_ON_COLLECTION" read as words in the row, as they do on the website. */
 export function referenceLabel(referenceType?: string | null): string {
-    return (referenceType ?? '').trim().replace(/_/g, ' ');
+    const code = (referenceType ?? '').trim();
+    return TAGS[code] ?? code.replace(/_/g, ' ');
 }
 
 export function walletStamp(iso: string): string {

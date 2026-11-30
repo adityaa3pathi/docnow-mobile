@@ -19,6 +19,12 @@ describe('referenceLabel', () => {
         expect(referenceLabel(null)).toBe('');
         expect(referenceLabel(undefined)).toBe('');
     });
+    it('names consultation entries', () => {
+        expect(referenceLabel('CONSULT')).toBe('Consultation');
+        expect(referenceLabel('CONSULT_REDEBIT')).toBe('Consultation');
+        expect(referenceLabel('CONSULT_RELEASE')).toBe('Returned');
+        expect(referenceLabel('CONSULT_REFUND')).toBe('Refund');
+    });
 });
 
 describe('walletStamp', () => {

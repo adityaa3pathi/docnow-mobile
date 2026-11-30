@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Radius } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
 import { formatPaise } from '@/lib/consult/format';
+import { bookingTotalPaise, refundDestination } from '@/lib/consult/price';
 import { formatIstTime, groupSlotsByDay } from '@/lib/consult/time';
 import type { BookingView, CancelResult, ReassignOption, Slot } from '@/lib/consult/types';
 import { formatMmSs, refundEta, type DoctorDelay } from '@/lib/consult/waitingRoom';
@@ -209,6 +210,13 @@ export function DoctorDelayCard({ booking, delay, onResolved, onDark = false }: 
 
   if (step.kind === 'refunded') {
     const { result } = step;
+    // Part of it goes back to the DocNow wallet: name both parts, and give the bank wait only for the card part.
+    const walletBack = Math.min(result.walletRefundPaise ?? 0, result.refundPaise);
+    const eta = walletBack === 0 || result.refundStatus === 'FAILED'
+      ? refundEta(result.refundStatus)
+      : result.refundPaise > walletBack
+        ? 'The card/UPI part usually shows within 5–7 working days.'
+        : null;
     return (
       <View style={styles.card} testID="delay-refunded" accessibilityLiveRegion="polite">
         <Text style={styles.okTitle} accessibilityRole="header">✓ Consultation cancelled</Text>
@@ -216,7 +224,8 @@ export function DoctorDelayCard({ booking, delay, onResolved, onDark = false }: 
           Full refund of <Text style={styles.bold}>{formatPaise(result.refundPaise)}</Text>
           {result.refundStatus === 'PROCESSED' ? ' sent.' : ' started.'}
         </Text>
-        <Text style={styles.muted}>{refundEta(result.refundStatus)}</Text>
+        {walletBack > 0 ? <Text style={styles.body}>{refundDestination(result.refundPaise, result.walletRefundPaise, formatPaise)}.</Text> : null}
+        {eta ? <Text style={styles.muted}>{eta}</Text> : null}
         <Pressable testID="delay-refund-done" style={styles.primary} onPress={() => onResolved('refunded')} accessibilityRole="button">
           <Text style={styles.primaryText}>Done</Text>
         </Pressable>
@@ -313,12 +322,14 @@ export function DoctorDelayCard({ booking, delay, onResolved, onDark = false }: 
           <Text style={styles.optionIcon}>↩️</Text>
           <View style={styles.flex}>
             <Text style={styles.optionTitle}>Request Instant 100% Refund</Text>
-            <Text style={styles.optionSub}>Cancel and get {formatPaise(booking.amountPaise)} back to your original payment method.</Text>
+            <Text style={styles.optionSub}>{(booking.walletPaise ?? 0) > 0
+                ? `Cancel and get ${refundDestination(bookingTotalPaise(booking), booking.walletPaise, formatPaise)}.`
+                : `Cancel and get ${formatPaise(booking.amountPaise)} back to your original payment method.`}</Text>
           </View>
         </Pressable>
         {step.kind === 'refund-confirm' ? (
           <View style={styles.confirmBox} testID="refund-confirm-box">
-            <Text style={styles.body}>Cancel this consultation and refund {formatPaise(booking.amountPaise)} in full?</Text>
+            <Text style={styles.body}>Cancel this consultation and refund {formatPaise(bookingTotalPaise(booking))} in full?</Text>
             <View style={styles.rowGap}>
               <Pressable style={styles.secondary} onPress={() => setStep({ kind: 'options' })} accessibilityRole="button">
                 <Text style={styles.secondaryText}>Keep booking</Text>

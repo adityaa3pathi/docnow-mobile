@@ -2,11 +2,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 
-import { attemptKey, forgetAttemptKey } from './idempotency';
+import { ATTEMPT_VARIANTS, attemptKey, forgetAttemptKey } from './idempotency';
 import { clearSavedBooking, loadSavedBooking, saveBooking, type SavedBooking } from './bookingFlow';
 
-export const keyFor = (slotId: string, patientId: string) => attemptKey(slotId, patientId, AsyncStorage, () => Crypto.randomUUID());
-export const forgetKey = (slotId: string, patientId: string) => forgetAttemptKey(slotId, patientId, AsyncStorage);
+export const keyFor = (slotId: string, patientId: string, variant = '') => attemptKey(slotId, patientId, AsyncStorage, () => Crypto.randomUUID(), variant);
+export const forgetKey = (slotId: string, patientId: string, variant = '') => forgetAttemptKey(slotId, patientId, AsyncStorage, variant);
+/** A settled booking: the saved record doesn't say how it was paid, so both keys go. */
+export const forgetKeys = (slotId: string, patientId: string) =>
+  Promise.all(ATTEMPT_VARIANTS.map((v) => forgetAttemptKey(slotId, patientId, AsyncStorage, v))).then(() => undefined);
 export const saveActiveBooking = (saved: SavedBooking) => saveBooking(saved, AsyncStorage);
 export const loadActiveBooking = () => loadSavedBooking(AsyncStorage);
 export const clearActiveBooking = () => clearSavedBooking(AsyncStorage);

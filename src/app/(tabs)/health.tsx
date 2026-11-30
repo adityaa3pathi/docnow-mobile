@@ -12,7 +12,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius } from '@/constants/theme';
 import { consult } from '@/lib/consult/api';
-import { formatRupees } from '@/lib/consult/format';
+import { formatPaise, formatRupees } from '@/lib/consult/format';
+import { bookingTotalPaise } from '@/lib/consult/price';
 import type { BookingView } from '@/lib/consult/types';
 import { bookingsApi } from '@/lib/tests/api';
 import type { TestBooking } from '@/lib/tests/types';
@@ -129,7 +130,7 @@ export default function HealthScreen() {
                 </View>
 
                 <View style={styles.cardBottom}>
-                  <Text style={styles.feeText}>{formatRupees(Math.round(item.amountPaise / 100))}</Text>
+                  <Text style={styles.feeText}>{formatPaise(bookingTotalPaise(item))}</Text>
                   <Text style={styles.viewLink}>View Details & Prescription ›</Text>
                 </View>
               </Pressable>
