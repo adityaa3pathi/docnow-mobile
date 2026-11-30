@@ -53,7 +53,7 @@ vi.mock('react-native-svg', async () => {
   const { View } = await import('react-native');
   const Group = ({ children }: { children?: unknown }) => createElement(View, null, children as never);
   const Shape = () => null;
-  return { __esModule: true, default: Group, Svg: Group, G: Group, Defs: Group, LinearGradient: Group, Stop: Shape, Circle: Shape, Path: Shape, Rect: Shape };
+  return { __esModule: true, default: Group, Svg: Group, G: Group, Defs: Group, LinearGradient: Group, Stop: Shape, Circle: Shape, Path: Shape, Rect: Shape, Line: Shape, Polyline: Shape, Text: Shape };
 });
 
 vi.mock('expo-linear-gradient', async () => {
