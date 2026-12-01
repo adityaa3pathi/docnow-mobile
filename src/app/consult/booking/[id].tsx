@@ -172,6 +172,9 @@ export default function BookingScreen() {
       ref={scrollRef}
       style={styles.flex}
       contentContainerStyle={styles.content}
+      // The review box sits low on the page: a tap on Send must send, not just close the keyboard.
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
       onScrollBeginDrag={() => {
         reviewFollow.current = 'off';
       }}>

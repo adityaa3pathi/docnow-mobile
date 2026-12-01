@@ -29,7 +29,8 @@ export function RateDoctorCard({ bookingId, doctorName, state, onReviewed, onSta
   const [written, setWritten] = useState<OwnReview | null>(null);
   // Why the server refused a send: kept so the card does not just vanish when the re-read closes it.
   const [refused, setRefused] = useState<string | null>(null);
-  const review = written ?? state.review;
+  // The server's copy wins once a re-read brings it (it may be hidden or edited by DocNow since).
+  const review = state.review ?? written;
   const dr = withDr(doctorName);
   if (!review && !state.canReview) {
     if (!refused) return null;

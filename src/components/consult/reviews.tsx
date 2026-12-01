@@ -193,6 +193,7 @@ export function ReviewList({ reviews, empty }: { reviews: ReturnType<typeof useR
   return (
     <View testID="review-list">
       {items.map((r, i) => <ReviewItem key={r.id} review={r} last={i === items.length - 1} />)}
+      {query.isRefetchError ? <Notice tone="error">{friendlyError(query.error, 'Reviews could not be refreshed.')}</Notice> : null}
       {query.isFetchNextPageError ? <Notice tone="error">{friendlyError(query.error, 'More reviews could not be loaded.')}</Notice> : null}
       {query.hasNextPage ? (
         <ActionButton

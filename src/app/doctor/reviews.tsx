@@ -7,8 +7,9 @@ import { doctor } from '@/lib/consult/api';
 /** The doctor's own reviews, read-only (P11): no patient names, and nothing here can change them. */
 export default function DoctorReviewsScreen() {
   const reviews = useReviewPages(['doctor', 'reviews'], doctor.reviews);
-  // The first page carries the average, even below the 3 reviews the public profile needs.
-  const summary = reviews.first;
+  // Every page carries the average (even below the 3 reviews the public profile needs); the newest
+  // page matches the count the list pages against.
+  const summary = reviews.query.data?.pages.at(-1);
   const { query } = reviews;
 
   return (

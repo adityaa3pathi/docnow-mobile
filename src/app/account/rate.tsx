@@ -36,7 +36,7 @@ export default function RateDocNowScreen() {
   };
 
   return (
-    <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
       <Text style={styles.intro}>How has DocNow been for you? Your review is shown publicly without your name.</Text>
       {saved ? <Notice tone="success">Thanks, your review is saved.</Notice> : null}
       <View style={styles.card}>
