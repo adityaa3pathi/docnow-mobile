@@ -100,7 +100,13 @@ describe('weekly hours wait for approval', () => {
     expect(byLabel('20 minutes')?.getAttribute('aria-checked')).toBe('true');
 
     await tap('Take back this change');
-    await flush();
+    // React Query hands the mutation result over on a timer: microtask flushes alone race it (failed on CI).
+    for (let i = 0; i < 3; i++) {
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 0));
+      });
+      await flush();
+    }
 
     expect(withdraw).toHaveBeenCalledWith('req-1');
     expect(text()).not.toContain('Waiting for approval');

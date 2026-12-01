@@ -1,16 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DoctorAvatar } from '@/components/consult/doctor-card';
+import { RatingBadge, ReviewList, useReviewPages } from '@/components/consult/reviews';
 import { SlotPicker } from '@/components/consult/slot-picker';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { LightStatusBar } from '@/components/ui/light-status-bar';
 import { Colors, Fonts, Radius, Shadow, Space, Type } from '@/constants/theme';
 import { consult, errorStatus, friendlyError } from '@/lib/consult/api';
 import { formatRupees } from '@/lib/consult/format';
+import { ratingA11y } from '@/lib/consult/reviews';
 import { formatIstDateTime, nextFreeLabel, serverNow } from '@/lib/consult/time';
 
 const NOTICES: Record<string, string> = {
@@ -25,6 +27,9 @@ export default function DoctorScreen() {
   // A quiet refresh makes a slot taken by someone else disappear without a reload.
   const slotsQuery = useQuery({ queryKey: ['consult', 'slots', id], queryFn: () => consult.slots(id), refetchInterval: 60_000 });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // P11: visible reviews from patients who consulted; the average only from 3 reviews.
+  const loadReviews = useCallback((page: number) => consult.doctorReviews(id, page), [id]);
+  const reviews = useReviewPages(['consult', 'doctor', id, 'reviews'], loadReviews, !!doctor.data);
 
   const slots = useMemo(() => (slotsQuery.data ?? []).filter((s) => Date.parse(s.startsAt) > serverNow()), [slotsQuery.data]);
   const selected = slots.find((s) => s.id === selectedId);
@@ -52,8 +57,9 @@ export default function DoctorScreen() {
   };
 
   const nextFree = slots[0] ? nextFreeLabel(slots[0].startsAt) : slotsQuery.isLoading ? '…' : 'No times yet';
-  const facts = [
+  const facts: { label: string; value: string; a11y?: string }[] = [
     { label: 'Next free', value: nextFree },
+    ...(d.rating ? [{ label: 'Patient rating', value: `★ ${d.rating.average.toFixed(1)} (${d.rating.count})`, a11y: ratingA11y(d.rating) }] : []),
     { label: 'Fee', value: `${formatRupees(d.consultationFee)} · ${d.slotMinutes} min` },
     { label: 'Experience', value: years },
     ...(d.languages.length > 0 ? [{ label: 'Speaks', value: d.languages.join(', ') }] : []),
@@ -80,7 +86,7 @@ export default function DoctorScreen() {
           {/* Key facts in the band, so the decision needs no scrolling. */}
           <View style={styles.facts}>
             {facts.map((f) => (
-              <View key={f.label} style={styles.fact} accessible accessibilityLabel={`${f.label}: ${f.value}`}>
+              <View key={f.label} style={styles.fact} accessible accessibilityLabel={`${f.label}: ${f.a11y ?? f.value}`}>
                 <Text style={styles.factLabel}>{f.label}</Text>
                 <Text style={styles.factValue}>{f.value}</Text>
               </View>
@@ -110,6 +116,15 @@ export default function DoctorScreen() {
               ))}
             </View>
             <Text style={[styles.small, styles.divided]}>Registration: {d.registrationNumber} ({d.registrationCouncil})</Text>
+          </View>
+
+          <View style={styles.card} testID="doctor-reviews">
+            <View style={styles.reviewHead}>
+              <Text style={styles.h2} accessibilityRole="header">Patient reviews</Text>
+              <RatingBadge rating={d.rating} />
+            </View>
+            <Text style={styles.small}>Only patients who consulted this doctor on DocNow can review, within 48 hours of the call.</Text>
+            <ReviewList reviews={reviews} empty="No reviews yet." />
           </View>
 
           <View style={styles.card}>
@@ -180,6 +195,7 @@ const styles = StyleSheet.create({
   card: { gap: Space[4], padding: Space[4], borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
   section: { gap: Space[3] },
   divided: { paddingTop: Space[4], borderTopWidth: 1, borderTopColor: Colors.border },
+  reviewHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: Space[2] },
   h2: { ...Type.bodyLg, fontFamily: Fonts.bold, color: Colors.ink },
   bio: { ...Type.body, color: Colors.ink },
   getRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Space[3] },

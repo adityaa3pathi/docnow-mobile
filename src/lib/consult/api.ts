@@ -7,7 +7,7 @@ import { CONSENT_VERSION, RECORD_SHARE_VERSION } from './consent';
 import type {
     AvailabilityWindow, BookingView, CancelPreview, CancelResult, CartAddResult, ConsultNote, ConsultationStatus,
     ConsultAttachment, ConsultPromoQuote, CreateBookingInput, CreateBookingResponse, DoctorConsultationPage, GuestInfo, DoctorChangeRequest, DoctorConsultationRecord, DoctorGender, DoctorMe, DoctorProfileInput,
-    DoctorPage, DoctorPatientDetail, DoctorPatientSummary, DoctorPublicProfile, DoctorSummary, JoinResponse, LeaveEntry, NoteInput, PatientDocument,
+    DoctorPage, DoctorPatientDetail, DoctorReviewPage, OwnReview, ReviewPage, DoctorPatientSummary, DoctorPublicProfile, DoctorSummary, JoinResponse, LeaveEntry, NoteInput, PatientDocument,
     Prescription, PrescriptionInput, ReassignOption, RecordSharing, DoctorInstantState, InstantAvailability, InstantView, SharedItemKind, SharedItemLink, SharedRecord, Slot, Specialty, VerifyResponse,
 } from './types';
 
@@ -130,7 +130,20 @@ export const consult = {
     reassignOption: (id: string) =>
         get<{ option: ReassignOption | null }>(`/api/consult/bookings/${id}/reassign-option`).then((r) => r.option),
     reassign: (id: string, slotId: string) => post<BookingView>(`/api/consult/bookings/${id}/reassign`, { slotId }),
+    // Reviews (P11).
+    /** Rate the doctor: once, within 48 h of the end. */
+    review: (id: string, body: ReviewBody) => post<OwnReview>(`/api/consult/bookings/${id}/review`, body),
+    doctorReviews: (doctorId: string, page = 1) => get<ReviewPage>(`/api/consult/doctors/${doctorId}/reviews`, { params: { page } }),
+    /** One review of DocNow per account, which its author can change. */
+    myAppReview: () => get<{ review: OwnReview | null }>('/api/consult/app-review'),
+    saveAppReview: (body: ReviewBody) => put<{ review: OwnReview }>('/api/consult/app-review', body),
 };
+
+/** Stars and optional words; build it with reviewBody() so empty text is left out. */
+export interface ReviewBody {
+    rating: number;
+    text?: string;
+}
 
 /** Medical records vault, per person on the account (Profile → Medical records). */
 export const records = {
@@ -181,6 +194,8 @@ export const instant = {
 
 export const doctor = {
     me: () => get<DoctorMe>('/api/doctor/me'),
+    /** Their own visible reviews, read-only and anonymous. */
+    reviews: (page = 1) => get<DoctorReviewPage>('/api/doctor/me/reviews', { params: { page } }),
     /** Instant consults: the online switch, the check-in (keeps the doctor online; how a ring arrives), answering a ring. */
     instantState: () => get<DoctorInstantState>('/api/doctor/me/instant'),
     setOnline: (online: boolean) => put<DoctorInstantState>('/api/doctor/me/instant/online', { online }),

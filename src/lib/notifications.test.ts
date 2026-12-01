@@ -118,11 +118,17 @@ describe('Android notification channels', () => {
 describe('deep-link parser', () => {
     it.each([
         [`docnow://consult/room/${UUID}`, { kind: 'consult-room', id: UUID }],
+        [`docnow://consult/review/${UUID}`, { kind: 'consult-review', id: UUID }],
         [`docnow://doctor/consultations/${UUID}`, { kind: 'doctor-consultation', id: UUID }],
         [`docnow://records/prescription/${UUID}`, { kind: 'prescription', id: UUID }],
         ['docnow://records/report/rep-123', { kind: 'report', id: 'rep-123' }],
     ])('parses %s', (url, target) => {
         expect(parseDeepLink(url)).toEqual(target);
+    });
+
+    it('opens the rate-your-doctor card on the booking (P11)', () => {
+        expect(deepLinkPath({ kind: 'consult-review', id: UUID })).toBe(`/consult/booking/${UUID}?review=1`);
+        expect(parseDeepLink(deepLinkUrl({ kind: 'consult-review', id: UUID }))).toEqual({ kind: 'consult-review', id: UUID });
     });
 
     it('opens the instant-consult pages the server pushes (P10)', () => {
