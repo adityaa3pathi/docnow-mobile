@@ -121,6 +121,23 @@ describe('Doctor Earnings screen', () => {
     await waitFor(() => expect(text()).toContain('Closed, awaiting transfer'));
   });
 
+  it('says so, with a retry, if the server answers for a different month', async () => {
+    vi.spyOn(doctorApi, 'earnings').mockResolvedValue(month({ month: '2001-01' }));
+    await render(withQuery(<DoctorEarningsScreen />));
+    await settle();
+    await waitFor(() => expect(text()).toContain('We could not load this month.'));
+    expect(text()).not.toContain('Open (estimate)');
+    expect(byLabel('Try again')).not.toBeNull();
+  });
+
+  it('shows a carry to next month whatever its sign', async () => {
+    vi.spyOn(doctorApi, 'earnings').mockResolvedValue(month({ status: 'CLOSED', planned: [], totals: { ...totals, carryOutPaise: 50_000 } }));
+    await render(withQuery(<DoctorEarningsScreen />));
+    await settle();
+    await waitFor(() => expect(byLabel('Carried to next month: ₹500')).not.toBeNull());
+    expect(text()).not.toContain('You owe this');
+  });
+
   it('shows the error with a retry', async () => {
     const earnings = vi.spyOn(doctorApi, 'earnings').mockRejectedValueOnce(new Error('offline')).mockResolvedValue(month());
     await render(withQuery(<DoctorEarningsScreen />));

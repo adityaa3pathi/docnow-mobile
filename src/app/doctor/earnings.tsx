@@ -67,6 +67,9 @@ export default function DoctorEarningsScreen() {
 
       {!m && q.isLoading ? <LoadingBlock label="Loading your earnings" /> : null}
       {!m && q.error ? <ErrorState message={friendlyError(q.error)} onRetry={() => void q.refetch()} /> : null}
+      {!m && q.data && !q.isFetching ? (
+        <ErrorState message="We could not load this month. Please try again." onRetry={() => void q.refetch()} />
+      ) : null}
 
       {m && status ? (
         <>

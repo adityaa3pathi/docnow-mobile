@@ -74,11 +74,12 @@ export function TotalsList({ totals: t, model, status }: { totals: Totals; model
       <Line label="Adjustments" paise={t.adjustmentsPaise} />
       <Line label="Carried in from last month" paise={t.carryInPaise} bad={t.carryInPaise < 0} />
       <Line label={estimate ? 'Payable (estimate)' : 'Payable'} paise={t.payablePaise} strong />
-      {t.carryOutPaise < 0 ? (
-        <Line label="Carried to next month" paise={t.carryOutPaise} bad hint="You owe this. It comes off next month’s payout." />
-      ) : t.carryOutPaise === 0 ? (
-        <Line label="Carried to next month" paise={0} />
-      ) : null}
+      <Line
+        label="Carried to next month"
+        paise={t.carryOutPaise}
+        bad={t.carryOutPaise < 0}
+        hint={t.carryOutPaise < 0 ? 'You owe this. It comes off next month’s payout.' : undefined}
+      />
     </View>
   );
 }
@@ -130,9 +131,9 @@ export function RowsList({ entries, planned, model, status, usage }: {
             <Badge tone="info">Estimate</Badge>
           </View>
           <Text style={styles.hint}>Worked out from the month so far. The final amounts are set when the month closes.</Text>
-          {planned.map((r) => {
+          {planned.map((r, i) => {
             const { label, detail } = plannedRowLabel(r, model);
-            return <Row key={`${r.kind}-${r.note}`} label={`${label} (estimate)`} sub={detail} paise={r.amountPaise} />;
+            return <Row key={`${r.kind}-${r.note}-${i}`} label={`${label} (estimate)`} sub={detail} paise={r.amountPaise} />;
           })}
         </View>
       ) : null}

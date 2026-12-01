@@ -122,6 +122,21 @@ describe('statement CSV', () => {
         expect(closed).toContain('"Month end","Monthly salary","",30000.00');
         expect(csv).toContain('"Carried to next month",,,-1712.98');
     });
+    it('marks an open month\'s totals as estimates and keeps the same total lines as the screen', () => {
+        const csv = statementCsv(month, 'Dr X');
+        expect(csv).toContain('"Consults",,,1');
+        expect(csv).toContain('"Payable (estimate)",,,0.00');
+        expect(csv).toContain('"Subscription fee and extras (estimate)",,,-2000.00');
+        expect(csv).not.toContain('Salary or hours');
+        const payroll = statementCsv({ ...month, contract: terms({ model: 'PAYROLL', payrollBasis: 'MONTHLY', monthlySalaryPaise: 1 }), totals: { ...month.totals, subscriptionPaise: 0 } }, 'Dr X');
+        expect(payroll).toContain('"Salary or hours (estimate)",,,0.00');
+        expect(payroll).not.toContain('Subscription fee and extras');
+    });
+    it('leaves planned rows and estimate marks off a closed month', () => {
+        const closed = statementCsv({ ...month, status: 'CLOSED' }, 'Dr X');
+        expect(closed).not.toContain('estimate');
+        expect(closed).toContain('"Payable",,,0.00');
+    });
     it('names the bank reference of a paid month, but never the nothing-due marker', () => {
         const paid = statementCsv({ ...month, status: 'PAID', planned: [], paid: { paidAt: '2026-12-01T18:30:00Z', reference: 'UTR9' } }, 'Dr X');
         expect(paid).toContain('"Bank reference","UTR9"');

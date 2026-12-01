@@ -5,6 +5,7 @@
  * types and helpers are left out. The server owns every money rule; this file only formats.
  * Amounts are integer paise; months are IST calendar months (YYYY-MM).
  */
+import { istDayKey } from './time';
 
 export type PayModel = 'COMMISSION' | 'PAYROLL' | 'SUBSCRIPTION';
 export type PayrollBasis = 'MONTHLY' | 'HOURLY';
@@ -213,11 +214,6 @@ export function istMonth(d: Date = new Date()): string {
     return new Date(d.getTime() + IST_MS).toISOString().slice(0, 7);
 }
 
-/** YYYY-MM-DD of the IST day holding `d`. */
-export function istDayKey(d: Date = new Date()): string {
-    return new Date(d.getTime() + IST_MS).toISOString().slice(0, 10);
-}
-
 export function shiftMonth(month: string, by: number): string {
     const [y, m] = month.split('-').map(Number);
     const total = y * 12 + (m - 1) + by;
@@ -250,8 +246,8 @@ function textCell(v: string): string {
 const amountCell = (paise: number) => (paise / 100).toFixed(2);
 
 /**
- * The doctor's statement for one month as CSV: what the screen shows, in rupees. An open month's
- * month-end rows are marked as estimates.
+ * The doctor's statement for one month as CSV: what the screen shows, in rupees. On an open month
+ * the month-end rows and the totals they feed are marked as estimates, as on the screen.
  */
 export function statementCsv(m: DoctorMonth, doctorName: string): string {
     const model = m.contract?.model ?? null;
@@ -267,23 +263,28 @@ export function statementCsv(m: DoctorMonth, doctorName: string): string {
     lines.push(['Date', 'Item', 'Detail', 'Amount (INR)'].map(textCell).join(','));
     for (const r of m.entries) {
         const { label, detail } = rowLabel(r, model);
-        const when = isMonthEndRow(r.kind) ? 'Month end' : istDayKey(new Date(r.eventAt));
+        const when = isMonthEndRow(r.kind) ? 'Month end' : istDayKey(r.eventAt);
         lines.push([textCell(when), textCell(label), textCell(detail ?? ''), amountCell(r.amountPaise)].join(','));
     }
-    for (const r of m.planned) {
+    const estimate = m.status === 'OPEN';
+    // Planned rows are an open month's estimate only; the screen shows them on no other month.
+    for (const r of estimate ? m.planned : []) {
         const { label, detail } = plannedRowLabel(r, model);
         lines.push([textCell('Month end'), textCell(`${label} (estimate)`), textCell(detail ?? ''), amountCell(r.amountPaise)].join(','));
     }
     lines.push('');
     const t = m.totals;
     const total = (k: string, paise: number) => lines.push(`${textCell(k)},,,${amountCell(paise)}`);
+    const est = (k: string) => (estimate ? `${k} (estimate)` : k);
+    lines.push(`${textCell('Consults')},,,${t.consultCount}`);
     total('Consult earnings', t.earningsPaise);
     total('Penalties', t.penaltiesPaise);
-    if (t.payrollPaise) total('Salary or hours', t.payrollPaise);
-    if (t.subscriptionPaise) total('Subscription fee and extras', t.subscriptionPaise);
+    // The same lines as the screen's totals: a contract's own line shows even at zero.
+    if (model === 'PAYROLL' || t.payrollPaise) total(est('Salary or hours'), t.payrollPaise);
+    if (model === 'SUBSCRIPTION' || t.subscriptionPaise) total(est('Subscription fee and extras'), t.subscriptionPaise);
     total('Adjustments', t.adjustmentsPaise);
     total('Carried in from last month', t.carryInPaise);
-    total('Payable', t.payablePaise);
+    total(est('Payable'), t.payablePaise);
     total('Carried to next month', t.carryOutPaise);
     return `${lines.join('\r\n')}\r\n`;
 }
