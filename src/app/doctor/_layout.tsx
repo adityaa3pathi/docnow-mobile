@@ -39,6 +39,7 @@ export default function DoctorLayout() {
         <Stack.Screen name="patients" options={{ title: 'Patients' }} />
         <Stack.Screen name="patients/[id]" options={{ title: 'Patient' }} />
         <Stack.Screen name="reviews" options={{ title: 'Reviews' }} />
+        <Stack.Screen name="earnings" options={{ title: 'Earnings' }} />
         <Stack.Screen name="hours" options={{ title: 'Weekly hours' }} />
         <Stack.Screen name="profile" options={{ title: 'Your profile' }} />
         <Stack.Screen name="leave" options={{ title: 'Leave' }} />
