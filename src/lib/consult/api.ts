@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios';
 import { api, errorMessage } from '@/lib/api';
 import type { ChatApi, ChatMessage, ChatThread } from './chat';
 import { CONSENT_VERSION, RECORD_SHARE_VERSION } from './consent';
+import type { DoctorMonth } from './settlement';
 import type {
     AvailabilityWindow, BookingView, CancelPreview, CancelResult, CartAddResult, ConsultNote, ConsultationStatus,
     ConsultAttachment, ConsultPromoQuote, CreateBookingInput, CreateBookingResponse, DoctorConsultationPage, GuestInfo, DoctorChangeRequest, DoctorConsultationRecord, DoctorGender, DoctorMe, DoctorProfileInput,
@@ -196,6 +197,8 @@ export const doctor = {
     me: () => get<DoctorMe>('/api/doctor/me'),
     /** Their own visible reviews, read-only and anonymous. */
     reviews: (page = 1) => get<DoctorReviewPage>('/api/doctor/me/reviews', { params: { page } }),
+    /** Their own IST month (P13): rows, totals, paid or not. DocNow's margin is never in it. */
+    earnings: (month: string) => get<DoctorMonth>('/api/doctor/me/earnings', { params: { month } }),
     /** Instant consults: the online switch, the check-in (keeps the doctor online; how a ring arrives), answering a ring. */
     instantState: () => get<DoctorInstantState>('/api/doctor/me/instant'),
     setOnline: (online: boolean) => put<DoctorInstantState>('/api/doctor/me/instant/online', { online }),

@@ -16,6 +16,7 @@ const LINKS: { label: string; hint: string; href: any; change?: DoctorChangeKind
   { label: 'Consultations', hint: 'Upcoming and past bookings', href: '/doctor/consultations' },
   { label: 'Patients', hint: 'People you have seen or are booked to see', href: '/doctor/patients' },
   { label: 'Reviews', hint: 'What patients said after their consultation', href: '/doctor/reviews' },
+  { label: 'Earnings', hint: 'What DocNow owes you each month, and what is paid', href: '/doctor/earnings' },
   { label: 'Weekly hours', hint: 'Set when patients can book you', href: '/doctor/hours', change: 'AVAILABILITY' },
   { label: 'Your profile', hint: 'Photo, gender and the details patients see', href: '/doctor/profile', change: 'PROFILE' },
   { label: 'Leave', hint: 'Block days or times you are away', href: '/doctor/leave' },
