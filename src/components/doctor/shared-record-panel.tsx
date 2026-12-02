@@ -12,6 +12,7 @@ import { formatIstDateTime, formatIstDay } from '@/lib/consult/time';
 import type { SharedFile, SharedItemKind, SharedPastConsultation, SharedRecord } from '@/lib/consult/types';
 import { reportsApi } from '@/lib/tests/api';
 import type { RecordVitals } from '@/lib/vitals';
+import { followUpLine } from '@/lib/consult/followUp';
 
 type Tab = 'reports' | 'visits' | 'files' | 'vitals';
 
@@ -63,7 +64,7 @@ function PastVisit({ visit, opening, open }: { visit: SharedPastConsultation; op
           ) : (
             <Text style={styles.small}>No notes were written.</Text>
           )}
-          {n?.followUpDays ? <Text style={styles.small}>Follow-up advised in {n.followUpDays} days</Text> : null}
+          {followUpLine(n) ? <Text style={styles.small}>{followUpLine(n)}</Text> : null}
           {visit.prescription ? <PrescriptionView prescription={visit.prescription} /> : <Text style={styles.small}>No prescription.</Text>}
           {visit.attachments.length ? (
             <View style={styles.list}>

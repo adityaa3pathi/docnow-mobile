@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { BookingSummary } from '@/components/consult/booking-summary';
 import { CallRoomView } from '@/components/consult/call-room-view';
@@ -14,6 +14,7 @@ import { PatientPrescription } from '@/components/consult/patient-prescription';
 import { PrescriptionTimeline } from '@/components/consult/prescription-timeline';
 import { QuestionsNotepad } from '@/components/consult/questions-notepad';
 import { RateDoctorCard } from '@/components/consult/rate-doctor-card';
+import { FollowUpCard } from '@/components/consult/follow-up-card';
 import { InCallDelay, WaitingRoom } from '@/components/consult/waiting-room';
 import { RecordSharingCard } from '@/components/records/record-sharing-card';
 import { CheckingNotice, ConfirmingNotice, PaymentStatus } from '@/components/consult/payment-status';
@@ -57,7 +58,8 @@ function RefundLine({ booking }: { booking: BookingView }) {
 }
 
 export default function BookingScreen() {
-  const { id, pay: payParam, join: joinParam, change: changeParam, review: reviewParam } = useLocalSearchParams<{ id: string; pay?: string; join?: string; change?: string; review?: string }>();
+  const { id, pay: payParam, join: joinParam, change: changeParam, review: reviewParam, followup: followUpParam } =
+    useLocalSearchParams<{ id: string; pay?: string; join?: string; change?: string; review?: string; followup?: string }>();
   const autoPay = payParam === '1';
   // From My Consultations: open the change-time sheet straight away.
   const autoChange = changeParam === '1';
@@ -73,6 +75,15 @@ export default function BookingScreen() {
   // after it, so it follows the card for a few seconds, until the user scrolls by hand.
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const reviewFollow = useRef<{ until: number } | 'off' | null>(null);
+  // The same for the follow-up reminder link (?followup=1, P12).
+  const followUpFollow = useRef<{ until: number } | 'off' | null>(null);
+  const keepInView = (e: LayoutChangeEvent, wanted: boolean, follow: typeof reviewFollow) => {
+    if (!wanted || follow.current === 'off') return;
+    const now = Date.now();
+    if (follow.current === null) follow.current = { until: now + 5_000 };
+    else if (now > follow.current.until) return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 16), animated: true });
+  };
   const [activeCall, setActiveCall] = useState<JoinResponse | null>(null);
   const chat = useMemo(() => consult.chat(id), [id]);
   const queryClient = useQueryClient();
@@ -177,6 +188,7 @@ export default function BookingScreen() {
       automaticallyAdjustKeyboardInsets
       onScrollBeginDrag={() => {
         reviewFollow.current = 'off';
+        followUpFollow.current = 'off';
       }}>
       {options}
       {decision.kind === 'pay' && (
@@ -326,13 +338,17 @@ export default function BookingScreen() {
               state={booking.review}
               onReviewed={() => void flow.refetch()}
               onStale={() => void flow.refetch()}
-              onLayout={(e) => {
-                if (reviewParam !== '1' || reviewFollow.current === 'off') return;
-                const now = Date.now();
-                if (reviewFollow.current === null) reviewFollow.current = { until: now + 5_000 };
-                else if (now > reviewFollow.current.until) return;
-                scrollRef.current?.scrollTo({ y: Math.max(0, e.nativeEvent.layout.y - 16), animated: true });
-              }}
+              onLayout={(e) => keepInView(e, reviewParam === '1', reviewFollow)}
+            />
+          ) : null}
+          {booking.followUp && booking.familyAccess !== 'pending' ? (
+            <FollowUpCard
+              followUp={booking.followUp}
+              doctorId={booking.doctorId}
+              doctorName={booking.doctorName}
+              patientId={booking.patientId}
+              canBook={!booking.familyAccess}
+              onLayout={(e) => keepInView(e, followUpParam === '1', followUpFollow)}
             />
           ) : null}
         </>

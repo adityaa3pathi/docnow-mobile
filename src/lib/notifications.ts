@@ -61,7 +61,8 @@ export const ANDROID_CHANNELS: Record<ChannelId, Notifications.NotificationChann
     },
     [CHANNEL_IDS.reminders]: {
         name: 'Appointment reminders',
-        description: 'A reminder 10 minutes before your consultation',
+        // Android shows the new description on the next app start (the channel's id stays the same).
+        description: 'A reminder before your consultation, and the day before a follow-up your doctor asked for',
         importance: AndroidImportance.DEFAULT,
         sound: 'default',
         lockscreenVisibility: AndroidNotificationVisibility.PRIVATE,
@@ -135,8 +136,8 @@ export function configureForegroundHandler() {
 // ── Push payloads from the server dispatcher ────────────
 
 /**
- * `data` of a push sent by the server: consultation pushes carry `{ url, channelId, kind,
- * consultationId }`; lab report pushes carry `{ url, channelId, type: 'LAB_REPORT_READY', reportId }`.
+ * `data` of a push sent by the server: consultation pushes (including P12's FOLLOW_UP_DUE) carry
+ * `{ url, channelId, kind, consultationId }`; lab report pushes carry `{ url, channelId, type: 'LAB_REPORT_READY', reportId }`.
  */
 export interface PushData {
     url?: string;

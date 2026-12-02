@@ -8,6 +8,7 @@ import {
     draftFromNote,
     durationDaysOf,
     emptyDraft,
+    isEmptyDraft,
     issueFromPad,
     LIMITS,
     medicineError,
@@ -149,6 +150,18 @@ describe('local draft auto-save format', () => {
             draft({ complaints: ['Fever', 'Cough'], diagnosis: 'URTI' }),
         );
         expect(draftFromNote(null)).toEqual(emptyDraft());
+    });
+
+    it('reads drafts saved before follow-ups existed, and keeps a follow-up (P12)', () => {
+        const { followUpOn: _a, followUpNote: _b, ...old } = draft({ diagnosis: 'URTI' });
+        expect(parseDraft(JSON.stringify({ v: 1, savedAt: now, draft: old }), now)).toEqual(draft({ diagnosis: 'URTI' }));
+        const d = draft({ followUpOn: '2026-12-16', followUpNote: 'Review' });
+        expect(parseDraft(serializeDraft(d, now), now)).toEqual(d);
+        expect(parseDraft(serializeDraft({ ...d, followUpOn: '16/12/2026' }, now), now)?.followUpOn).toBe('');
+        // A follow-up alone is worth keeping on the phone.
+        expect(isEmptyDraft(draft({ followUpOn: '2026-12-16' }))).toBe(false);
+        expect(draftFromNote({ complaints: null, findings: null, diagnosis: null, advice: null, followUpOn: '2026-12-16', followUpNote: 'Review' }))
+            .toEqual(draft({ followUpOn: '2026-12-16', followUpNote: 'Review' }));
     });
 });
 

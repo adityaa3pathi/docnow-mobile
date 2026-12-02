@@ -8,6 +8,7 @@
  *   docnow://records/report/<reportId>             patient opens a lab report
  *   docnow://consult/guest/<guestToken>            family member joins without signing in
  *   docnow://consult/review/<consultationId>       patient rates the doctor after the visit
+ *   docnow://consult/follow-up/<consultationId>    patient books the follow-up the doctor asked for (P12)
  *   https://docnow.in/call/<guestToken>            same, as a universal / app link
  *   docnow://consult/now                           patient's "Consult a Doc now" request (a Doc accepted)
  *   docnow://consult                               the Consult tab (e.g. no Doc was free)
@@ -18,6 +19,7 @@ export const DEEP_LINK_SCHEME = 'docnow';
 export type DeepLinkTarget =
     | { kind: 'consult-room'; id: string }
     | { kind: 'consult-review'; id: string }
+    | { kind: 'follow-up'; id: string }
     | { kind: 'doctor-consultation'; id: string }
     | { kind: 'prescription'; id: string }
     | { kind: 'report'; id: string }
@@ -42,6 +44,7 @@ const ID = /^[A-Za-z0-9-]{1,64}$/;
 const ROUTES: { prefix: readonly string[]; kind: IdKind }[] = [
     { prefix: ['consult', 'room'], kind: 'consult-room' },
     { prefix: ['consult', 'review'], kind: 'consult-review' },
+    { prefix: ['consult', 'follow-up'], kind: 'follow-up' },
     { prefix: ['doctor', 'consultations'], kind: 'doctor-consultation' },
     { prefix: ['records', 'prescription'], kind: 'prescription' },
     { prefix: ['records', 'report'], kind: 'report' },
@@ -90,6 +93,8 @@ export function deepLinkPath(target: DeepLinkTarget): string {
             return `/consult/booking/${target.id}?join=1`;
         case 'consult-review':
             return `/consult/booking/${target.id}?review=1`;
+        case 'follow-up':
+            return `/consult/booking/${target.id}?followup=1`;
         case 'doctor-consultation':
             return `/doctor/consultations/${target.id}`;
         case 'prescription':
@@ -115,6 +120,7 @@ export function deepLinkUrl(target: DeepLinkTarget): string {
     const segment = {
         'consult-room': 'consult/room',
         'consult-review': 'consult/review',
+        'follow-up': 'consult/follow-up',
         'doctor-consultation': 'doctor/consultations',
         prescription: 'records/prescription',
         report: 'records/report',

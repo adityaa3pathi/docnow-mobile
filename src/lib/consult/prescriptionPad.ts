@@ -3,6 +3,7 @@
  * The pad writes two server records: the consultation note (complaints, findings, diagnosis)
  * and the prescription itself (medicines, tests, advice). Limits mirror the server's zod schemas.
  */
+import { followUpError, type FollowUpRange } from './followUp';
 import type { ConsultRoomEvent, DoseTime, FoodTiming as ServerFoodTiming, Medicine, NoteInput, Prescription, PrescriptionInput, RecommendedTest } from './types';
 
 export const COMPLAINT_PRESETS = ['Fever', 'Cough', 'Headache', 'Cold', 'Body ache', 'Sore throat', 'Acidity', 'Hypertension', 'Diabetes follow-up'] as const;
@@ -34,6 +35,7 @@ export const LIMITS = {
     findings: 2000,
     diagnosis: 1000,
     advice: 2000,
+    followUpNote: 300,
 } as const;
 
 export interface PadMedicine {
@@ -54,9 +56,36 @@ export interface PadDraft {
     advice: string;
     medicines: PadMedicine[];
     tests: RecommendedTest[];
+    /** P12: the follow-up day (IST, YYYY-MM-DD), '' for none, and what it is for. */
+    followUpOn: string;
+    followUpNote: string;
 }
 
-export const emptyDraft = (): PadDraft => ({ complaints: [], findings: '', diagnosis: '', advice: '', medicines: [], tests: [] });
+/** What the pad knows besides the draft: the server's allowed follow-up days, and the follow-up the server holds now. */
+export interface PadContext {
+    /** Without it (an older server) the pad neither shows nor sends a follow-up. */
+    followUpRange?: FollowUpRange;
+    /** The follow-up on the server right now (from the record, then from each successful notes save). */
+    savedFollowUp?: { on: string | null; note: string | null };
+}
+
+/**
+ * The follow-up fields to send: only what changed from the server's copy. An unchanged day is never
+ * re-sent, so a day that has since passed does not block issuing; a day removed in the pad is cleared;
+ * no day and none saved leaves an old "in N days" note alone.
+ */
+export function followUpFields(d: PadDraft, ctx: PadContext): Pick<NoteInput, 'followUpOn' | 'followUpNote'> {
+    if (!ctx.followUpRange) return {};
+    const savedOn = ctx.savedFollowUp?.on ?? '';
+    const note = d.followUpNote.trim() || null;
+    if (d.followUpOn === savedOn) {
+        if (!d.followUpOn || note === (ctx.savedFollowUp?.note ?? null)) return {};
+        return { followUpNote: note };
+    }
+    return d.followUpOn ? { followUpOn: d.followUpOn, followUpNote: note } : { followUpOn: null, followUpNote: null };
+}
+
+export const emptyDraft = (): PadDraft => ({ complaints: [], findings: '', diagnosis: '', advice: '', medicines: [], tests: [], followUpOn: '', followUpNote: '' });
 
 /** The pad's dosage chips as the server's morning/afternoon/night times. */
 const DOSE_TIMES_OF: Record<Dosage, DoseTime[]> = {
@@ -83,7 +112,7 @@ export function durationDaysOf(text: string): number | null {
 }
 
 export function isEmptyDraft(d: PadDraft): boolean {
-    return !d.complaints.length && !d.findings.trim() && !d.diagnosis.trim() && !d.advice.trim() && !d.medicines.length && !d.tests.length;
+    return !d.complaints.length && !d.findings.trim() && !d.diagnosis.trim() && !d.advice.trim() && !d.medicines.length && !d.tests.length && !d.followUpOn;
 }
 
 /** Adds a complaint once (case-insensitive), or removes it if it is already there. */
@@ -122,7 +151,7 @@ export function medicineError(med: Pick<PadMedicine, 'name' | 'duration' | 'stre
  * The pad needs a medicine or a diagnosis to be clinically meaningful; the server additionally
  * refuses a prescription with no medicine, test or advice, so a diagnosis alone is not enough.
  */
-export function validatePad(d: PadDraft): string[] {
+export function validatePad(d: PadDraft, ctx: PadContext = {}): string[] {
     const errors: string[] = [];
     const hasMedicine = d.medicines.length > 0;
     if (!hasMedicine && !d.diagnosis.trim()) errors.push('Add at least one medicine or a diagnosis.');
@@ -138,6 +167,12 @@ export function validatePad(d: PadDraft): string[] {
     if (d.findings.trim().length > LIMITS.findings) errors.push('Examination notes are too long.');
     if (d.diagnosis.trim().length > LIMITS.diagnosis) errors.push('Diagnosis is too long.');
     if (d.advice.trim().length > LIMITS.advice) errors.push('Advice is too long.');
+    if (ctx.followUpRange) {
+        // A day the server already holds is not re-sent, so it is not re-checked either.
+        const followUp = d.followUpOn !== (ctx.savedFollowUp?.on ?? '') ? followUpError(d.followUpOn, ctx.followUpRange) : null;
+        if (followUp) errors.push(followUp);
+        if (d.followUpNote.trim().length > LIMITS.followUpNote) errors.push('The follow-up note is too long.');
+    }
     return errors;
 }
 
@@ -166,8 +201,8 @@ export interface IssuePayload {
 }
 
 /** The two request bodies, or the validation errors. Blank text fields are left out, not sent empty. */
-export function buildIssuePayload(d: PadDraft): { ok: true; payload: IssuePayload } | { ok: false; errors: string[] } {
-    const errors = validatePad(d);
+export function buildIssuePayload(d: PadDraft, ctx: PadContext = {}): { ok: true; payload: IssuePayload } | { ok: false; errors: string[] } {
+    const errors = validatePad(d, ctx);
     if (errors.length) return { ok: false, errors };
     const opt = (s: string) => (s.trim() ? s.trim() : undefined);
     const advice = opt(d.advice);
@@ -179,6 +214,7 @@ export function buildIssuePayload(d: PadDraft): { ok: true; payload: IssuePayloa
                 findings: opt(d.findings),
                 diagnosis: opt(d.diagnosis),
                 advice,
+                ...followUpFields(d, ctx),
             },
             prescription: {
                 medicines: d.medicines.map(toMedicine),
@@ -225,6 +261,9 @@ export function parseDraft(raw: string | null, now = Date.now()): PadDraft | nul
             advice: typeof d.advice === 'string' ? d.advice : '',
             medicines,
             tests,
+            // Drafts saved before P12 have no follow-up.
+            followUpOn: typeof d.followUpOn === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.followUpOn) ? d.followUpOn : '',
+            followUpNote: typeof d.followUpNote === 'string' ? d.followUpNote : '',
         };
     } catch {
         return null;
@@ -232,7 +271,9 @@ export function parseDraft(raw: string | null, now = Date.now()): PadDraft | nul
 }
 
 /** Seeds an empty pad from notes the doctor already saved on the server (e.g. from the web app). */
-export function draftFromNote(note: { complaints: string | null; findings: string | null; diagnosis: string | null; advice: string | null } | null): PadDraft {
+export function draftFromNote(
+    note: { complaints: string | null; findings: string | null; diagnosis: string | null; advice: string | null; followUpOn?: string | null; followUpNote?: string | null } | null,
+): PadDraft {
     const base = emptyDraft();
     if (!note) return base;
     return {
@@ -241,6 +282,8 @@ export function draftFromNote(note: { complaints: string | null; findings: strin
         findings: note.findings ?? '',
         diagnosis: note.diagnosis ?? '',
         advice: note.advice ?? '',
+        followUpOn: note.followUpOn ?? '',
+        followUpNote: note.followUpNote ?? '',
     };
 }
 
@@ -264,8 +307,8 @@ export type IssueOutcome =
  * Notes go first because the server locks them once a prescription exists. A failure to save notes
  * or issue throws (nothing was issued); a failed broadcast or completion does not undo the issue.
  */
-export async function issueFromPad(consultationId: string, draft: PadDraft, deps: IssueDeps): Promise<IssueOutcome> {
-    const built = buildIssuePayload(draft);
+export async function issueFromPad(consultationId: string, draft: PadDraft, deps: IssueDeps, ctx: PadContext = {}): Promise<IssueOutcome> {
+    const built = buildIssuePayload(draft, ctx);
     if (!built.ok) return built;
     const { notes, prescription } = built.payload;
 

@@ -128,6 +128,15 @@ export interface CreateBookingResponse {
     holdExpiresAt: string;
 }
 
+/** The doctor's follow-up on a completed visit, and the next visit with them once it is booked. */
+export interface BookingFollowUp {
+    /** IST day, YYYY-MM-DD; null on old notes that only say "in N days". */
+    on: string | null;
+    days: number | null;
+    note: string | null;
+    booked: { consultationId: string; startsAt: string } | null;
+}
+
 export interface BookingView extends CreateBookingResponse {
     startsAt: string;
     endsAt: string;
@@ -181,6 +190,8 @@ export interface BookingView extends CreateBookingResponse {
     recordSharing?: RecordSharing;
     /** Rating the doctor after the visit (detail view; not for a pending family link). */
     review?: BookingReviewState;
+    /** P12: the follow-up the doctor asked for, once the visit is completed (detail view). */
+    followUp?: BookingFollowUp | null;
 }
 
 /** "Let the doctor see my health record" on one booking. */
@@ -262,6 +273,7 @@ export interface DoctorPatientDetail {
     visits: {
         id: string; startsAt: string; endsAt: string; status: ConsultationStatus; type: ConsultationType;
         complaints: string | null; diagnosis: string | null; followUpDays: number | null;
+        followUpOn?: string | null; followUpNote?: string | null;
         prescription: { id: string; version: number; issuedAt: string } | null;
     }[];
 }
@@ -582,7 +594,11 @@ export interface ConsultNote {
     findings: string | null;
     diagnosis: string | null;
     advice: string | null;
+    /** Old notes only ("in N days"); new notes set followUpOn instead. */
     followUpDays: number | null;
+    /** P12: the follow-up day (IST, YYYY-MM-DD) and what it is for. */
+    followUpOn?: string | null;
+    followUpNote?: string | null;
     updatedAt: string;
 }
 
@@ -592,6 +608,9 @@ export interface NoteInput {
     diagnosis?: string;
     advice?: string;
     followUpDays?: number | null;
+    /** A day sets the follow-up (and clears the old days number); null removes it. Left out: unchanged. */
+    followUpOn?: string | null;
+    followUpNote?: string | null;
 }
 
 export interface CartAddResult {
@@ -641,6 +660,8 @@ export interface DoctorConsultationRecord {
     attachedReports?: { id: string; label: string; isFullReport: boolean; date: string; viewToken: string }[];
     /** Photos / PDFs of outside records the booker uploaded (signed links, about an hour). */
     attachments?: ConsultAttachment[];
+    /** The days the follow-up date may be set on (IST, YYYY-MM-DD). Older servers leave it out. */
+    followUpRange?: { min: string; max: string };
     note: ConsultNote | null;
     /** The current (unvoided) version, if one has been issued. */
     prescription: Prescription | null;

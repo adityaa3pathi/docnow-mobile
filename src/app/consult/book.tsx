@@ -27,7 +27,8 @@ import type { ConsultPromoQuote, DoctorPublicProfile, Slot } from '@/lib/consult
 import { allergyState, isSelfPerson } from '@/lib/health';
 
 export default function BookScreen() {
-  const { doctorId, slotId } = useLocalSearchParams<{ doctorId?: string; slotId?: string }>();
+  // A follow-up (P12) is booked for the same person as the visit it follows.
+  const { doctorId, slotId, patientId: wantedPatientId } = useLocalSearchParams<{ doctorId?: string; slotId?: string; patientId?: string }>();
   const { user, signOut } = useAuth();
   const userId = user?.id;
 
@@ -94,10 +95,10 @@ export default function BookScreen() {
 
   const backToDoctor = useCallback(
     (notice: string) => {
-      if (doctorId) router.replace({ pathname: '/consult/doctor/[id]', params: { id: doctorId, notice } });
+      if (doctorId) router.replace({ pathname: '/consult/doctor/[id]', params: { id: doctorId, notice, ...(wantedPatientId ? { patientId: wantedPatientId } : {}) } });
       else router.replace('/');
     },
-    [doctorId],
+    [doctorId, wantedPatientId],
   );
 
   useEffect(() => {
@@ -129,7 +130,7 @@ export default function BookScreen() {
         setDoctor(d);
         setSlot(found);
         setPeople(sorted);
-        setPersonId((cur) => cur || sorted[0]?.id || '');
+        setPersonId((cur) => cur || sorted.find((p) => p.id === wantedPatientId)?.id || sorted[0]?.id || '');
       } catch (e) {
         if (!alive) return;
         if (errorStatus(e) === 404) backToDoctor('slot_gone');
@@ -139,7 +140,7 @@ export default function BookScreen() {
     return () => {
       alive = false;
     };
-  }, [userId, doctorId, slotId, backToDoctor, attempt]);
+  }, [userId, doctorId, slotId, backToDoctor, attempt, wantedPatientId]);
 
   const person = people?.find((p) => p.id === personId) ?? null;
   const shareRecord = !!sharedFor[personId];

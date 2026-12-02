@@ -131,6 +131,16 @@ describe('deep-link parser', () => {
         expect(parseDeepLink(deepLinkUrl({ kind: 'consult-review', id: UUID }))).toEqual({ kind: 'consult-review', id: UUID });
     });
 
+    it('opens the follow-up card on the booking from the day-before reminder (P12)', () => {
+        // The exact payload the server's followUpPush sends.
+        const data = { url: `docnow://consult/follow-up/${UUID}`, channelId: 'reminders', kind: 'FOLLOW_UP_DUE', consultationId: UUID };
+        expect(targetFromNotificationData(data)).toEqual({ kind: 'follow-up', id: UUID });
+        expect(deepLinkPath({ kind: 'follow-up', id: UUID })).toBe(`/consult/booking/${UUID}?followup=1`);
+        expect(parseDeepLink(deepLinkUrl({ kind: 'follow-up', id: UUID }))).toEqual({ kind: 'follow-up', id: UUID });
+        expect(parseDeepLink('docnow://consult/follow-up/../x')).toBeNull();
+        expect(queryKeysForPush(data)).toEqual([['consult', 'bookings']]);
+    });
+
     it('opens the instant-consult pages the server pushes (P10)', () => {
         expect(parseDeepLink('docnow://consult/now')).toEqual({ kind: 'consult-now' });
         expect(parseDeepLink('docnow://consult')).toEqual({ kind: 'consult-home' });

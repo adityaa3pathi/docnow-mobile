@@ -8,6 +8,7 @@ import { Colors, Radius, Type } from '@/constants/theme';
 import { doctor, friendlyError } from '@/lib/consult/api';
 import { doctorStatusLabel } from '@/lib/consult/doctorConsultations';
 import { formatIstDateTime } from '@/lib/consult/time';
+import { followUpLine } from '@/lib/consult/followUp';
 
 const TYPE_LABEL = { VIDEO: 'Video', AUDIO: 'Audio', CHAT: 'Chat' } as const;
 
@@ -52,7 +53,7 @@ export default function DoctorPatientScreen() {
               {v.diagnosis ? <Text style={styles.body}><Text style={styles.strong}>Diagnosis: </Text>{v.diagnosis}</Text> : null}
               {!v.diagnosis && v.complaints ? <Text style={styles.body}><Text style={styles.strong}>Complaints: </Text>{v.complaints}</Text> : null}
               {v.prescription ? <Text style={styles.rx}>📄 Prescription v{v.prescription.version}</Text> : null}
-              {v.followUpDays ? <Text style={styles.small}>Follow-up advised in {v.followUpDays} days</Text> : null}
+              {followUpLine(v) ? <Text style={styles.small}>{followUpLine(v)}</Text> : null}
             </View>
             <View style={styles.side}>
               <Badge tone={status.tone}>{status.label}</Badge>
