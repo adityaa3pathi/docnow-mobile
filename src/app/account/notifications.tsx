@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-nat
 
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Notice } from '@/components/doctor/ui';
+import { NotificationPrompt } from '@/components/notifications/notification-prompt';
 import { Colors, Radius, Space, Type } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
 import { DOSE_SLOTS, clockLabel, slotWord, stepTime, type DoseSlot, type NotificationPreferences } from '@/lib/consult/medicineReminders';
@@ -71,6 +72,9 @@ export default function NotificationsScreen() {
         </View>
       </View>
 
+      {p.medicineRemindersOn ? (
+        <NotificationPrompt title="Turn on notifications for reminders" body="Medicine reminders come as notifications. Turn them on so you get them." />
+      ) : null}
       <View style={[styles.card, !p.medicineRemindersOn && styles.dim]}>
         <Text style={styles.title} accessibilityRole="header">Dose times</Text>
         {DOSE_SLOTS.map((slot) => {
@@ -78,7 +82,8 @@ export default function NotificationsScreen() {
           const time = p.times[slot];
           const earlier = stepTime(time, -STEP, p.bands[slot]);
           const later = stepTime(time, STEP, p.bands[slot]);
-          const off = saving !== null || !p.medicineRemindersOn;
+          // Times can be set while reminders are off, ready for when they go back on.
+          const off = saving !== null;
           return (
             <View key={slot} style={styles.timeRow} testID={`time-${slot}`}>
               <View style={styles.rowText}>
@@ -107,7 +112,7 @@ export default function NotificationsScreen() {
         })}
         {DOSE_SLOTS.some((s) => p.times[s] !== p.defaults[s]) ? (
           <Pressable
-            disabled={saving !== null || !p.medicineRemindersOn}
+            disabled={saving !== null}
             onPress={() => void save('reset', { times: p.defaults })}
             accessibilityRole="button"
             accessibilityLabel="Reset dose times">

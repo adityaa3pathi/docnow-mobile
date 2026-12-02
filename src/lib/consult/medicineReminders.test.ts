@@ -31,6 +31,7 @@ describe('medicine reminder wording', () => {
         };
         expect(remindersStatus(base)).toBe('Get a reminder at each dose time until Thu, 10 Dec.');
         expect(remindersStatus({ ...base, enabled: true })).toMatch(/^On until Thu, 10 Dec\. .* one 2 days before a course of 7 days or more/);
+        expect(remindersStatus({ ...base, enabled: true, refill: { daysBefore: 1, minCourseDays: 7 } })).toContain('one 1 day before');
         expect(remindersStatus({ ...base, enabled: true, medicineRemindersOn: false })).toMatch(/turned off in your notification settings/);
         expect(remindersStatus({ ...base, ended: true })).toBe('This course of medicines has ended.');
         expect(remindersStatus({ ...base, endsOn: null })).toMatch(/nothing to remind/);
@@ -44,5 +45,8 @@ describe('medicine reminder wording', () => {
         expect(stepTime('23:00', 15, night)).toBeNull();
         expect(stepTime('18:00', -15, night)).toBeNull();
         expect(stepTime('08:05', -15, { from: '05:00', to: '11:00' })).toBe('07:50');
+        // A time saved outside the band never moves the wrong way.
+        expect(stepTime('04:30', -15, { from: '05:00', to: '11:00' })).toBeNull();
+        expect(stepTime('04:30', 15, { from: '05:00', to: '11:00' })).toBe('05:00');
     });
 });

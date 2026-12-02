@@ -75,14 +75,19 @@ export function remindersStatus(r: MedicineReminders): string {
     if (r.ended) return 'This course of medicines has ended.';
     if (!r.enabled) return `Get a reminder at each dose time until ${shortDay(r.endsOn)}.`;
     if (!r.medicineRemindersOn) return 'Medicine reminders are turned off in your notification settings, so none will come.';
-    return `On until ${shortDay(r.endsOn)}. You get a reminder at each dose time, and one ${r.refill.daysBefore} days before a course of ${r.refill.minCourseDays} days or more runs out.`;
+    const days = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
+    return `On until ${shortDay(r.endsOn)}. You get a reminder at each dose time, and one ${days(r.refill.daysBefore)} before a course of ${days(r.refill.minCourseDays)} or more runs out.`;
 }
 
 const toMinutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
 const toHhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
-/** The time `step` minutes later (or earlier, when negative), kept inside the slot's band; null at the edge. */
+/**
+ * The time `step` minutes later (or earlier, when negative), kept inside the slot's band; null at the
+ * edge, and null when keeping it in the band would move it the other way (a time saved outside it).
+ */
 export function stepTime(hhmm: string, step: number, band: { from: string; to: string }): string | null {
-    const next = Math.min(Math.max(toMinutes(hhmm) + step, toMinutes(band.from)), toMinutes(band.to));
-    return next === toMinutes(hhmm) ? null : toHhmm(next);
+    const now = toMinutes(hhmm);
+    const next = Math.min(Math.max(now + step, toMinutes(band.from)), toMinutes(band.to));
+    return next === now || Math.sign(next - now) !== Math.sign(step) ? null : toHhmm(next);
 }

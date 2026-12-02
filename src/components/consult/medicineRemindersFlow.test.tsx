@@ -76,7 +76,7 @@ const view = (over: Partial<MedicineReminders> = {}): MedicineReminders => ({
 });
 const prefs = (over: Partial<NotificationPreferences> = {}): NotificationPreferences => ({
   medicineRemindersOn: true, times: TIMES, defaults: { MORNING: '08:00', AFTERNOON: '14:00', NIGHT: '21:00' },
-  bands: { MORNING: { from: '05:00', to: '11:00' }, AFTERNOON: { from: '12:00', to: '17:00' }, NIGHT: { from: '18:00', to: '23:00' } }, ...over,
+  bands: { MORNING: { from: '05:00', to: '11:00' }, AFTERNOON: { from: '12:00', to: '17:00' }, NIGHT: { from: '18:00', to: '22:30' } }, ...over,
 });
 const HOUR = 3_600_000;
 const later = (ms: number) => new Date(Date.now() + ms).toISOString();
@@ -153,6 +153,22 @@ describe('Medicine reminders card', () => {
     expect(get).not.toHaveBeenCalled();
   });
 
+  it('says paused when the master switch is off, and keeps its data when a refresh fails', async () => {
+    const get = vi.spyOn(consult, 'medicineReminders').mockResolvedValue(view({ enabled: true, medicineRemindersOn: false }));
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await render(<QueryClientProvider client={client}><MedicineRemindersCard bookingId="c1" /></QueryClientProvider>);
+    await settle();
+    expect(text()).toContain('Medicine reminders paused');
+    expect(byLabel('Change reminder times')!.textContent).toBe('Turn medicine reminders back on');
+    get.mockRejectedValue(new Error('offline'));
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: ['consult', 'medicine-reminders'] });
+    });
+    await settle();
+    expect($('medicine-reminders-card')).not.toBeNull();
+    expect(text()).toContain('Paracetamol 650 mg');
+  });
+
   it('stays hidden when the booking has no prescription for reminders (404)', async () => {
     vi.spyOn(consult, 'medicineReminders').mockRejectedValue({ isAxiosError: true, response: { status: 404, data: { error: 'No prescription yet' } } });
     await render(withQuery(<MedicineRemindersCard bookingId="c1" />));
@@ -185,8 +201,18 @@ describe('Profile › Notifications', () => {
     expect(save).toHaveBeenLastCalledWith({ medicineRemindersOn: false });
   });
 
+  it('lets the times be set while reminders are off', async () => {
+    vi.spyOn(consult, 'notificationPreferences').mockResolvedValue(prefs({ medicineRemindersOn: false }));
+    const save = vi.spyOn(consult, 'saveNotificationPreferences').mockResolvedValue(prefs({ medicineRemindersOn: false, times: { ...TIMES, MORNING: '07:45' } }));
+    await render(withQuery(<NotificationsScreen />));
+    await settle();
+    await tapLabel('morning 15 minutes earlier');
+    await settle();
+    expect(save).toHaveBeenCalledWith({ times: { MORNING: '07:45' } });
+  });
+
   it('cannot step past the end of a band', async () => {
-    vi.spyOn(consult, 'notificationPreferences').mockResolvedValue(prefs({ times: { ...TIMES, NIGHT: '23:00' } }));
+    vi.spyOn(consult, 'notificationPreferences').mockResolvedValue(prefs({ times: { ...TIMES, NIGHT: '22:30' } }));
     await render(withQuery(<NotificationsScreen />));
     await settle();
     expect(byLabel('night 15 minutes later')!.getAttribute('aria-disabled')).toBe('true');

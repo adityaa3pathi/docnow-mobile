@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { ActionButton, Notice } from '@/components/doctor/ui';
+import { NotificationPrompt } from '@/components/notifications/notification-prompt';
 import { Colors, Radius, Space, Type } from '@/constants/theme';
 import { consult, errorStatus, friendlyError } from '@/lib/consult/api';
 import { UNSCHEDULED, courseLine, remindersStatus, slotsLine, type MedicineReminders } from '@/lib/consult/medicineReminders';
@@ -31,11 +32,12 @@ export function MedicineRemindersCard({ bookingId, onLayout }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (query.isError) {
+  const state = query.data;
+  // A failed background refresh keeps the card it already has.
+  if (!state && query.isError) {
     if (errorStatus(query.error) === 404) return null;
     return <Notice tone="error">{friendlyError(query.error, 'Could not load medicine reminders.')}</Notice>;
   }
-  const state = query.data;
   if (!state || !state.medicines.length) return null;
 
   async function set(enabled: boolean) {
@@ -53,7 +55,9 @@ export function MedicineRemindersCard({ bookingId, onLayout }: Props) {
   const canTurnOn = !!state.endsOn && !state.ended;
   return (
     <View style={styles.card} onLayout={onLayout} testID="medicine-reminders-card">
-      <Text style={styles.title} accessibilityRole="header">Medicine reminders {state.enabled ? 'on' : 'off'}</Text>
+      <Text style={styles.title} accessibilityRole="header">
+        Medicine reminders {!state.enabled ? 'off' : state.medicineRemindersOn ? 'on' : 'paused'}
+      </Text>
       <Text style={styles.body} testID="medicine-reminders-status">{remindersStatus(state)}</Text>
       {state.medicines.map((m) => (
         <View key={m.index} style={styles.medicine}>
@@ -73,8 +77,12 @@ export function MedicineRemindersCard({ bookingId, onLayout }: Props) {
       ) : canTurnOn ? (
         <ActionButton label="Remind me" busyLabel="Turning on..." busy={busy} onPress={() => void set(true)} />
       ) : null}
+      {state.enabled && state.medicineRemindersOn ? (
+        // Shows itself only while the phone's notifications are off for DocNow.
+        <NotificationPrompt title="Turn on notifications for reminders" body="Medicine reminders come as notifications. Turn them on so you get them." />
+      ) : null}
       <Pressable onPress={() => router.push('/account/notifications')} accessibilityRole="link" accessibilityLabel="Change reminder times">
-        <Text style={styles.link}>Change reminder times</Text>
+        <Text style={styles.link}>{state.enabled && !state.medicineRemindersOn ? 'Turn medicine reminders back on' : 'Change reminder times'}</Text>
       </Pressable>
       {error ? <Notice tone="error">{error}</Notice> : null}
     </View>
