@@ -9,6 +9,7 @@
  *   docnow://consult/guest/<guestToken>            family member joins without signing in
  *   docnow://consult/review/<consultationId>       patient rates the doctor after the visit
  *   docnow://consult/follow-up/<consultationId>    patient books the follow-up the doctor asked for (P12)
+ *   docnow://consult/medicines/<consultationId>    medicine and refill reminders: the booking's reminder card (P12)
  *   https://docnow.in/call/<guestToken>            same, as a universal / app link
  *   docnow://consult/now                           patient's "Consult a Doc now" request (a Doc accepted)
  *   docnow://consult                               the Consult tab (e.g. no Doc was free)
@@ -20,6 +21,7 @@ export type DeepLinkTarget =
     | { kind: 'consult-room'; id: string }
     | { kind: 'consult-review'; id: string }
     | { kind: 'follow-up'; id: string }
+    | { kind: 'medicines'; id: string }
     | { kind: 'doctor-consultation'; id: string }
     | { kind: 'prescription'; id: string }
     | { kind: 'report'; id: string }
@@ -45,6 +47,7 @@ const ROUTES: { prefix: readonly string[]; kind: IdKind }[] = [
     { prefix: ['consult', 'room'], kind: 'consult-room' },
     { prefix: ['consult', 'review'], kind: 'consult-review' },
     { prefix: ['consult', 'follow-up'], kind: 'follow-up' },
+    { prefix: ['consult', 'medicines'], kind: 'medicines' },
     { prefix: ['doctor', 'consultations'], kind: 'doctor-consultation' },
     { prefix: ['records', 'prescription'], kind: 'prescription' },
     { prefix: ['records', 'report'], kind: 'report' },
@@ -95,6 +98,8 @@ export function deepLinkPath(target: DeepLinkTarget): string {
             return `/consult/booking/${target.id}?review=1`;
         case 'follow-up':
             return `/consult/booking/${target.id}?followup=1`;
+        case 'medicines':
+            return `/consult/booking/${target.id}?medicines=1`;
         case 'doctor-consultation':
             return `/doctor/consultations/${target.id}`;
         case 'prescription':
@@ -121,6 +126,7 @@ export function deepLinkUrl(target: DeepLinkTarget): string {
         'consult-room': 'consult/room',
         'consult-review': 'consult/review',
         'follow-up': 'consult/follow-up',
+        medicines: 'consult/medicines',
         'doctor-consultation': 'doctor/consultations',
         prescription: 'records/prescription',
         report: 'records/report',

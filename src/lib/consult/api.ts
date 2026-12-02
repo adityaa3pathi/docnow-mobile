@@ -4,6 +4,7 @@ import { isAxiosError } from 'axios';
 import { api, errorMessage } from '@/lib/api';
 import type { ChatApi, ChatMessage, ChatThread } from './chat';
 import { CONSENT_VERSION, RECORD_SHARE_VERSION } from './consent';
+import type { MedicineReminders, NotificationPreferences, ReminderTimes } from './medicineReminders';
 import type { DoctorMonth } from './settlement';
 import type {
     AvailabilityWindow, BookingView, CancelPreview, CancelResult, CartAddResult, ConsultNote, ConsultationStatus,
@@ -87,6 +88,13 @@ export const consult = {
     setRecordSharing: (id: string, share: boolean) =>
         put<RecordSharing>(`/api/consult/bookings/${id}/record-sharing`, { share, consentVersion: RECORD_SHARE_VERSION, channel: 'app' }),
     bookings: () => get<BookingView[]>('/api/consult/bookings'),
+    /** P12 S2: this prescription's reminder schedule and whether this person gets the reminders. */
+    medicineReminders: (id: string) => get<MedicineReminders>(`/api/consult/bookings/${id}/medicine-reminders`),
+    setMedicineReminders: (id: string, enabled: boolean) => put<MedicineReminders>(`/api/consult/bookings/${id}/medicine-reminders`, { enabled }),
+    /** The person's reminder settings: the master switch and their dose times. */
+    notificationPreferences: () => get<NotificationPreferences>('/api/consult/notification-preferences'),
+    saveNotificationPreferences: (body: { medicineRemindersOn?: boolean; times?: Partial<ReminderTimes> }) =>
+        put<NotificationPreferences>('/api/consult/notification-preferences', body),
     booking: (id: string) => get<BookingView>(`/api/consult/bookings/${id}`, { timeout: 10_000 }),
     verify: (id: string, body: { razorpay_order_id?: string; razorpay_payment_id: string; razorpay_signature: string }) =>
         post<VerifyResponse>(`/api/consult/bookings/${id}/verify`, body),
