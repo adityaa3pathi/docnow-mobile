@@ -15,6 +15,7 @@ import { PrescriptionTimeline } from '@/components/consult/prescription-timeline
 import { QuestionsNotepad } from '@/components/consult/questions-notepad';
 import { RateDoctorCard } from '@/components/consult/rate-doctor-card';
 import { FollowUpCard } from '@/components/consult/follow-up-card';
+import { MedicineRemindersCard } from '@/components/consult/medicine-reminders-card';
 import { InCallDelay, WaitingRoom } from '@/components/consult/waiting-room';
 import { RecordSharingCard } from '@/components/records/record-sharing-card';
 import { CheckingNotice, ConfirmingNotice, PaymentStatus } from '@/components/consult/payment-status';
@@ -58,8 +59,8 @@ function RefundLine({ booking }: { booking: BookingView }) {
 }
 
 export default function BookingScreen() {
-  const { id, pay: payParam, join: joinParam, change: changeParam, review: reviewParam, followup: followUpParam } =
-    useLocalSearchParams<{ id: string; pay?: string; join?: string; change?: string; review?: string; followup?: string }>();
+  const { id, pay: payParam, join: joinParam, change: changeParam, review: reviewParam, followup: followUpParam, medicines: medicinesParam } =
+    useLocalSearchParams<{ id: string; pay?: string; join?: string; change?: string; review?: string; followup?: string; medicines?: string }>();
   const autoPay = payParam === '1';
   // From My Consultations: open the change-time sheet straight away.
   const autoChange = changeParam === '1';
@@ -77,6 +78,8 @@ export default function BookingScreen() {
   const reviewFollow = useRef<{ until: number } | 'off' | null>(null);
   // The same for the follow-up reminder link (?followup=1, P12).
   const followUpFollow = useRef<{ until: number } | 'off' | null>(null);
+  // And for medicine and refill reminders (?medicines=1, P12 S2).
+  const medicinesFollow = useRef<{ until: number } | 'off' | null>(null);
   const keepInView = (e: LayoutChangeEvent, wanted: boolean, follow: typeof reviewFollow) => {
     if (!wanted || follow.current === 'off') return;
     const now = Date.now();
@@ -121,6 +124,10 @@ export default function BookingScreen() {
   // While waiting, re-read the booking so "doctor is in the room" and late options appear on time.
   const pollBooking = useEffectEvent(() => void flow.refetch());
   const inCall = activeCall !== null;
+  // P12 S2: not for a family member who has not accepted the booking yet (the server would 404 anyway).
+  const medicineCard = booking && booking.familyAccess !== 'pending' ? (
+    <MedicineRemindersCard bookingId={booking.consultationId} onLayout={(e) => keepInView(e, medicinesParam === '1', medicinesFollow)} />
+  ) : null;
   useEffect(() => {
     if (!waiting || inCall) return;
     const t = setInterval(pollBooking, 10_000);
@@ -189,6 +196,7 @@ export default function BookingScreen() {
       onScrollBeginDrag={() => {
         reviewFollow.current = 'off';
         followUpFollow.current = 'off';
+        medicinesFollow.current = 'off';
       }}>
       {options}
       {decision.kind === 'pay' && (
@@ -318,11 +326,17 @@ export default function BookingScreen() {
             <>
               <PrescriptionTimeline booking={booking} onRefresh={() => void flow.refetch()} />
               {booking.hasPrescription || booking.rxStatus === 'ISSUED' ? (
-                <PatientPrescription bookingId={booking.consultationId} />
+                <>
+                  <PatientPrescription bookingId={booking.consultationId} />
+                  {medicineCard}
+                </>
               ) : null}
             </>
           ) : booking.hasPrescription ? (
-            <PatientPrescription bookingId={booking.consultationId} />
+            <>
+              <PatientPrescription bookingId={booking.consultationId} />
+              {medicineCard}
+            </>
           ) : booking.status === 'IN_PROGRESS' || booking.status === 'WAITING' ? (
             <View style={styles.waitingCard}>
               <Text style={styles.waitingText}>Your prescription will appear here once the doctor signs and issues it.</Text>

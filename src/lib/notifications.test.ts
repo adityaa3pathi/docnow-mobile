@@ -141,6 +141,18 @@ describe('deep-link parser', () => {
         expect(queryKeysForPush(data)).toEqual([['consult', 'bookings']]);
     });
 
+    it('opens the medicine reminder card on the booking from dose and refill pushes (P12 S2)', () => {
+        // The exact payload the server's dosePush and refillPush send.
+        for (const kind of ['MEDICINE_DUE', 'REFILL_DUE']) {
+            const data = { url: `docnow://consult/medicines/${UUID}`, channelId: 'reminders', kind, consultationId: UUID };
+            expect(targetFromNotificationData(data)).toEqual({ kind: 'medicines', id: UUID });
+            expect(queryKeysForPush(data)).toEqual([['consult', 'bookings']]);
+        }
+        expect(deepLinkPath({ kind: 'medicines', id: UUID })).toBe(`/consult/booking/${UUID}?medicines=1`);
+        expect(parseDeepLink(deepLinkUrl({ kind: 'medicines', id: UUID }))).toEqual({ kind: 'medicines', id: UUID });
+        expect(parseDeepLink('docnow://consult/medicines/a/b')).toBeNull();
+    });
+
     it('opens the instant-consult pages the server pushes (P10)', () => {
         expect(parseDeepLink('docnow://consult/now')).toEqual({ kind: 'consult-now' });
         expect(parseDeepLink('docnow://consult')).toEqual({ kind: 'consult-home' });
