@@ -33,6 +33,7 @@ import {
   type PadMedicine,
 } from '@/lib/consult/prescriptionPad';
 import { medicineParts } from '@/lib/consult/medicine';
+import { FOLLOW_UP_PRESETS, formatFollowUpDay, presetDay, stepDay, type FollowUpRange } from '@/lib/consult/followUp';
 import type { ConsultNote, ConsultRoomEvent, Prescription } from '@/lib/consult/types';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';
 import { catalogApi } from '@/lib/tests/api';
@@ -56,6 +57,8 @@ interface Props {
   onIssued: (result: IssuedResult) => void;
   /** The patient's allergies, shown on top of the pad. */
   patient?: { allergies?: string[]; allergiesConfirmedAt?: string | null };
+  /** The days a follow-up may be set on, from the server. Without it (older server) the pad has no follow-up. */
+  followUpRange?: FollowUpRange;
 }
 
 interface Builder {
@@ -100,11 +103,77 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
 }
 
 /**
+ * P12: when the doctor wants to see the patient again. Quick picks plus a day back / forward, so
+ * no native date picker is needed. Saved with the notes when the prescription is issued.
+ */
+function FollowUpSection({ range, day, note, onDay, onNote }: {
+  range: FollowUpRange;
+  day: string;
+  note: string;
+  onDay: (day: string) => void;
+  onNote: (text: string) => void;
+}) {
+  const pick = (next: string) => {
+    hapticImpact(ImpactFeedbackStyle.Light);
+    onDay(next);
+  };
+  const label = day ? formatFollowUpDay(day) : '';
+  return (
+    <Section title="Follow-up" hint="Optional">
+      <View style={styles.chips}>
+        {FOLLOW_UP_PRESETS.map((p) => {
+          const target = presetDay(range, p.days);
+          return <Chip key={p.label} label={p.label} selected={day === target} onPress={() => pick(day === target ? '' : target)} testID={`followup-${p.days}`} />;
+        })}
+      </View>
+      {day ? (
+        <>
+          <View style={styles.inlineRow}>
+            <Pressable
+              style={[styles.smallBtn, day <= range.min && styles.addBtnOff]}
+              disabled={day <= range.min}
+              onPress={() => pick(stepDay(day, -1, range))}
+              accessibilityRole="button"
+              accessibilityLabel="One day earlier">
+              <Text style={styles.smallBtnText}>‹</Text>
+            </Pressable>
+            <Text style={[styles.flex, styles.followUpDay]} accessibilityLiveRegion="polite" testID="followup-day">{label}</Text>
+            <Pressable
+              style={[styles.smallBtn, day >= range.max && styles.addBtnOff]}
+              disabled={day >= range.max}
+              onPress={() => pick(stepDay(day, 1, range))}
+              accessibilityRole="button"
+              accessibilityLabel="One day later">
+              <Text style={styles.smallBtnText}>›</Text>
+            </Pressable>
+            <Pressable onPress={() => pick('')} accessibilityRole="button" accessibilityLabel="Remove the follow-up">
+              <Text style={styles.link}>Remove</Text>
+            </Pressable>
+          </View>
+          <TextInput
+            style={styles.input}
+            value={note}
+            onChangeText={onNote}
+            placeholder="Follow-up for (optional), e.g. Review sugar readings"
+            placeholderTextColor={Colors.mutedForeground}
+            maxLength={LIMITS.followUpNote}
+            accessibilityLabel="What the follow-up is for"
+          />
+          <Text style={styles.hint}>The patient gets a reminder to book with you the day before.</Text>
+        </>
+      ) : (
+        <Text style={styles.hint}>Pick when you want to see the patient again. They get a reminder to book with you the day before.</Text>
+      )}
+    </Section>
+  );
+}
+
+/**
  * The doctor's writing surface. Works inline on the consultation page and inside the call's
  * bottom sheet. Everything typed is saved on this phone every 5 seconds, so a dropped call or a
  * closed app never loses a half-written prescription; the draft is deleted once issued.
  */
-export function PrescriptionPad({ consultationId, initialNote, publish, completeOnIssue, onIssued, patient }: Props) {
+export function PrescriptionPad({ consultationId, initialNote, publish, completeOnIssue, onIssued, patient, followUpRange }: Props) {
   const [draft, setDraft] = useState<PadDraft>(() => draftFromNote(initialNote ?? null));
   const [builder, setBuilder] = useState<Builder>(freshBuilder);
   const [builderError, setBuilderError] = useState<string | null>(null);
@@ -117,6 +186,8 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // A day already on the server: clearing it in the pad must clear it there too.
+  const padContext = { followUpRange, followUpSaved: !!initialNote?.followUpOn };
   const latest = useRef(draft);
   const dirty = useRef(false);
   const loaded = useRef(false);
@@ -255,7 +326,7 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
         issue: doctor.issuePrescription,
         publish,
         complete: completeOnIssue ? doctor.end : undefined,
-      });
+      }, padContext);
       if (!outcome.ok) {
         setErrors(outcome.errors);
         hapticNotify(NotificationFeedbackType.Error);
@@ -274,7 +345,7 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
   }
 
   function confirmIssue() {
-    const problems = validatePad(draft);
+    const problems = validatePad(draft, padContext);
     if (problems.length) {
       setErrors(problems);
       hapticNotify(NotificationFeedbackType.Warning);
@@ -542,6 +613,16 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
         />
       </Section>
 
+      {followUpRange ? (
+        <FollowUpSection
+          range={followUpRange}
+          day={draft.followUpOn}
+          note={draft.followUpNote}
+          onDay={(day) => update((d) => ({ ...d, followUpOn: day, followUpNote: day ? d.followUpNote : '' }))}
+          onNote={(text) => update((d) => ({ ...d, followUpNote: text }))}
+        />
+      ) : null}
+
       {errors.length ? (
         <View style={styles.errorBox} accessibilityRole="alert" testID="rx-errors">
           {errors.map((e) => (
@@ -624,5 +705,6 @@ const styles = StyleSheet.create({
   addedText: { color: Colors.success },
   errorBox: { gap: 4, padding: 12, borderRadius: Radius.md, backgroundColor: Colors.destructiveTint },
   errorText: { color: Colors.destructive, fontSize: 13, fontWeight: '600' },
+  followUpDay: { fontSize: 15, fontWeight: '700', color: Colors.foreground, textAlign: 'center' },
   savedLine: { fontSize: 12, color: Colors.mutedForeground, textAlign: 'center' },
 });

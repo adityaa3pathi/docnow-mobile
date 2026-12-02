@@ -323,6 +323,7 @@ export default function DoctorConsultationScreen() {
             consultationId={record.id}
             initialNote={record.note}
             patient={record.patient}
+            followUpRange={record.followUpRange}
             completeOnIssue={record.status === 'IN_PROGRESS' && !!record.patientJoinedAt}
             onIssued={handleIssued}
           />
@@ -350,6 +351,7 @@ export default function DoctorConsultationScreen() {
               consultationId={record.id}
               initialNote={record.note}
               patient={record.patient}
+              followUpRange={record.followUpRange}
               publish={publish}
               completeOnIssue={false}
               onIssued={handleIssued}

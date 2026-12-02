@@ -21,7 +21,8 @@ const NOTICES: Record<string, string> = {
 };
 
 export default function DoctorScreen() {
-  const { id, notice: noticeKey } = useLocalSearchParams<{ id: string; notice?: string }>();
+  // "Book follow-up" (P12) opens this screen for the same person; booking keeps them picked.
+  const { id, notice: noticeKey, patientId } = useLocalSearchParams<{ id: string; notice?: string; patientId?: string }>();
   const insets = useSafeAreaInsets();
   const doctor = useQuery({ queryKey: ['consult', 'doctor', id], queryFn: () => consult.doctor(id) });
   // A quiet refresh makes a slot taken by someone else disappear without a reload.
@@ -53,7 +54,7 @@ export default function DoctorScreen() {
   const d = doctor.data;
   const years = `${d.experienceYears} ${d.experienceYears === 1 ? 'year' : 'years'}`;
   const goBook = () => {
-    if (selected) router.push({ pathname: '/consult/book', params: { doctorId: d.id, slotId: selected.id } });
+    if (selected) router.push({ pathname: '/consult/book', params: { doctorId: d.id, slotId: selected.id, ...(patientId ? { patientId } : {}) } });
   };
 
   const nextFree = slots[0] ? nextFreeLabel(slots[0].startsAt) : slotsQuery.isLoading ? '…' : 'No times yet';
