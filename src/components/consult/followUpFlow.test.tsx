@@ -11,6 +11,8 @@ import { PrescriptionPad } from '@/components/doctor/prescription-pad';
 import { account } from '@/lib/account/api';
 import { consult, doctor as doctorApi, people, type Person } from '@/lib/consult/api';
 import type { BookingFollowUp, BookingView, ConsultNote, Prescription } from '@/lib/consult/types';
+import { addDays, formatFollowUpDay, istToday } from '@/lib/consult/followUp';
+import { draftKey, serializeDraft, emptyDraft } from '@/lib/consult/prescriptionPad';
 import { cleanup, flush, render, waitFor } from '@/test-utils/render';
 import { FollowUpCard } from './follow-up-card';
 
@@ -97,7 +99,8 @@ function withQuery(ui: ReactNode) {
 
 const HOUR = 3_600_000;
 const later = (ms: number) => new Date(Date.now() + ms).toISOString();
-const open: BookingFollowUp = { on: '2026-12-16', days: null, note: 'Review sugar readings', booked: null };
+const IN_TWO_WEEKS = addDays(istToday(), 14);
+const open: BookingFollowUp = { on: IN_TWO_WEEKS, days: null, note: 'Review sugar readings', booked: null };
 const completed = (over: Partial<BookingView> = {}): BookingView => ({
   consultationId: 'c1', status: 'COMPLETED', razorpayOrderId: 'order_1', amountPaise: 50000, currency: 'INR', keyId: null,
   holdExpiresAt: later(-HOUR), startsAt: later(-HOUR), endsAt: later(-HOUR / 2), doctorId: 'd1', doctorName: 'Meera',
@@ -118,9 +121,9 @@ afterEach(async () => cleanup());
 describe('Follow-up card for the patient', () => {
   it('shows the day and note, and books with the same doctor for the same person', async () => {
     await render(<FollowUpCard followUp={open} doctorId="d1" doctorName="Meera" patientId="p-mum" canBook />);
-    expect(text()).toContain('Follow-up on Wed, 16 Dec 2026');
+    expect(text()).toContain(`Follow-up on ${formatFollowUpDay(IN_TWO_WEEKS)}`);
     expect(text()).toContain('Review sugar readings');
-    expect(text()).toContain('Dr. Meera asked to see you again');
+    expect(text()).toContain('Dr. Meera asked to see you again. We will remind you the day before.');
     await tapLabel('Book a follow-up with Dr. Meera');
     expect(router.push).toHaveBeenCalledWith({ pathname: '/consult/doctor/[id]', params: { id: 'd1', patientId: 'p-mum' } });
   });
@@ -132,6 +135,18 @@ describe('Follow-up card for the patient', () => {
     expect(byLabel('Book a follow-up with Dr. Meera')).toBeNull();
     await tapLabel('See the follow-up booking');
     expect(router.push).toHaveBeenCalledWith({ pathname: '/consult/booking/[id]', params: { id: 'c2' } });
+  });
+
+  it('promises no reminder once the day has passed, nor for old "in N days" notes', async () => {
+    const past = addDays(istToday(), -3);
+    await render(<FollowUpCard followUp={{ ...open, on: past }} doctorId="d1" doctorName="Meera" patientId="p-mum" canBook />);
+    expect(text()).toContain(`Follow-up was due on ${formatFollowUpDay(past)}`);
+    expect(text()).toContain('You can still book it.');
+    expect(text()).not.toContain('remind you');
+    await cleanup();
+    await render(<FollowUpCard followUp={{ on: null, days: 7, note: null, booked: null }} doctorId="d1" doctorName="Meera" patientId="p-mum" canBook />);
+    expect(text()).toContain('Follow-up advised in 7 days');
+    expect(text()).not.toContain('remind you');
   });
 
   it('tells the family member that the booker books it, and reads old "in N days" notes', async () => {
@@ -245,12 +260,63 @@ describe('Follow-up on the doctor pad', () => {
     expect(save.mock.calls[0]![1]).not.toHaveProperty('followUpOn');
   });
 
-  it('refuses to issue with a day that has passed (an old draft), and says why', async () => {
+  it('refuses a day picked on this phone that has passed (an old draft), and says why', async () => {
     const save = vi.spyOn(doctorApi, 'saveNotes');
-    await openPad(note({ followUpOn: '2026-12-01' }));
+    await AsyncStorage.setItem(draftKey('c1'), serializeDraft({ ...emptyDraft(), diagnosis: 'Type 2 diabetes', advice: 'Walk daily', followUpOn: '2026-12-01' }));
+    await openPad(note());
     await tapLabel('Issue Prescription');
     await flush();
     expect(text()).toContain('The follow-up date has passed. Pick a new one.');
     expect(save).not.toHaveBeenCalled();
+  });
+
+  it('issues with an unchanged saved day that has since passed, without sending it again', async () => {
+    const save = vi.spyOn(doctorApi, 'saveNotes').mockResolvedValue(note());
+    vi.spyOn(doctorApi, 'issuePrescription').mockResolvedValue(issued);
+    await openPad(note({ followUpOn: '2026-12-01', followUpNote: 'Review' }));
+    await tapLabel('Issue Prescription');
+    await flush();
+    expect(text()).not.toContain('has passed');
+    expect(save.mock.calls[0]![1]).not.toHaveProperty('followUpOn');
+    expect(save.mock.calls[0]![1]).not.toHaveProperty('followUpNote');
+  });
+
+  it('after an issue that saved the notes but failed, removing the day still clears it on the server', async () => {
+    const save = vi.spyOn(doctorApi, 'saveNotes').mockResolvedValue(note());
+    vi.spyOn(doctorApi, 'issuePrescription').mockRejectedValueOnce({ isAxiosError: true }).mockResolvedValue(issued);
+    await openPad(note());
+    await tap($('followup-7'), '1 week');
+    await tapLabel('Issue Prescription');
+    await flush();
+    expect(save).toHaveBeenLastCalledWith('c1', expect.objectContaining({ followUpOn: '2026-12-09' }));
+    await tapLabel('Remove the follow-up');
+    await tapLabel('Issue Prescription');
+    await flush();
+    expect(save).toHaveBeenLastCalledWith('c1', expect.objectContaining({ followUpOn: null, followUpNote: null }));
+  });
+
+  it('a restored phone draft without a day keeps the day saved on the server (set on the website)', async () => {
+    const save = vi.spyOn(doctorApi, 'saveNotes').mockResolvedValue(note());
+    vi.spyOn(doctorApi, 'issuePrescription').mockResolvedValue(issued);
+    await AsyncStorage.setItem(draftKey('c1'), serializeDraft({ ...emptyDraft(), diagnosis: 'Type 2 diabetes', advice: 'Walk daily' }));
+    await openPad(note({ followUpOn: '2026-12-16', followUpNote: 'Review' }));
+    expect(text()).toContain('Restored your unsent draft');
+    expect($('followup-day')?.textContent).toBe('Wed, 16 Dec 2026');
+    await tapLabel('Issue Prescription');
+    await flush();
+    expect(save.mock.calls[0]![1]).not.toHaveProperty('followUpOn');
+  });
+
+  it('shows and sends no follow-up on a server that does not support it', async () => {
+    const save = vi.spyOn(doctorApi, 'saveNotes').mockResolvedValue(note());
+    vi.spyOn(doctorApi, 'issuePrescription').mockResolvedValue(issued);
+    await render(withQuery(
+      <PrescriptionPad consultationId="c1" initialNote={note({ followUpOn: '2026-12-16' })} completeOnIssue={false} onIssued={vi.fn()} />,
+    ));
+    await settle();
+    expect($('followup-7')).toBeNull();
+    await tapLabel('Issue Prescription');
+    await flush();
+    expect(save.mock.calls[0]![1]).not.toHaveProperty('followUpOn');
   });
 });

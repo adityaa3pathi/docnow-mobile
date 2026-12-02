@@ -61,11 +61,28 @@ export interface PadDraft {
     followUpNote: string;
 }
 
-/** What the pad knows besides the draft: the server's allowed follow-up days, and whether a day was saved before. */
+/** What the pad knows besides the draft: the server's allowed follow-up days, and the follow-up the server holds now. */
 export interface PadContext {
+    /** Without it (an older server) the pad neither shows nor sends a follow-up. */
     followUpRange?: FollowUpRange;
-    /** The saved note already has a follow-up day, so clearing the field must clear it on the server. */
-    followUpSaved?: boolean;
+    /** The follow-up on the server right now (from the record, then from each successful notes save). */
+    savedFollowUp?: { on: string | null; note: string | null };
+}
+
+/**
+ * The follow-up fields to send: only what changed from the server's copy. An unchanged day is never
+ * re-sent, so a day that has since passed does not block issuing; a day removed in the pad is cleared;
+ * no day and none saved leaves an old "in N days" note alone.
+ */
+export function followUpFields(d: PadDraft, ctx: PadContext): Pick<NoteInput, 'followUpOn' | 'followUpNote'> {
+    if (!ctx.followUpRange) return {};
+    const savedOn = ctx.savedFollowUp?.on ?? '';
+    const note = d.followUpNote.trim() || null;
+    if (d.followUpOn === savedOn) {
+        if (!d.followUpOn || note === (ctx.savedFollowUp?.note ?? null)) return {};
+        return { followUpNote: note };
+    }
+    return d.followUpOn ? { followUpOn: d.followUpOn, followUpNote: note } : { followUpOn: null, followUpNote: null };
 }
 
 export const emptyDraft = (): PadDraft => ({ complaints: [], findings: '', diagnosis: '', advice: '', medicines: [], tests: [], followUpOn: '', followUpNote: '' });
@@ -150,9 +167,12 @@ export function validatePad(d: PadDraft, ctx: PadContext = {}): string[] {
     if (d.findings.trim().length > LIMITS.findings) errors.push('Examination notes are too long.');
     if (d.diagnosis.trim().length > LIMITS.diagnosis) errors.push('Diagnosis is too long.');
     if (d.advice.trim().length > LIMITS.advice) errors.push('Advice is too long.');
-    const followUp = followUpError(d.followUpOn, ctx.followUpRange);
-    if (followUp) errors.push(followUp);
-    if (d.followUpNote.trim().length > LIMITS.followUpNote) errors.push('The follow-up note is too long.');
+    if (ctx.followUpRange) {
+        // A day the server already holds is not re-sent, so it is not re-checked either.
+        const followUp = d.followUpOn !== (ctx.savedFollowUp?.on ?? '') ? followUpError(d.followUpOn, ctx.followUpRange) : null;
+        if (followUp) errors.push(followUp);
+        if (d.followUpNote.trim().length > LIMITS.followUpNote) errors.push('The follow-up note is too long.');
+    }
     return errors;
 }
 
@@ -194,10 +214,7 @@ export function buildIssuePayload(d: PadDraft, ctx: PadContext = {}): { ok: true
                 findings: opt(d.findings),
                 diagnosis: opt(d.diagnosis),
                 advice,
-                // No day and none saved before: leave the follow-up alone (an old "in N days" note keeps its number).
-                ...(d.followUpOn || ctx.followUpSaved
-                    ? { followUpOn: d.followUpOn || null, followUpNote: d.followUpOn ? d.followUpNote.trim() || null : null }
-                    : {}),
+                ...followUpFields(d, ctx),
             },
             prescription: {
                 medicines: d.medicines.map(toMedicine),

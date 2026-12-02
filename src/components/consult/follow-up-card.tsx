@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { Colors, Radius, Space, Type } from '@/constants/theme';
-import { formatFollowUpDay } from '@/lib/consult/followUp';
+import { formatFollowUpDay, istToday, remindsBefore } from '@/lib/consult/followUp';
 import { withDr } from '@/lib/consult/reviews';
 import { formatIstDateTime } from '@/lib/consult/time';
 import type { BookingFollowUp } from '@/lib/consult/types';
@@ -25,8 +25,9 @@ interface Props {
  */
 export function FollowUpCard({ followUp, doctorId, doctorName, patientId, canBook, onLayout }: Props) {
   const dr = withDr(doctorName);
+  const past = !!followUp.on && followUp.on < istToday();
   const title = followUp.on
-    ? `Follow-up on ${formatFollowUpDay(followUp.on)}`
+    ? `${past && !followUp.booked ? 'Follow-up was due on' : 'Follow-up on'} ${formatFollowUpDay(followUp.on)}`
     : followUp.days ? `Follow-up advised in ${followUp.days} days` : 'Follow-up advised';
   const booked = followUp.booked;
   return (
@@ -46,7 +47,9 @@ export function FollowUpCard({ followUp, doctorId, doctorName, patientId, canBoo
         </>
       ) : canBook ? (
         <>
-          <Text style={styles.body}>{dr} asked to see you again. We will remind you the day before.</Text>
+          <Text style={styles.body}>
+            {dr} asked to see you again.{remindsBefore(followUp.on) ? ' We will remind you the day before.' : past ? ' You can still book it.' : ''}
+          </Text>
           <Pressable
             style={styles.primary}
             onPress={() => router.push({ pathname: '/consult/doctor/[id]', params: { id: doctorId, patientId } })}

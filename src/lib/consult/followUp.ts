@@ -41,6 +41,16 @@ export function followUpLine(n: { followUpOn?: string | null; followUpNote?: str
     return n.followUpDays ? `Follow-up advised in ${n.followUpDays} days` : null;
 }
 
+const IST_OFFSET_MS = 330 * 60_000;
+
+/** Today's IST calendar day, YYYY-MM-DD. */
+export const istToday = (now = new Date()) => new Date(now.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+
+/** The reminder goes the day before, so a follow-up still gets one only while that is ahead of us. */
+export function remindsBefore(day: string | null, now = new Date()): boolean {
+    return !!day && addDays(day, -1) >= istToday(now);
+}
+
 /** The day `n` days after `day` (negative goes back). */
 export function addDays(day: string, n: number): string {
     const d = dateOf(day);

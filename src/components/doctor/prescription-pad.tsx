@@ -34,7 +34,7 @@ import {
 } from '@/lib/consult/prescriptionPad';
 import { medicineParts } from '@/lib/consult/medicine';
 import { FOLLOW_UP_PRESETS, formatFollowUpDay, presetDay, stepDay, type FollowUpRange } from '@/lib/consult/followUp';
-import type { ConsultNote, ConsultRoomEvent, Prescription } from '@/lib/consult/types';
+import type { ConsultNote, ConsultRoomEvent, NoteInput, Prescription } from '@/lib/consult/types';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';
 import { catalogApi } from '@/lib/tests/api';
 
@@ -121,8 +121,10 @@ function FollowUpSection({ range, day, note, onDay, onNote }: {
   return (
     <Section title="Follow-up" hint="Optional">
       <View style={styles.chips}>
-        {FOLLOW_UP_PRESETS.map((p) => {
-          const target = presetDay(range, p.days);
+        {FOLLOW_UP_PRESETS.map((p) => ({ ...p, target: presetDay(range, p.days) }))
+          // Late in the year after a visit, longer picks clamp to the same last day: show it once.
+          .filter((p, i, all) => all.findIndex((q) => q.target === p.target) === i)
+          .map(({ target, ...p }) => {
           return <Chip key={p.label} label={p.label} selected={day === target} onPress={() => pick(day === target ? '' : target)} testID={`followup-${p.days}`} />;
         })}
       </View>
@@ -186,8 +188,16 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
   const [serverError, setServerError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  // A day already on the server: clearing it in the pad must clear it there too.
-  const padContext = { followUpRange, followUpSaved: !!initialNote?.followUpOn };
+  // The follow-up the server holds: from the record, then from each notes save that went through
+  // (an issue that saved the notes but then failed has still changed it).
+  const savedFollowUp = useRef({ on: initialNote?.followUpOn ?? null, note: initialNote?.followUpNote ?? null });
+  const padContext = () => ({ followUpRange, savedFollowUp: savedFollowUp.current });
+  const saveNotes = async (id: string, body: NoteInput) => {
+    const res = await doctor.saveNotes(id, body);
+    if (body.followUpOn !== undefined) savedFollowUp.current = { on: body.followUpOn, note: body.followUpNote ?? null };
+    else if (body.followUpNote !== undefined) savedFollowUp.current = { ...savedFollowUp.current, note: body.followUpNote };
+    return res;
+  };
   const latest = useRef(draft);
   const dirty = useRef(false);
   const loaded = useRef(false);
@@ -202,7 +212,9 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
       .then((raw) => {
         const saved = parseDraft(raw);
         if (alive && saved && !isEmptyDraft(saved) && !touched.current) {
-          setDraft(saved);
+          // A draft with no follow-up keeps the one on the server (it may have been set on the website since).
+          const server = savedFollowUp.current;
+          setDraft(!saved.followUpOn && server.on ? { ...saved, followUpOn: server.on, followUpNote: server.note ?? '' } : saved);
           setRestored(true);
         }
       })
@@ -322,11 +334,11 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
     setServerError(null);
     try {
       const outcome = await issueFromPad(consultationId, draft, {
-        saveNotes: doctor.saveNotes,
+        saveNotes,
         issue: doctor.issuePrescription,
         publish,
         complete: completeOnIssue ? doctor.end : undefined,
-      }, padContext);
+      }, padContext());
       if (!outcome.ok) {
         setErrors(outcome.errors);
         hapticNotify(NotificationFeedbackType.Error);
@@ -345,7 +357,7 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
   }
 
   function confirmIssue() {
-    const problems = validatePad(draft, padContext);
+    const problems = validatePad(draft, padContext());
     if (problems.length) {
       setErrors(problems);
       hapticNotify(NotificationFeedbackType.Warning);
