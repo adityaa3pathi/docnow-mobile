@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius } from '@/constants/theme';
 import { useDoctorMe } from '@/hooks/use-doctor-me';
+import { useFeatures } from '@/lib/features';
 import { api, errorMessage } from '@/lib/api';
 import { DELETE_ACCOUNT_MESSAGE, DELETE_ACCOUNT_TITLE } from '@/lib/account';
 import { account } from '@/lib/account/api';
@@ -47,6 +48,9 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { user, signOut, signOutEverywhere } = useAuth();
   const doctor = useDoctorMe();
+  // Dark launch: consult links (and the doctor area) show only to people consult is on for.
+  const { consult, push_campaigns } = useFeatures();
+  const notificationsSub = consult && push_campaigns ? 'Offers, updates and medicine reminders' : consult ? 'Medicine reminder times' : 'Offers and updates';
   const doctorLabel = doctor.isSuccess && doctor.data === null ? 'Join as a Doctor' : 'Doctor Practice Area';
 
   const profile = useQuery({ queryKey: ['account', 'profile'], queryFn: account.profile });
@@ -132,7 +136,9 @@ export default function ProfileScreen() {
         {/* Section 1: Bookings & Activity */}
         <Text style={styles.sectionHeading}>YOUR HEALTH ACTIVITY</Text>
         <View style={styles.menuGroup}>
-          <MenuRow icon="🩺" title="Doctor Consultations" sub="Upcoming appointments & video rooms" onPress={() => router.push('/consult/my')} />
+          {consult ? (
+            <MenuRow icon="🩺" title="Doctor Consultations" sub="Upcoming appointments & video rooms" onPress={() => router.push('/consult/my')} />
+          ) : null}
           <MenuRow icon="🧪" title="Diagnostic Test Bookings" sub="Phlebotomist tracking & lab reports" onPress={() => router.push('/tests/bookings')} />
           <MenuRow icon="📄" title="Lab Reports" sub="Every report, ready to open or share" onPress={() => router.push('/lab/reports')} />
         </View>
@@ -141,10 +147,16 @@ export default function ProfileScreen() {
         <Text style={styles.sectionHeading}>FAMILY & PREFERENCES</Text>
         <View style={styles.menuGroup}>
           <MenuRow icon="👨‍👩‍👧‍👦" title="Family Members" sub="Add, edit, or remove patient profiles" onPress={() => router.push('/account/family')} />
-          <MenuRow icon="❤️" title="Health Details" sub="Allergies, conditions, medicines, blood group" onPress={() => router.push('/account/health')} />
-          <MenuRow icon="🗂️" title="Medical Records" sub="Old prescriptions and reports, shared only when you choose" onPress={() => router.push('/account/records')} />
-          <MenuRow icon="📈" title="Vitals" sub="Blood pressure, sugar and periods" onPress={() => router.push('/account/vitals')} />
-          <MenuRow icon="🔔" title="Notifications" sub="Medicine reminder times" onPress={() => router.push('/account/notifications')} />
+          {consult ? (
+            <>
+              <MenuRow icon="❤️" title="Health Details" sub="Allergies, conditions, medicines, blood group" onPress={() => router.push('/account/health')} />
+              <MenuRow icon="🗂️" title="Medical Records" sub="Old prescriptions and reports, shared only when you choose" onPress={() => router.push('/account/records')} />
+              <MenuRow icon="📈" title="Vitals" sub="Blood pressure, sugar and periods" onPress={() => router.push('/account/vitals')} />
+            </>
+          ) : null}
+          {consult || push_campaigns ? (
+            <MenuRow icon="🔔" title="Notifications" sub={notificationsSub} onPress={() => router.push('/account/notifications')} />
+          ) : null}
           <MenuRow icon="📍" title="Saved Addresses" sub="Where the sample collector comes" onPress={() => router.push('/account/addresses')} />
           <MenuRow icon="✏️" title="Edit Profile" sub="Name, email, age and gender" onPress={() => router.push('/account/edit')} />
           <MenuRow icon="🔑" title="Change Password" onPress={() => router.push('/account/password')} />
@@ -163,16 +175,27 @@ export default function ProfileScreen() {
           <MenuRow icon="🎁" title="Refer and Earn" sub="Share your code with friends" onPress={() => router.push('/account/referrals')} />
         </View>
 
-        {/* Section 3: For Practitioners */}
-        <Text style={styles.sectionHeading}>FOR PRACTITIONERS</Text>
-        <View style={styles.menuGroup}>
-          <MenuRow icon="👨‍⚕️" title={doctorLabel} sub="Manage practice hours, leaves & consultations" onPress={() => router.push('/doctor' as any)} />
-        </View>
+        {/* Section 3: For Practitioners. While consult is off a doctor gets a note, not a dead link. */}
+        {consult ? (
+          <>
+            <Text style={styles.sectionHeading}>FOR PRACTITIONERS</Text>
+            <View style={styles.menuGroup}>
+              <MenuRow icon="👨‍⚕️" title={doctorLabel} sub="Manage practice hours, leaves & consultations" onPress={() => router.push('/doctor' as any)} />
+            </View>
+          </>
+        ) : user?.role === 'DOCTOR' ? (
+          <>
+            <Text style={styles.sectionHeading}>FOR PRACTITIONERS</Text>
+            <View style={[styles.menuGroup, styles.menuItem]} testID="doctor-area-soon">
+              <Text style={styles.menuSub}>Your doctor practice area opens here when DocNow launches video consultations. You can use lab tests and reports in the meantime.</Text>
+            </View>
+          </>
+        ) : null}
 
         <Text style={styles.sectionHeading}>HELP</Text>
         <View style={styles.menuGroup}>
           <MenuRow icon="💬" title="Help and Support" sub="Chat, call or write to us" onPress={() => router.push('/info/help')} />
-          <MenuRow icon="⭐" title="Rate DocNow" sub="Tell us how we are doing" onPress={() => router.push('/account/rate')} />
+          {consult ? <MenuRow icon="⭐" title="Rate DocNow" sub="Tell us how we are doing" onPress={() => router.push('/account/rate')} /> : null}
           <MenuRow icon="ℹ️" title="About DocNow" onPress={() => router.push('/info/about')} />
         </View>
 

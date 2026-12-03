@@ -7,11 +7,12 @@ import { OwnReviewView, ReviewForm } from '@/components/consult/reviews';
 import { ActionButton, Notice } from '@/components/doctor/ui';
 import { Colors, Radius, Space, Type } from '@/constants/theme';
 import { consult, friendlyError, type ReviewBody } from '@/lib/consult/api';
+import { gated } from '@/components/feature-gate';
 
 const KEY = ['consult', 'app-review'];
 
 /** Profile › Rate DocNow (P11): one review of the app per account, which its author can change. */
-export default function RateDocNowScreen() {
+function RateDocNowScreen() {
   const queryClient = useQueryClient();
   const mine = useQuery({ queryKey: KEY, queryFn: consult.myAppReview });
   const [editing, setEditing] = useState(false);
@@ -69,3 +70,6 @@ const styles = StyleSheet.create({
   intro: { ...Type.small, color: Colors.inkMuted },
   card: { gap: Space[3], padding: Space[4], borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
 });
+
+// Dark launch: off for this person, the screen is not mounted and a link lands on Not available.
+export default gated('consult', RateDocNowScreen);

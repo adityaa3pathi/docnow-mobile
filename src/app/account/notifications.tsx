@@ -8,7 +8,9 @@ import { CampaignSettings } from '@/components/notifications/campaign-settings';
 import { NotificationPrompt } from '@/components/notifications/notification-prompt';
 import { Colors, Radius, Space, Type } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
+import { useFeatures } from '@/lib/features';
 import { DOSE_SLOTS, clockLabel, slotWord, stepTime, type DoseSlot, type NotificationPreferences } from '@/lib/consult/medicineReminders';
+import { gated } from '@/components/feature-gate';
 
 export const NOTIFICATION_PREFS_KEY = ['account', 'notification-preferences'] as const;
 const STEP = 15;
@@ -19,11 +21,14 @@ const STEP = 15;
  * inside its band (the server keeps 23:00–05:00 quiet). Reminders themselves are turned on per
  * prescription, on the booking.
  */
-export default function NotificationsScreen() {
+function NotificationsScreen() {
+  // Dark launch: offers and updates belong to push campaigns, reminders to consult. The page as a
+  // whole is gated on either (its API 404s when both are off).
+  const { consult, push_campaigns } = useFeatures();
   return (
     <ScrollView contentContainerStyle={styles.pad}>
-      <CampaignSettings />
-      <ReminderSettings />
+      {push_campaigns ? <CampaignSettings /> : null}
+      {consult ? <ReminderSettings /> : null}
     </ScrollView>
   );
 }
@@ -150,3 +155,6 @@ const styles = StyleSheet.create({
   stepText: { ...Type.bodyStrong, color: Colors.primary, fontSize: 20 },
   link: { ...Type.small, color: Colors.primary, fontWeight: '700', paddingVertical: Space[2] },
 });
+
+// Dark launch: off for this person, the screen is not mounted and a link lands on Not available.
+export default gated(['consult', 'push_campaigns'], NotificationsScreen);

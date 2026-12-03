@@ -13,6 +13,7 @@ import { RECORD_ACCESS_DAYS } from '@/lib/consult/consent';
 import { sortPeople } from '@/lib/consult/people';
 import { isSelfPerson } from '@/lib/health';
 import { tracksPeriods, type VitalKind } from '@/lib/vitals';
+import { gated } from '@/components/feature-gate';
 
 type Shown = VitalKind | 'PERIODS';
 const PEOPLE_KEY = ['account', 'vitals-people'] as const;
@@ -22,7 +23,7 @@ const PEOPLE_KEY = ['account', 'vitals-people'] as const;
  * pressure and sugar readings with a trend, and period logs with a calendar and a labelled estimate.
  * The server refuses impossible values and says why; DocNow never judges a value or gives advice.
  */
-export default function VitalsScreen() {
+function VitalsScreen() {
   const queryClient = useQueryClient();
   const list = useQuery({
     queryKey: PEOPLE_KEY,
@@ -126,3 +127,6 @@ const styles = StyleSheet.create({
   tabText: { ...Type.caption, color: Colors.inkMuted },
   tabTextOn: { color: Colors.primary },
 });
+
+// Dark launch: off for this person, the screen is not mounted and a link lands on Not available.
+export default gated('consult', VitalsScreen);

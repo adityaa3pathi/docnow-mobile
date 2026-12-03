@@ -7,12 +7,13 @@ import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import { offers } from '@/lib/checkout/api';
 import { liveOffers, offerLines } from '@/lib/checkout/offer-text';
 import { friendlyError } from '@/lib/consult/api';
+import { gated } from '@/components/feature-gate';
 
 /**
  * Offers (P14): where an offers push with the `docnow://offers` link lands. Lists the lab-test
  * promo codes on sale now; a code is applied at checkout, so this page only shows it.
  */
-export default function OffersScreen() {
+function OffersScreen() {
     const promos = useQuery({ queryKey: ['checkout', 'promos'], queryFn: offers.available, staleTime: 60_000 });
 
     if (promos.isLoading) return <LoadingBlock label="Loading offers" />;
@@ -69,3 +70,6 @@ const styles = StyleSheet.create({
     cta: { backgroundColor: Colors.primary, borderRadius: Radius.md, paddingVertical: 12, alignItems: 'center' },
     ctaText: { color: Colors.primaryForeground, fontWeight: '700' },
 });
+
+// Dark launch: off for this person, the screen is not mounted and a link lands on Not available.
+export default gated('push_campaigns', OffersScreen);
