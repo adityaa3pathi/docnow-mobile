@@ -95,6 +95,12 @@ function pathOf(url: string): string {
     return rest.replace(/^\/+/, '').replace(/\/+$/, '');
 }
 
+/** True for links into the lab checkout steps, which only the app's own flow may open. */
+export function isPurchaseStep(url: string): boolean {
+    const parts = pathOf(url).toLowerCase().split('/');
+    return parts[0] === 'tests' && (parts[1] === 'checkout' || parts[1] === 'confirmation');
+}
+
 /** Returns the screen a link points at, or null for anything outside the contract. */
 export function parseDeepLink(url: string | null | undefined): DeepLinkTarget | null {
     if (!url) return null;
@@ -190,12 +196,15 @@ export function targetFromNotificationData(data: unknown): DeepLinkTarget | null
 }
 
 /**
- * The screen a tapped push opens. A link this app version doesn't know (say, a campaign link added
- * after this release) opens Home instead of doing nothing.
+ * The screen a tapped push opens. A campaign push whose link this app version doesn't know (say,
+ * one added after this release) opens Home instead of doing nothing.
  */
 export function pushTarget(data: unknown): DeepLinkTarget | null {
     const target = targetFromNotificationData(data);
     if (target) return target;
-    const url = data && typeof data === 'object' ? (data as { url?: unknown }).url : undefined;
+    // Only campaign pushes fall back: a consult or doctor push with an odd link must not send a
+    // doctor to the patient Home tab.
+    if (!data || typeof data !== 'object' || (data as { kind?: unknown }).kind !== 'campaign') return null;
+    const url = (data as { url?: unknown }).url;
     return typeof url === 'string' && url.trim() ? { kind: 'home' } : null;
 }

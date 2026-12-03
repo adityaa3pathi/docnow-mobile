@@ -14,6 +14,7 @@ import {
     isCampaignChannel,
     pushTarget,
     queryKeysForPush,
+    refreshPushToken,
     registerPushToken,
     reportOpened,
     setupNotificationChannels,
@@ -70,8 +71,12 @@ export function useNotifications(userId: string | null) {
         void registerPushToken(userId);
         // Coming back to the app re-sends the token when it is due (at most every 12 h), so the
         // server knows the app is still used even when it is never fully closed.
+        // Only a real return from the background counts (iOS also goes inactive → active for
+        // Control Centre and system sheets).
+        let last = AppState.currentState;
         const sub = AppState.addEventListener('change', (state) => {
-            if (state === 'active') void registerPushToken(userId);
+            if (state === 'active' && last === 'background') void refreshPushToken(userId);
+            last = state;
         });
         return () => sub.remove();
     }, [userId]);

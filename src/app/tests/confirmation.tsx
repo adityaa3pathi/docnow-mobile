@@ -85,9 +85,7 @@ export default function BookingConfirmationScreen() {
           </View>
         ) : null}
 
-        <View style={{ marginTop: 16 }}>
-          <OffersAsk />
-        </View>
+        <OffersAsk style={{ marginTop: 16 }} />
 
         {/* What Happens Next Timeline */}
         <View style={styles.timelineCard}>

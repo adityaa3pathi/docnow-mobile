@@ -15,7 +15,7 @@ import { Platform } from 'react-native';
 
 import { api } from '@/lib/api';
 import { targetFromNotificationData } from '@/lib/deep-links';
-import { needsRegistration, readRegistration, saveRegistration } from '@/lib/push-registration';
+import { needsRegistration, readRegistration, REFRESH_MS, registrationGeneration, saveRegistration } from '@/lib/push-registration';
 
 export { deepLinkPath, deepLinkUrl, parseDeepLink, pushTarget, targetFromNotificationData, type DeepLinkTarget } from '@/lib/deep-links';
 export { clearPushRegistration, needsRegistration, unregisterPushToken } from '@/lib/push-registration';
@@ -184,10 +184,17 @@ export function deliveryIdOf(data: unknown): string | null {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Counts a campaign open. Fire and forget: a failed post must never block opening the screen. */
+const reported = new Set<string>();
+
+/**
+ * Counts a campaign open, once per delivery: a foreground push is both a toast and a tray entry,
+ * and opening both must not count twice. Fire and forget: a failed post never blocks the screen.
+ */
 export function reportOpened(data: unknown): void {
     const deliveryId = deliveryIdOf(data);
-    if (deliveryId) api.post('/api/notifications/opened', { deliveryId }).catch(() => {});
+    if (!deliveryId || reported.has(deliveryId)) return;
+    reported.add(deliveryId);
+    api.post('/api/notifications/opened', { deliveryId }).catch(() => reported.delete(deliveryId));
 }
 
 /**
@@ -208,6 +215,21 @@ export function queryKeysForPush(data: unknown): (readonly string[])[] {
 }
 
 // ── Push token registration ─────────────────────────────
+
+/**
+ * On return to the app: re-registers only when the last send for this account and version is
+ * older than REFRESH_MS, checked from the local record before touching the native token APIs.
+ */
+export async function refreshPushToken(userId: string): Promise<RegistrationResult> {
+    const cached = await readRegistration();
+    const fresh =
+        cached?.userId === userId &&
+        (cached.appVersion ?? null) === appVersion() &&
+        typeof cached.sentAt === 'number' &&
+        Date.now() - cached.sentAt < REFRESH_MS &&
+        Date.now() >= cached.sentAt;
+    return fresh ? 'unchanged' : registerPushToken(userId);
+}
 
 /**
  * This build's version (app.json `version`), sent with the token: the server sends campaigns only to
@@ -234,6 +256,7 @@ let inFlight: { userId: string; promise: Promise<RegistrationResult> } | null = 
  */
 export function registerPushToken(userId: string): Promise<RegistrationResult> {
     if (inFlight?.userId === userId) return inFlight.promise;
+    const startedIn = registrationGeneration();
     const promise = (async (): Promise<RegistrationResult> => {
         if ((await getPermissionState()) !== 'granted') return 'unavailable';
         const id = projectId();
@@ -244,6 +267,8 @@ export function registerPushToken(userId: string): Promise<RegistrationResult> {
             const now = Date.now();
             if (!needsRegistration(await readRegistration(), { token, userId, appVersion: version }, now)) return 'unchanged';
             await api.post('/api/profile/push-token', { token, platform: Platform.OS, ...(version ? { appVersion: version } : {}) });
+            // Signed out while this was running: the record belongs to nobody now.
+            if (registrationGeneration() !== startedIn) return 'failed';
             await saveRegistration({ token, userId, appVersion: version, sentAt: now });
             return 'registered';
         } catch {

@@ -122,6 +122,14 @@ describe('Profile › Notifications: offers and updates (P14)', () => {
     expect(open).toHaveBeenCalled();
   });
 
+  it('shows doctors and staff the updates switch only', async () => {
+    auth.user = { id: 'd1', role: 'DOCTOR' };
+    await render(withQuery(<CampaignSettings />));
+    await settle();
+    expect($('offers-switch')).toBeNull();
+    expect($('updates-switch')).not.toBeNull();
+  });
+
   it('offers a retry when the switches fail to load', async () => {
     vi.mocked(api.get).mockRejectedValueOnce(new Error('offline'));
     await render(withQuery(<CampaignSettings />));
@@ -152,6 +160,32 @@ describe('Offers question after an order (P14)', () => {
     await render(withQuery(<OffersAsk />));
     await settle();
     expect($('offers-ask')).toBeNull();
+  });
+
+  it("says where to turn notifications on when the phone blocks them, and still counts the yes", async () => {
+    vi.mocked(getPermissionState).mockResolvedValue('denied');
+    const open = vi.fn(async () => {});
+    (Linking as { openSettings?: () => Promise<void> }).openSettings = open;
+    await render(withQuery(<OffersAsk />));
+    await settle();
+    await tapLabel('Yes, send me offers');
+    await settle();
+    expect(api.put).toHaveBeenCalled();
+    expect(requestPermission).not.toHaveBeenCalled();
+    expect(text()).toContain("turn them on there to get offers");
+    await tapLabel('Open settings to turn on notifications');
+    expect(open).toHaveBeenCalled();
+  });
+
+  it('keeps "Done" when the permission step fails after the save', async () => {
+    vi.mocked(getPermissionState).mockResolvedValue('undetermined');
+    vi.mocked(requestPermission).mockRejectedValueOnce(new Error('native'));
+    await render(withQuery(<OffersAsk />));
+    await settle();
+    await tapLabel('Yes, send me offers');
+    await settle();
+    expect(text()).toContain("Done. We'll send the occasional offer.");
+    expect(text()).not.toContain('We could not save that');
   });
 
   it('"No thanks" saves nothing, hides the card and uses up the ask', async () => {
@@ -210,14 +244,18 @@ describe('Offers page (docnow://offers)', () => {
       promo({}),
       promo({ id: 'p2', code: 'FLAT100', description: null, discountType: 'FLAT', discountValue: 100, maxDiscount: null, minOrderValue: 0, expiresAt: '2099-01-15T18:29:59.000Z' }),
       promo({ id: 'p3', code: 'OLD', expiresAt: '2020-01-01T00:00:00.000Z' }),
+      promo({ id: 'p4', code: 'ODD', expiresAt: 'soon' }),
     );
     await render(withQuery(<OffersScreen />));
     await settle();
     expect($('offer-HEALTH20')?.textContent).toContain('20% off, up to ₹300');
     expect($('offer-HEALTH20')?.textContent).toContain('On orders of ₹999 or more');
     expect($('offer-FLAT100')?.textContent).toContain('₹100 off');
-    expect($('offer-FLAT100')?.textContent).toContain('Valid till 15 Jan');
+    expect($('offer-FLAT100')?.textContent).toContain('Valid till 15 Jan 2099');
+    expect($('offer-FLAT100')?.textContent).toContain('2099');
     expect($('offer-OLD')).toBeNull();
+    // An unreadable end date is shown without one, not hidden.
+    expect($('offer-ODD')?.textContent).not.toContain('Valid till');
     await tapLabel('Browse lab tests');
     expect(router.push).toHaveBeenCalledWith('/tests');
   });

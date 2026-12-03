@@ -18,6 +18,7 @@ import {
     parseDeepLink,
     pushTarget,
     queryKeysForPush,
+    refreshPushToken,
     registerPushToken,
     reportOpened,
     requestPermission,
@@ -25,6 +26,7 @@ import {
     targetFromNotificationData,
     unregisterPushToken,
 } from './notifications';
+import { clearPushRegistration } from './push-registration';
 
 const platform = vi.hoisted(() => ({ OS: 'android' as 'android' | 'ios' | 'web' }));
 const store = vi.hoisted(() => new Map<string, string>());
@@ -220,6 +222,9 @@ describe('deep-link parser', () => {
         expect(pushTarget(data)).toEqual({ kind: 'home' });
         expect(pushTarget({ ...data, url: 'docnow://offers' })).toEqual({ kind: 'offers' });
         expect(pushTarget({ channelId: 'updates' })).toBeNull();
+        // Other pushes keep doing nothing for an odd link: a doctor must not land on patient Home.
+        expect(pushTarget({ url: 'https://pay.example/x', kind: 'JOIN_NOW', consultationId: UUID })).toBeNull();
+        expect(pushTarget({ url: 'docnow://doctor/later-feature/1' })).toBeNull();
         expect(pushTarget(null)).toBeNull();
         expect(queryKeysForPush(data)).toEqual([]);
     });
@@ -256,6 +261,11 @@ describe('deep-link parser', () => {
         for (const kind of ['consult-room', 'doctor-consultation', 'prescription', 'report'] as const) {
             expect(parseDeepLink(deepLinkUrl({ kind, id: UUID }))).toEqual({ kind, id: UUID });
         }
+    });
+
+    it('never lets an outside link open the checkout steps', () => {
+        expect(redirectSystemPath({ path: 'docnow://tests/checkout', initial: true })).toBe('/tests');
+        expect(redirectSystemPath({ path: 'https://docnow.in/tests/confirmation?bookingId=x', initial: false })).toBe('/tests');
     });
 
     it('rewrites incoming system links and leaves others for the router', () => {
@@ -306,6 +316,27 @@ describe('push token registration', () => {
         vi.setSystemTime(new Date('2026-12-03T20:00:00Z'));
         expect(await registerPushToken('user-1')).toBe('registered');
         expect(api.post).toHaveBeenCalledTimes(2);
+    });
+
+    it('on return to the app, skips the native token calls while the last send is fresh', async () => {
+        expect(await registerPushToken('user-1')).toBe('registered');
+        vi.mocked(Notifications.getExpoPushTokenAsync).mockClear();
+        expect(await refreshPushToken('user-1')).toBe('unchanged');
+        expect(Notifications.getExpoPushTokenAsync).not.toHaveBeenCalled();
+        expect(await refreshPushToken('user-2')).toBe('registered');
+        config.version = '1.2.0';
+        expect(await refreshPushToken('user-2')).toBe('registered');
+    });
+
+    it('does not save a registration that was still running at sign-out', async () => {
+        let release!: () => void;
+        vi.mocked(api.post).mockImplementationOnce(() => new Promise((r) => (release = () => r({ data: {} }))));
+        const pending = registerPushToken('user-1');
+        await new Promise((r) => setTimeout(r, 0));
+        await clearPushRegistration();
+        release();
+        expect(await pending).toBe('failed');
+        expect(store.size).toBe(0);
     });
 
     it('registers once, then skips the network while nothing changed', async () => {
@@ -374,13 +405,18 @@ describe('server push payloads', () => {
         reportOpened(data);
         expect(api.post).toHaveBeenCalledWith('/api/notifications/opened', { deliveryId: UUID });
         vi.mocked(api.post).mockClear();
+        // The toast and the tray entry of one push count once.
+        reportOpened(data);
         reportOpened({ url: `docnow://consult/room/${UUID}`, kind: 'JOIN_NOW', consultationId: UUID });
         expect(api.post).not.toHaveBeenCalled();
 
-        // Fire and forget: a failed post never throws into the tap handler.
+        // Fire and forget: a failed post never throws into the tap handler, and a later tap retries.
+        const other = { ...data, deliveryId: '9a1b2c3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d' };
         vi.mocked(api.post).mockRejectedValueOnce(new Error('offline'));
-        expect(() => reportOpened(data)).not.toThrow();
-        await Promise.resolve();
+        expect(() => reportOpened(other)).not.toThrow();
+        await new Promise((r) => setTimeout(r, 0));
+        reportOpened(other);
+        expect(api.post).toHaveBeenCalledTimes(2);
     });
 
     it('ignores payloads that are not from the dispatcher', () => {

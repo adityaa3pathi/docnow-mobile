@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { registerPushToken, reportOpened } from '@/lib/notifications';
+import { refreshPushToken, registerPushToken, reportOpened } from '@/lib/notifications';
 import { cleanup, render } from '@/test-utils/render';
 import { useNotifications } from './useNotifications';
 
@@ -12,6 +12,7 @@ const appState = vi.hoisted(() => ({ listeners: [] as ((s: string) => void)[] })
 vi.mock('react-native', () => ({
   Platform: { OS: 'android' },
   AppState: {
+    currentState: 'active',
     addEventListener: (_: string, fn: (s: string) => void) => {
       appState.listeners.push(fn);
       return { remove: () => (appState.listeners = appState.listeners.filter((l) => l !== fn)) };
@@ -37,6 +38,7 @@ vi.mock('@/lib/notifications', async () => {
     configureForegroundHandler: vi.fn(),
     setupNotificationChannels: vi.fn(async () => {}),
     registerPushToken: vi.fn(async () => 'unchanged'),
+    refreshPushToken: vi.fn(async () => 'unchanged'),
     reportOpened: vi.fn(),
     queryKeysForPush: () => [],
     deepLinkPath: links.deepLinkPath,
@@ -102,13 +104,18 @@ describe('campaign pushes in the app (P14)', () => {
     expect(router.push).toHaveBeenCalledWith('/account/wallet');
   });
 
-  it('re-registers the token when the app comes back, and stops listening on sign-out', async () => {
+  it('refreshes the token on a real return from the background only, and stops listening on sign-out', async () => {
     await mount();
     expect(registerPushToken).toHaveBeenCalledTimes(1);
-    await act(async () => appState.listeners.forEach((l) => l('active')));
-    expect(registerPushToken).toHaveBeenCalledTimes(2);
-    await act(async () => appState.listeners.forEach((l) => l('background')));
-    expect(registerPushToken).toHaveBeenCalledTimes(2);
+    const send = (s: string) => act(async () => appState.listeners.forEach((l) => l(s)));
+    // iOS Control Centre: inactive → active is not a return.
+    await send('inactive');
+    await send('active');
+    expect(refreshPushToken).not.toHaveBeenCalled();
+    await send('background');
+    await send('active');
+    expect(refreshPushToken).toHaveBeenCalledWith('u1');
+    expect(refreshPushToken).toHaveBeenCalledTimes(1);
 
     await cleanup();
     expect(appState.listeners).toHaveLength(0);

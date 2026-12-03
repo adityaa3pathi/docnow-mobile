@@ -7,6 +7,7 @@ import { Colors, Radius, Space, Type } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';
 import { CAMPAIGN_CONSENT_KEY, campaignConsent, type CampaignConsent } from '@/lib/campaign-consent';
 import { errorMessage } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 import { getPermissionState, type PermissionState } from '@/lib/notifications';
 
 type Topic = 'offers' | 'updates';
@@ -22,6 +23,9 @@ export function CampaignSettings() {
   const [saving, setSaving] = useState<Topic | null>(null);
   const [error, setError] = useState<string | null>(null);
   const permission = usePermission();
+  // Staff and doctors never get offers (the server leaves them out); doctors still get updates.
+  const { user } = useAuth();
+  const offersFor = user?.role === 'USER';
 
   async function save(topic: Topic, on: boolean) {
     setSaving(topic);
@@ -59,6 +63,7 @@ export function CampaignSettings() {
         )
       ) : (
         <>
+          {offersFor ? (
           <View style={styles.row}>
             <View style={styles.rowText}>
               <Text style={styles.title}>Offers and health packages</Text>
@@ -74,6 +79,7 @@ export function CampaignSettings() {
               testID="offers-switch"
             />
           </View>
+          ) : null}
           <View style={styles.row}>
             <View style={styles.rowText}>
               <Text style={styles.title}>DocNow updates</Text>

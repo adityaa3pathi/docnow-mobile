@@ -1,20 +1,20 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Colors, Radius } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { CAMPAIGN_CONSENT_KEY, campaignConsent, markOffersAsked, offersAskDue, type CampaignConsent } from '@/lib/campaign-consent';
 import { getPermissionState, registerPushToken, requestPermission } from '@/lib/notifications';
 
-type Phase = 'hidden' | 'asking' | 'saving' | 'done';
+type Phase = 'hidden' | 'asking' | 'saving' | 'done' | 'done-blocked';
 
 /**
  * P14: the one in-context offers question, shown after an order went through (never on first
  * launch). Asked once per account on this phone; "No thanks" is as easy as "Yes". Saying yes also
  * asks for the phone's permission if it was never asked, since that is when it helps.
  */
-export function OffersAsk() {
+export function OffersAsk({ style }: { style?: StyleProp<ViewStyle> } = {}) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [phase, setPhase] = useState<Phase>('hidden');
@@ -55,27 +55,43 @@ export function OffersAsk() {
     setFailed(false);
     try {
       queryClient.setQueryData<CampaignConsent>(CAMPAIGN_CONSENT_KEY, await campaignConsent.save({ offers: true }, 'after-order'));
-      await markOffersAsked(userId);
-      if ((await getPermissionState()) === 'undetermined' && (await requestPermission()) === 'granted') void registerPushToken(userId);
-      setPhase('done');
     } catch {
       setFailed(true);
       setPhase('asking');
+      return;
     }
+    // Saved: whatever happens below, the answer stands and the card says so.
+    await markOffersAsked(userId);
+    let permission = await getPermissionState().catch(() => 'unsupported' as const);
+    if (permission === 'undetermined') {
+      permission = await requestPermission().catch(() => 'unsupported' as const);
+      if (permission === 'granted') void registerPushToken(userId);
+    }
+    setPhase(permission === 'denied' ? 'done-blocked' : 'done');
   }
 
-  if (phase === 'done') {
+  if (phase === 'done' || phase === 'done-blocked') {
+    const blocked = phase === 'done-blocked';
     return (
-      <View style={styles.card} accessibilityLiveRegion="polite" testID="offers-ask">
+      <View style={[styles.card, style]} accessibilityLiveRegion="polite" testID="offers-ask">
         <Text style={styles.title}>{"Done. We'll send the occasional offer."}</Text>
-        <Text style={styles.body}>You can turn this off any time in Profile › Notifications.</Text>
+        <Text style={styles.body}>
+          {blocked
+            ? "Notifications are off for DocNow in your phone's settings, so turn them on there to get offers."
+            : 'You can turn this off any time in Profile › Notifications.'}
+        </Text>
+        {blocked ? (
+          <Pressable onPress={() => void Linking.openSettings()} hitSlop={8} accessibilityRole="button" accessibilityLabel="Open settings to turn on notifications">
+            <Text style={styles.link}>Open settings</Text>
+          </Pressable>
+        ) : null}
       </View>
     );
   }
 
   const busy = phase === 'saving';
   return (
-    <View style={styles.card} testID="offers-ask">
+    <View style={[styles.card, style]} testID="offers-ask">
       <Text style={styles.title}>Want to hear about offers?</Text>
       <Text style={styles.body}>Discounts and health packages, at most one a day and never at night. You can turn this off any time.</Text>
       {failed ? <Text style={styles.error}>We could not save that. Please try again.</Text> : null}
@@ -105,5 +121,6 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: Colors.primary, borderRadius: Radius.md, paddingHorizontal: 16, paddingVertical: 9 },
   busy: { opacity: 0.6 },
   primaryText: { color: Colors.primaryForeground, fontWeight: '700', fontSize: 13 },
+  link: { fontSize: 13, color: Colors.primary, fontWeight: '700', marginTop: 4 },
   secondaryText: { color: Colors.mutedForeground, fontWeight: '600', fontSize: 13 },
 });

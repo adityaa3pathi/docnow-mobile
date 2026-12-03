@@ -52,8 +52,13 @@ export async function saveRegistration(reg: Registration): Promise<void> {
     await SecureStore.setItemAsync(REGISTRATION_KEY, JSON.stringify(reg));
 }
 
+let generation = 0;
+/** Bumped on every clear, so a registration that was still running at sign-out doesn't save afterwards. */
+export const registrationGeneration = () => generation;
+
 /** Forgets the cached registration so the next account on this phone registers afresh. */
 export async function clearPushRegistration(): Promise<void> {
+    generation++;
     await SecureStore.deleteItemAsync(REGISTRATION_KEY).catch(() => {});
 }
 
