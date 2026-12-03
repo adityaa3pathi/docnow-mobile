@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { LoadingBlock } from '@/components/consult/states';
+import { OffersAsk } from '@/components/notifications/offers-ask';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import {
     dueLine,
@@ -129,6 +130,8 @@ export default function ResultScreen() {
                     ))}
                 </View>
             ) : null}
+
+            {outcome === 'confirmed' ? <OffersAsk /> : null}
 
             <Pressable
                 onPress={() => router.replace({ pathname: '/lab/booking/[id]', params: { id: bookingId } })}

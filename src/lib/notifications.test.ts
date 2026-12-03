@@ -11,11 +11,15 @@ import {
     CHANNEL_IDS,
     deepLinkPath,
     deepLinkUrl,
+    deliveryIdOf,
     foregroundBehavior,
+    isCampaignChannel,
     needsRegistration,
     parseDeepLink,
+    pushTarget,
     queryKeysForPush,
     registerPushToken,
+    reportOpened,
     requestPermission,
     setupNotificationChannels,
     targetFromNotificationData,
@@ -24,13 +28,19 @@ import {
 
 const platform = vi.hoisted(() => ({ OS: 'android' as 'android' | 'ios' | 'web' }));
 const store = vi.hoisted(() => new Map<string, string>());
+const config = vi.hoisted(() => ({ version: '1.1.0' as string | undefined }));
 
 vi.mock('react-native', () => ({ Platform: platform }));
 
 vi.mock('expo-device', () => ({ isDevice: true }));
 
 vi.mock('expo-constants', () => ({
-    default: { expoConfig: { extra: { eas: { projectId: 'project-123' } } }, easConfig: null },
+    default: {
+        get expoConfig() {
+            return { version: config.version, extra: { eas: { projectId: 'project-123' } } };
+        },
+        easConfig: null,
+    },
 }));
 
 vi.mock('@/lib/api', () => ({ api: { post: vi.fn(), delete: vi.fn() } }));
@@ -60,6 +70,8 @@ const notification = (data: Record<string, unknown>, channelId?: string) =>
 
 beforeEach(() => {
     platform.OS = 'android';
+    config.version = '1.1.0';
+    vi.useRealTimers();
     store.clear();
     vi.mocked(SecureStore.getItemAsync).mockImplementation(async (k: string) => store.get(k) ?? null);
     vi.mocked(SecureStore.setItemAsync).mockImplementation(async (k: string, v: string) => void store.set(k, v));
@@ -70,8 +82,22 @@ beforeEach(() => {
 });
 
 describe('Android notification channels', () => {
-    it('defines exactly the three DocNow channels', () => {
-        expect(Object.keys(ANDROID_CHANNELS).sort()).toEqual(['prescriptions-reports', 'reminders', 'teleconsult-call']);
+    it('defines exactly the five DocNow channels', () => {
+        expect(Object.keys(ANDROID_CHANNELS).sort()).toEqual(['offers', 'prescriptions-reports', 'reminders', 'teleconsult-call', 'updates']);
+    });
+
+    it('offers are silent and quiet, updates are DEFAULT; both are campaign channels apart from the clinical ones (P14)', () => {
+        const offers = ANDROID_CHANNELS[CHANNEL_IDS.offers];
+        expect(offers.importance).toBe(AndroidImportance.DEFAULT);
+        expect(offers.sound).toBeNull();
+        expect(offers.enableVibrate).toBe(false);
+        expect(ANDROID_CHANNELS[CHANNEL_IDS.updates].importance).toBe(AndroidImportance.DEFAULT);
+        expect(ANDROID_CHANNELS[CHANNEL_IDS.updates].sound).toBe('default');
+        expect(isCampaignChannel('offers')).toBe(true);
+        expect(isCampaignChannel('updates')).toBe(true);
+        expect(isCampaignChannel('prescriptions-reports')).toBe(false);
+        expect(isCampaignChannel(null)).toBe(false);
+        expect(foregroundBehavior(notification({ channelId: 'offers' }))).toMatchObject({ shouldShowBanner: false, shouldPlaySound: false });
     });
 
     it('teleconsult-call is a MAX-importance heads-up channel with the custom ring and vibration', () => {
@@ -92,7 +118,7 @@ describe('Android notification channels', () => {
 
     it('registers every channel on Android and none on iOS', async () => {
         await setupNotificationChannels();
-        expect(Notifications.setNotificationChannelAsync).toHaveBeenCalledTimes(3);
+        expect(Notifications.setNotificationChannelAsync).toHaveBeenCalledTimes(5);
         expect(Notifications.setNotificationChannelAsync).toHaveBeenCalledWith('teleconsult-call', ANDROID_CHANNELS['teleconsult-call']);
 
         vi.mocked(Notifications.setNotificationChannelAsync).mockClear();
@@ -167,6 +193,37 @@ describe('deep-link parser', () => {
         expect(parseDeepLink('docnow://doctor/unknown')).toBeNull();
     });
 
+    it('opens the campaign links the server allows (P14)', () => {
+        const cases: [string, object, string][] = [
+            ['docnow://home', { kind: 'home' }, '/'],
+            ['docnow://tests', { kind: 'tests-home' }, '/tests'],
+            ['docnow://tests/profile_16', { kind: 'test', id: 'profile_16' }, '/tests/profile_16'],
+            ['docnow://tests/1234', { kind: 'test', id: '1234' }, '/tests/1234'],
+            ['docnow://packages/package_94', { kind: 'package', id: 'package_94' }, '/tests/package_94'],
+            ['docnow://consult', { kind: 'consult-home' }, '/doctors'],
+            ['docnow://consult/now', { kind: 'consult-now' }, '/consult/now'],
+            ['docnow://wallet', { kind: 'wallet' }, '/account/wallet'],
+            ['docnow://offers', { kind: 'offers' }, '/account/offers'],
+        ];
+        for (const [url, target, path] of cases) {
+            expect(parseDeepLink(url)).toEqual(target);
+            expect(deepLinkPath(target as never)).toBe(path);
+            expect(deepLinkUrl(target as never)).toBe(url);
+            expect(redirectSystemPath({ path: url, initial: true })).toBe(path);
+        }
+    });
+
+    it('opens Home for a push link this version does not know, and nothing for a push without a link', () => {
+        // The exact payload the server's campaign sender builds, with a link from a later release.
+        const data = { url: 'docnow://rewards', channelId: 'offers', kind: 'campaign', campaignId: 'c1', deliveryId: UUID };
+        expect(targetFromNotificationData(data)).toBeNull();
+        expect(pushTarget(data)).toEqual({ kind: 'home' });
+        expect(pushTarget({ ...data, url: 'docnow://offers' })).toEqual({ kind: 'offers' });
+        expect(pushTarget({ channelId: 'updates' })).toBeNull();
+        expect(pushTarget(null)).toBeNull();
+        expect(queryKeysForPush(data)).toEqual([]);
+    });
+
     it('accepts the shapes the OS and Expo hand over', () => {
         const room = { kind: 'consult-room', id: UUID };
         expect(parseDeepLink(`docnow:///consult/room/${UUID}`)).toEqual(room);
@@ -183,6 +240,10 @@ describe('deep-link parser', () => {
         expect(parseDeepLink(`docnow://consult/room/${UUID}/extra`)).toBeNull();
         expect(parseDeepLink('docnow://consult/room/')).toBeNull();
         expect(parseDeepLink('docnow://tests/explore')).toBeNull();
+        expect(parseDeepLink('docnow://tests/checkout')).toBeNull();
+        expect(parseDeepLink('docnow://tests/profile_16/x')).toBeNull();
+        expect(parseDeepLink('docnow://packages/a.b')).toBeNull();
+        expect(parseDeepLink('docnow://offers/x')).toBeNull();
         expect(parseDeepLink('')).toBeNull();
         expect(parseDeepLink(undefined)).toBeNull();
     });
@@ -210,16 +271,45 @@ describe('deep-link parser', () => {
 });
 
 describe('push token registration', () => {
-    it('only re-sends when the token or account changes', () => {
-        expect(needsRegistration(null, { token: 'a', userId: 'u' })).toBe(true);
-        expect(needsRegistration({ token: 'a', userId: 'u' }, { token: 'a', userId: 'u' })).toBe(false);
-        expect(needsRegistration({ token: 'a', userId: 'u' }, { token: 'b', userId: 'u' })).toBe(true);
-        expect(needsRegistration({ token: 'a', userId: 'u' }, { token: 'a', userId: 'v' })).toBe(true);
+    it('re-sends when the token, account or app version changes, or every 12 hours', () => {
+        const now = 1_000_000_000_000;
+        const sent = { token: 'a', userId: 'u', appVersion: '1.1.0', sentAt: now };
+        const next = { token: 'a', userId: 'u', appVersion: '1.1.0' };
+        expect(needsRegistration(null, next, now)).toBe(true);
+        expect(needsRegistration(sent, next, now + 60_000)).toBe(false);
+        expect(needsRegistration(sent, { ...next, token: 'b' }, now)).toBe(true);
+        expect(needsRegistration(sent, { ...next, userId: 'v' }, now)).toBe(true);
+        expect(needsRegistration(sent, { ...next, appVersion: '1.2.0' }, now)).toBe(true);
+        expect(needsRegistration(sent, next, now + 12 * 3_600_000)).toBe(true);
+        // A clock moved backwards doesn't freeze it, and a record from before P14 is sent once more.
+        expect(needsRegistration(sent, next, now - 60_000)).toBe(true);
+        expect(needsRegistration({ token: 'a', userId: 'u' }, next, now)).toBe(true);
+    });
+
+    it('sends the app version with the token, and leaves it out when the build has none', async () => {
+        expect(await registerPushToken('user-1')).toBe('registered');
+        expect(api.post).toHaveBeenCalledWith('/api/profile/push-token', { token: 'ExponentPushToken[aaa]', platform: 'android', appVersion: '1.1.0' });
+        expect(JSON.parse(store.get('docnow_push_registration')!)).toMatchObject({ appVersion: '1.1.0', sentAt: expect.any(Number) });
+
+        vi.mocked(api.post).mockClear();
+        config.version = 'dev';
+        expect(await registerPushToken('user-1')).toBe('registered');
+        expect(api.post).toHaveBeenCalledWith('/api/profile/push-token', { token: 'ExponentPushToken[aaa]', platform: 'android' });
+    });
+
+    it('re-sends after 12 hours so the server knows the app is still used', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-12-03T08:00:00Z'));
+        expect(await registerPushToken('user-1')).toBe('registered');
+        vi.setSystemTime(new Date('2026-12-03T19:59:00Z'));
+        expect(await registerPushToken('user-1')).toBe('unchanged');
+        vi.setSystemTime(new Date('2026-12-03T20:00:00Z'));
+        expect(await registerPushToken('user-1')).toBe('registered');
+        expect(api.post).toHaveBeenCalledTimes(2);
     });
 
     it('registers once, then skips the network while nothing changed', async () => {
         expect(await registerPushToken('user-1')).toBe('registered');
-        expect(api.post).toHaveBeenCalledWith('/api/profile/push-token', { token: 'ExponentPushToken[aaa]', platform: 'android' });
         expect(Notifications.getExpoPushTokenAsync).toHaveBeenCalledWith({ projectId: 'project-123' });
 
         expect(await registerPushToken('user-1')).toBe('unchanged');
@@ -271,6 +361,26 @@ describe('server push payloads', () => {
         expect(queryKeysForPush(data)).toEqual([['reports', 'detail', 'rep-123']]);
         expect(targetFromNotificationData(data)).toEqual({ kind: 'report', id: 'rep-123' });
         expect(redirectSystemPath({ path: 'docnow://records/report/rep-123', initial: true })).toBe('/records/report/rep-123');
+    });
+
+    it('counts a campaign open by its delivery, and nothing else (P14)', async () => {
+        const data = { url: 'docnow://offers', channelId: 'offers', kind: 'campaign', campaignId: 'c1', deliveryId: UUID };
+        expect(deliveryIdOf(data)).toBe(UUID);
+        expect(deliveryIdOf({ ...data, deliveryId: 'not-a-uuid' })).toBeNull();
+        expect(deliveryIdOf({ ...data, kind: 'JOIN_NOW' })).toBeNull();
+        // A test send from the composer carries no delivery.
+        expect(deliveryIdOf({ ...data, deliveryId: undefined })).toBeNull();
+
+        reportOpened(data);
+        expect(api.post).toHaveBeenCalledWith('/api/notifications/opened', { deliveryId: UUID });
+        vi.mocked(api.post).mockClear();
+        reportOpened({ url: `docnow://consult/room/${UUID}`, kind: 'JOIN_NOW', consultationId: UUID });
+        expect(api.post).not.toHaveBeenCalled();
+
+        // Fire and forget: a failed post never throws into the tap handler.
+        vi.mocked(api.post).mockRejectedValueOnce(new Error('offline'));
+        expect(() => reportOpened(data)).not.toThrow();
+        await Promise.resolve();
     });
 
     it('ignores payloads that are not from the dispatcher', () => {

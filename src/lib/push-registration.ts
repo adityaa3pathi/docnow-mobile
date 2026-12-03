@@ -12,11 +12,23 @@ const UNREGISTER_TIMEOUT_MS = 5_000;
 export interface Registration {
     token: string;
     userId: string;
+    /** The app version sent with it (P14); null when the build has none. */
+    appVersion?: string | null;
+    /** When it was last sent, in ms. */
+    sentAt?: number;
 }
 
-/** A token is sent again only when it, or the signed-in account, has changed. */
-export function needsRegistration(cached: Registration | null, next: Registration): boolean {
-    return !cached || cached.token !== next.token || cached.userId !== next.userId;
+/** The server marks the phone as seen on each registration, so it is refreshed this often. */
+export const REFRESH_MS = 12 * 60 * 60_000;
+
+/**
+ * A token is sent again when it, the signed-in account or the app version has changed, or when the
+ * last send is older than REFRESH_MS. A record from before P14 (no version, no time) is re-sent once.
+ */
+export function needsRegistration(cached: Registration | null, next: Pick<Registration, 'token' | 'userId' | 'appVersion'>, now = Date.now()): boolean {
+    if (!cached || cached.token !== next.token || cached.userId !== next.userId) return true;
+    if ((cached.appVersion ?? null) !== (next.appVersion ?? null)) return true;
+    return typeof cached.sentAt !== 'number' || now - cached.sentAt >= REFRESH_MS || now < cached.sentAt;
 }
 
 export async function readRegistration(): Promise<Registration | null> {
@@ -24,7 +36,13 @@ export async function readRegistration(): Promise<Registration | null> {
         const raw = await SecureStore.getItemAsync(REGISTRATION_KEY);
         if (!raw) return null;
         const parsed = JSON.parse(raw) as Partial<Registration>;
-        return typeof parsed.token === 'string' && typeof parsed.userId === 'string' ? { token: parsed.token, userId: parsed.userId } : null;
+        if (typeof parsed.token !== 'string' || typeof parsed.userId !== 'string') return null;
+        return {
+            token: parsed.token,
+            userId: parsed.userId,
+            appVersion: typeof parsed.appVersion === 'string' ? parsed.appVersion : null,
+            ...(typeof parsed.sentAt === 'number' ? { sentAt: parsed.sentAt } : {}),
+        };
     } catch {
         return null;
     }

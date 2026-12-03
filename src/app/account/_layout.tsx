@@ -21,6 +21,7 @@ export default function AccountLayout() {
             <Stack.Screen name="rate" options={{ title: 'Rate DocNow' }} />
             <Stack.Screen name="addresses" options={{ title: 'Addresses' }} />
             <Stack.Screen name="wallet" options={{ title: 'Wallet' }} />
+            <Stack.Screen name="offers" options={{ title: 'Offers' }} />
             <Stack.Screen name="referrals" options={{ title: 'Refer and earn' }} />
             <Stack.Screen name="edit" options={{ title: 'Edit profile' }} />
             <Stack.Screen name="password" options={{ title: 'Change password' }} />

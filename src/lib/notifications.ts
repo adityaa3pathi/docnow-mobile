@@ -17,13 +17,16 @@ import { api } from '@/lib/api';
 import { targetFromNotificationData } from '@/lib/deep-links';
 import { needsRegistration, readRegistration, saveRegistration } from '@/lib/push-registration';
 
-export { deepLinkPath, deepLinkUrl, parseDeepLink, targetFromNotificationData, type DeepLinkTarget } from '@/lib/deep-links';
+export { deepLinkPath, deepLinkUrl, parseDeepLink, pushTarget, targetFromNotificationData, type DeepLinkTarget } from '@/lib/deep-links';
 export { clearPushRegistration, needsRegistration, unregisterPushToken } from '@/lib/push-registration';
 
 export const CHANNEL_IDS = {
     call: 'teleconsult-call',
     clinical: 'prescriptions-reports',
     reminders: 'reminders',
+    /** P14 campaigns: offers need the person's opt-in; updates go to everyone (outages, holiday hours). */
+    offers: 'offers',
+    updates: 'updates',
 } as const;
 
 export type ChannelId = (typeof CHANNEL_IDS)[keyof typeof CHANNEL_IDS];
@@ -68,7 +71,28 @@ export const ANDROID_CHANNELS: Record<ChannelId, Notifications.NotificationChann
         lockscreenVisibility: AndroidNotificationVisibility.PRIVATE,
         showBadge: true,
     },
+    // Campaign channels are separate from the clinical ones, so muting offers never mutes a prescription.
+    [CHANNEL_IDS.offers]: {
+        name: 'Offers and health packages',
+        description: 'Discounts and health packages, only if you turned them on in Profile › Notifications',
+        importance: AndroidImportance.DEFAULT,
+        sound: null,
+        enableVibrate: false,
+        lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
+        showBadge: false,
+    },
+    [CHANNEL_IDS.updates]: {
+        name: 'DocNow updates',
+        description: 'Service news such as holiday lab timings or an outage',
+        importance: AndroidImportance.DEFAULT,
+        sound: 'default',
+        lockscreenVisibility: AndroidNotificationVisibility.PUBLIC,
+        showBadge: false,
+    },
 };
+
+/** Campaign pushes (offers and updates) are quieter in the app: no haptic, a shorter toast. */
+export const isCampaignChannel = (id: ChannelId | null) => id === CHANNEL_IDS.offers || id === CHANNEL_IDS.updates;
 
 const supported = () => Platform.OS === 'android' || Platform.OS === 'ios';
 
@@ -137,7 +161,8 @@ export function configureForegroundHandler() {
 
 /**
  * `data` of a push sent by the server: consultation pushes (including P12's FOLLOW_UP_DUE, MEDICINE_DUE and REFILL_DUE) carry
- * `{ url, channelId, kind, consultationId }`; lab report pushes carry `{ url, channelId, type: 'LAB_REPORT_READY', reportId }`.
+ * `{ url, channelId, kind, consultationId }`; lab report pushes carry `{ url, channelId, type: 'LAB_REPORT_READY', reportId }`;
+ * P14 campaign pushes carry `{ url, channelId: 'offers' | 'updates', kind: 'campaign', campaignId, deliveryId }`.
  */
 export interface PushData {
     url?: string;
@@ -146,6 +171,23 @@ export interface PushData {
     consultationId?: string;
     type?: string;
     reportId?: string;
+    campaignId?: string;
+    deliveryId?: string;
+}
+
+/** The campaign delivery a tapped push came from, so the open can be counted. */
+export function deliveryIdOf(data: unknown): string | null {
+    if (!data || typeof data !== 'object') return null;
+    const { kind, deliveryId } = data as PushData;
+    return kind === 'campaign' && typeof deliveryId === 'string' && UUID.test(deliveryId) ? deliveryId : null;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Counts a campaign open. Fire and forget: a failed post must never block opening the screen. */
+export function reportOpened(data: unknown): void {
+    const deliveryId = deliveryIdOf(data);
+    if (deliveryId) api.post('/api/notifications/opened', { deliveryId }).catch(() => {});
 }
 
 /**
@@ -167,6 +209,15 @@ export function queryKeysForPush(data: unknown): (readonly string[])[] {
 
 // ── Push token registration ─────────────────────────────
 
+/**
+ * This build's version (app.json `version`), sent with the token: the server sends campaigns only to
+ * versions that have the offers/updates channels and links (its `minAppVersion`).
+ */
+export function appVersion(): string | null {
+    const v = Constants.expoConfig?.version;
+    return typeof v === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v) ? v : null;
+}
+
 function projectId(): string | null {
     const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined;
     return extra?.eas?.projectId ?? Constants.easConfig?.projectId ?? null;
@@ -177,8 +228,9 @@ export type RegistrationResult = 'registered' | 'unchanged' | 'unavailable' | 'f
 let inFlight: { userId: string; promise: Promise<RegistrationResult> } | null = null;
 
 /**
- * Sends this device's Expo push token to the server once per token and account. Never prompts:
- * without permission it returns `unavailable`. Concurrent calls share one request.
+ * Sends this device's Expo push token to the server when the token, account or app version changes,
+ * and again at most every 12 hours (the server's "opened the app lately" filter reads that).
+ * Never prompts: without permission it returns `unavailable`. Concurrent calls share one request.
  */
 export function registerPushToken(userId: string): Promise<RegistrationResult> {
     if (inFlight?.userId === userId) return inFlight.promise;
@@ -188,10 +240,11 @@ export function registerPushToken(userId: string): Promise<RegistrationResult> {
         if (!id) return 'unavailable';
         try {
             const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId: id });
-            const next = { token, userId };
-            if (!needsRegistration(await readRegistration(), next)) return 'unchanged';
-            await api.post('/api/profile/push-token', { token, platform: Platform.OS });
-            await saveRegistration(next);
+            const version = appVersion();
+            const now = Date.now();
+            if (!needsRegistration(await readRegistration(), { token, userId, appVersion: version }, now)) return 'unchanged';
+            await api.post('/api/profile/push-token', { token, platform: Platform.OS, ...(version ? { appVersion: version } : {}) });
+            await saveRegistration({ token, userId, appVersion: version, sentAt: now });
             return 'registered';
         } catch {
             return 'failed';

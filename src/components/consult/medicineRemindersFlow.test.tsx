@@ -31,6 +31,7 @@ vi.mock('@/components/consult/call-room-view', () => ({ CallRoomView: () => null
 vi.mock('@/components/consult/chat-panel', () => ({ ChatPanel: () => null }));
 vi.mock('@/components/consult/join-panel', () => ({ JoinPanel: () => null }));
 vi.mock('@/components/notifications/notification-prompt', () => ({ NotificationPrompt: () => null }));
+vi.mock('@/components/notifications/campaign-settings', () => ({ CampaignSettings: () => null }));
 vi.mock('@/components/consult/payment-status', () => ({ PaymentStatus: () => null, ConfirmingNotice: () => null, CheckingNotice: () => null }));
 vi.mock('@/components/consult/waiting-room', () => ({ WaitingRoom: () => null, InCallDelay: () => null }));
 vi.mock('@/components/consult/patient-prescription', () => ({ PatientPrescription: () => null }));
