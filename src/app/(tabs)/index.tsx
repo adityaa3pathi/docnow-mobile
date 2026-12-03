@@ -31,6 +31,7 @@ import { useAuth } from '@/lib/auth';
 import { consult, friendlyError } from '@/lib/consult/api';
 import { formatRupees } from '@/lib/consult/format';
 import type { Specialty } from '@/lib/consult/types';
+import { useFeatures } from '@/lib/features';
 import { hapticImpact, ImpactFeedbackStyle } from '@/lib/haptics';
 import { pickInitialAddress } from '@/lib/tests/address';
 import { addressesApi, catalogApi } from '@/lib/tests/api';
@@ -137,25 +138,30 @@ export default function HomeScreen() {
   const { cartCount, refreshCart } = useCart();
   const now = useServerNow(60_000);
 
-  const specialties = useQuery({ queryKey: ['consult', 'specialties'], queryFn: consult.specialties });
-  const doctors = useQuery({ queryKey: ['consult', 'doctors', null], queryFn: () => consult.doctors() });
+  // Dark launch: while consult is off for this person its APIs 404, so Home neither asks nor shows it.
+  const consultOn = useFeatures().consult;
+  const specialties = useQuery({ queryKey: ['consult', 'specialties'], queryFn: consult.specialties, enabled: consultOn });
+  const doctors = useQuery({ queryKey: ['consult', 'doctors', null], queryFn: () => consult.doctors(), enabled: consultOn });
   const packages = useQuery({
     queryKey: ['tests', 'featured', 'PACKAGE'],
     queryFn: () => catalogApi.featured({ type: 'PACKAGE', limit: 6 }),
     select: (res) => res?.products ?? [],
   });
-  const bookings = useQuery({ queryKey: ['consult', 'bookings'], queryFn: consult.bookings, staleTime: 30_000 });
+  const bookings = useQuery({ queryKey: ['consult', 'bookings'], queryFn: consult.bookings, staleTime: 30_000, enabled: consultOn });
 
   const upcoming = (bookings.data ?? []).filter((b) => UPCOMING.includes(b.status) && Date.parse(b.endsAt) > now).length;
   const fees = (doctors.data ?? []).map((d) => d.consultationFee).filter((f) => f > 0);
   const doctorCount = doctors.data?.length ?? 0;
   const first = user?.name?.trim().split(/\s+/)[0];
+  const searchHint = consultOn ? 'Search for test packages, doctor consultation and more' : 'Search for tests and health packages';
 
   const refresh = () => {
-    void specialties.refetch();
-    void doctors.refetch();
+    if (consultOn) {
+      void specialties.refetch();
+      void doctors.refetch();
+      void bookings.refetch();
+    }
     void packages.refetch();
-    void bookings.refetch();
     void refreshCart();
   };
 
@@ -164,9 +170,11 @@ export default function HomeScreen() {
       <View style={styles.topBar}>
         <LocationPill />
         <View style={styles.topActions}>
-          <IconButton label={upcoming ? `My consultations, ${upcoming} upcoming` : 'My consultations'} onPress={() => router.push('/consult/my')} dot={upcoming > 0}>
-            <Bell size={22} color={Colors.foreground} strokeWidth={2} />
-          </IconButton>
+          {consultOn ? (
+            <IconButton label={upcoming ? `My consultations, ${upcoming} upcoming` : 'My consultations'} onPress={() => router.push('/consult/my')} dot={upcoming > 0}>
+              <Bell size={22} color={Colors.foreground} strokeWidth={2} />
+            </IconButton>
+          ) : null}
           <IconButton label={cartCount ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'Cart'} onPress={() => router.push('/(tabs)/tests')} badge={cartCount}>
             <ShoppingCart size={22} color={Colors.foreground} strokeWidth={2} />
           </IconButton>
@@ -177,7 +185,7 @@ export default function HomeScreen() {
         style={styles.flex}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={doctors.isRefetching} onRefresh={refresh} tintColor={Colors.primary} />}>
+        refreshControl={<RefreshControl refreshing={consultOn ? doctors.isRefetching : packages.isRefetching} onRefresh={refresh} tintColor={Colors.primary} />}>
         <View style={styles.hero}>
           <Text style={styles.greeting}>{first ? `Hello, ${first}` : 'Hello there'}</Text>
           <Text style={styles.headline}>How can we help you today?</Text>
@@ -186,13 +194,13 @@ export default function HomeScreen() {
             style={({ pressed }) => [styles.search, pressed && styles.pressed]}
             onPress={() => router.push('/tests/explore')}
             accessibilityRole="search"
-            accessibilityLabel="Search for test packages, doctor consultation and more">
+            accessibilityLabel={searchHint}>
             <Search size={20} color={Colors.primary} strokeWidth={2.4} />
-            <Text style={styles.searchText} numberOfLines={1}>Search for test packages, doctor consultation and more</Text>
+            <Text style={styles.searchText} numberOfLines={1}>{searchHint}</Text>
           </Pressable>
 
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
-            {QUICK_CHIPS.map((c) => (
+            {QUICK_CHIPS.filter((c) => consultOn || 'search' in c).map((c) => (
               <Pressable
                 key={c.label}
                 testID={`quick-${c.label}`}
@@ -205,9 +213,10 @@ export default function HomeScreen() {
           </ScrollView>
         </View>
 
-        <BookedForYouBanner />
+        {consultOn ? <BookedForYouBanner /> : null}
 
         <View style={styles.services}>
+          {consultOn ? (
           <Pressable
             testID="service-consult"
             style={({ pressed }) => [styles.serviceWrap, pressed && styles.pressed]}
@@ -230,6 +239,7 @@ export default function HomeScreen() {
               </Text>
             </LinearGradient>
           </Pressable>
+          ) : null}
 
           <Pressable
             testID="service-tests"
@@ -252,17 +262,19 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.trust}>
-          <View style={styles.trustItem}>
-            <BadgeCheck size={15} color={Colors.primary} strokeWidth={2.4} />
-            <Text style={styles.trustText}>Certified Doctors</Text>
-          </View>
+          {consultOn ? (
+            <View style={styles.trustItem}>
+              <BadgeCheck size={15} color={Colors.primary} strokeWidth={2.4} />
+              <Text style={styles.trustText}>Certified Doctors</Text>
+            </View>
+          ) : null}
           <View style={styles.trustItem}>
             <ShieldCheck size={15} color={Colors.primary} strokeWidth={2.4} />
             <Text style={styles.trustText}>NABL Accredited Labs</Text>
           </View>
         </View>
 
-        {specialties.data && specialties.data.length > 0 ? (
+        {consultOn && specialties.data && specialties.data.length > 0 ? (
           <View style={styles.section}>
             <SectionHeader title="Find Doctors by Specialty" action="See all" onAction={() => openDoctors()} />
             <SpecialtyChips specialties={specialties.data} value={null} onChange={(id) => openDoctors(id ?? undefined)} showAll={false} />
@@ -280,6 +292,7 @@ export default function HomeScreen() {
           </View>
         ) : null}
 
+        {consultOn ? (
         <View style={styles.section}>
           <SectionHeader title="Top Doctors" action={doctorCount > TOP_DOCTORS ? `All ${doctorCount}` : undefined} onAction={() => openDoctors()} />
           <View style={styles.doctorList}>
@@ -291,6 +304,7 @@ export default function HomeScreen() {
             {doctors.data && doctors.data.length === 0 ? <Text style={styles.empty}>No doctors are available right now. Please check back soon.</Text> : null}
           </View>
         </View>
+        ) : null}
       </ScrollView>
     </View>
   );

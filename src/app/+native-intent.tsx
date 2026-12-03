@@ -1,4 +1,4 @@
-import { deepLinkPath, parseDeepLink } from '@/lib/deep-links';
+import { deepLinkPath, isPurchaseStep, parseDeepLink } from '@/lib/deep-links';
 
 /**
  * Rewrites public `docnow://` links (push payloads, SMS, WhatsApp) to in-app routes before the
@@ -7,7 +7,9 @@ import { deepLinkPath, parseDeepLink } from '@/lib/deep-links';
 export function redirectSystemPath({ path }: { path: string; initial: boolean }): string {
   try {
     const target = parseDeepLink(path);
-    return target ? deepLinkPath(target) : path;
+    if (target) return deepLinkPath(target);
+    // An outside link must not land mid-purchase: checkout and its confirmation need app state.
+    return isPurchaseStep(path) ? '/tests' : path;
   } catch {
     return path;
   }

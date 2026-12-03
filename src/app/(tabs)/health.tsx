@@ -15,12 +15,16 @@ import { consult } from '@/lib/consult/api';
 import { formatPaise, formatRupees } from '@/lib/consult/format';
 import { bookingTotalPaise } from '@/lib/consult/price';
 import type { BookingView } from '@/lib/consult/types';
+import { useFeatures } from '@/lib/features';
 import { bookingsApi } from '@/lib/tests/api';
 import type { TestBooking } from '@/lib/tests/types';
 
 export default function HealthScreen() {
   const insets = useSafeAreaInsets();
-  const [tab, setTab] = useState<'consultations' | 'tests'>('consultations');
+  // Dark launch: while consult is off for this person the tab is lab records only.
+  const consultOn = useFeatures().consult;
+  const [picked, setTab] = useState<'consultations' | 'tests'>('consultations');
+  const tab = consultOn ? picked : 'tests';
 
   const [consultations, setConsultations] = useState<BookingView[]>([]);
   const [testBookings, setTestBookings] = useState<TestBooking[]>([]);
@@ -30,7 +34,7 @@ export default function HealthScreen() {
     try {
       setLoading(true);
       const [cons, tests] = await Promise.all([
-        consult.bookings().catch(() => []),
+        consultOn ? consult.bookings().catch(() => []) : Promise.resolve([]),
         bookingsApi.list().catch(() => []),
       ]);
       setConsultations(cons || []);
@@ -38,7 +42,7 @@ export default function HealthScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [consultOn]);
 
   useFocusEffect(
     useCallback(() => {
@@ -56,10 +60,11 @@ export default function HealthScreen() {
       {/* Header */}
       <View style={styles.header}>
         <Text style={styles.headerTitle}>My Health Records</Text>
-        <Text style={styles.headerSub}>Prescriptions, consultations & certified lab reports</Text>
+        <Text style={styles.headerSub}>{consultOn ? 'Prescriptions, consultations & certified lab reports' : 'Your lab test bookings and certified reports'}</Text>
       </View>
 
       {/* Segmented Control */}
+      {consultOn ? (
       <View style={styles.tabBar}>
         <Pressable
           style={[styles.tabBtn, tab === 'consultations' && styles.tabBtnActive]}
@@ -77,6 +82,7 @@ export default function HealthScreen() {
           </Text>
         </Pressable>
       </View>
+      ) : null}
 
       {loading ? (
         <View style={styles.centerBox}>

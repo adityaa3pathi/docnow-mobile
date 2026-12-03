@@ -4,32 +4,44 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-nat
 
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Notice } from '@/components/doctor/ui';
+import { CampaignSettings } from '@/components/notifications/campaign-settings';
 import { NotificationPrompt } from '@/components/notifications/notification-prompt';
 import { Colors, Radius, Space, Type } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
+import { useFeatures } from '@/lib/features';
 import { DOSE_SLOTS, clockLabel, slotWord, stepTime, type DoseSlot, type NotificationPreferences } from '@/lib/consult/medicineReminders';
+import { gated } from '@/components/feature-gate';
 
 export const NOTIFICATION_PREFS_KEY = ['account', 'notification-preferences'] as const;
 const STEP = 15;
 
 /**
- * Profile › Notifications (P12 S2): the medicine reminder master switch and the person's dose
- * times. Each time moves in 15-minute steps inside its band (the server keeps 23:00–05:00 quiet).
- * Reminders themselves are turned on per prescription, on the booking.
+ * Profile › Notifications: offers and service updates (P14, `CampaignSettings`), then the medicine
+ * reminder master switch and the person's dose times (P12 S2). Each time moves in 15-minute steps
+ * inside its band (the server keeps 23:00–05:00 quiet). Reminders themselves are turned on per
+ * prescription, on the booking.
  */
-export default function NotificationsScreen() {
+function NotificationsScreen() {
+  // Dark launch: offers and updates belong to push campaigns, reminders to consult. The page as a
+  // whole is gated on either (its API 404s when both are off).
+  const { consult, push_campaigns } = useFeatures();
+  return (
+    <ScrollView contentContainerStyle={styles.pad}>
+      {push_campaigns ? <CampaignSettings /> : null}
+      {consult ? <ReminderSettings /> : null}
+    </ScrollView>
+  );
+}
+
+function ReminderSettings() {
   const queryClient = useQueryClient();
   const prefs = useQuery({ queryKey: NOTIFICATION_PREFS_KEY, queryFn: () => consult.notificationPreferences() });
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  if (prefs.isLoading) return <LoadingBlock label="Loading notification settings" />;
+  if (prefs.isLoading) return <LoadingBlock label="Loading reminder settings" />;
   if (!prefs.data) {
-    return (
-      <View style={styles.pad}>
-        <ErrorState message={prefs.error ? friendlyError(prefs.error) : 'We could not load your notification settings.'} onRetry={() => void prefs.refetch()} />
-      </View>
-    );
+    return <ErrorState message={prefs.error ? friendlyError(prefs.error) : 'We could not load your reminder settings.'} onRetry={() => void prefs.refetch()} />;
   }
   const p = prefs.data;
 
@@ -53,7 +65,7 @@ export default function NotificationsScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.pad}>
+    <>
       <View style={styles.card}>
         <View style={styles.row}>
           <View style={styles.rowText}>
@@ -122,7 +134,7 @@ export default function NotificationsScreen() {
         <Text style={styles.small}>Times are India time. Nothing is sent between 11 pm and 5 am.</Text>
       </View>
       {error ? <Notice tone="error">{error}</Notice> : null}
-    </ScrollView>
+    </>
   );
 }
 
@@ -143,3 +155,6 @@ const styles = StyleSheet.create({
   stepText: { ...Type.bodyStrong, color: Colors.primary, fontSize: 20 },
   link: { ...Type.small, color: Colors.primary, fontWeight: '700', paddingVertical: Space[2] },
 });
+
+// Dark launch: off for this person, the screen is not mounted and a link lands on Not available.
+export default gated(['consult', 'push_campaigns'], NotificationsScreen);

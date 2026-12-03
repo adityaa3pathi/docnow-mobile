@@ -15,6 +15,7 @@ import { isInlineImage, MAX_RECORD_BYTES, pickedName, sizeLabel } from '@/lib/co
 import { formatIstDay } from '@/lib/consult/time';
 import type { PatientDocument } from '@/lib/consult/types';
 import { isSelfPerson } from '@/lib/health';
+import { gated } from '@/components/feature-gate';
 
 const PEOPLE_KEY = ['account', 'records-people'] as const;
 const docsKey = (personId: string) => ['account', 'records', personId] as const;
@@ -25,7 +26,7 @@ const PICK_OPTIONS = { mediaTypes: ['images'] as ImagePicker.MediaType[], qualit
  * Old prescriptions, discharge summaries and outside lab reports, kept per person. A doctor sees
  * them only for a booking the patient chose to share their health record with.
  */
-export default function MedicalRecordsScreen() {
+function MedicalRecordsScreen() {
   const queryClient = useQueryClient();
   const list = useQuery({
     queryKey: PEOPLE_KEY,
@@ -267,3 +268,6 @@ const styles = StyleSheet.create({
   remove: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   removeText: { ...Type.bodyStrong, color: Colors.dangerInk },
 });
+
+// Dark launch: off for this person, the screen is not mounted and a link lands on Not available.
+export default gated('consult', MedicalRecordsScreen);

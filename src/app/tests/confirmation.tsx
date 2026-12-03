@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { OffersAsk } from '@/components/notifications/offers-ask';
 import { Colors, Radius } from '@/constants/theme';
 import { formatRupees } from '@/lib/consult/format';
 import { bookingsApi } from '@/lib/tests/api';
@@ -83,6 +84,8 @@ export default function BookingConfirmationScreen() {
             </View>
           </View>
         ) : null}
+
+        <OffersAsk style={{ marginTop: 16 }} />
 
         {/* What Happens Next Timeline */}
         <View style={styles.timelineCard}>

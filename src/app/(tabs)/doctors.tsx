@@ -17,6 +17,7 @@ import {
   activeFilterCount, directoryQuery, FILTER_PARAM_KEYS, filtersFromParams, filtersToParams, mergeDoctorPages, nextDirectoryPage, NO_FILTERS,
   type DoctorFilterState,
 } from '@/lib/consult/doctorFilters';
+import { gated } from '@/components/feature-gate';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ONLINE_REFRESH_MS = 30_000;
@@ -26,7 +27,7 @@ const ONLINE_REFRESH_MS = 30_000;
  * filter live in the route params, so they survive going back and can come from a deep link. More
  * doctors load as the list is scrolled.
  */
-export default function DoctorsScreen() {
+function DoctorsScreen() {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<Record<string, string>>();
   const wanted = params.specialty || null;
@@ -236,3 +237,6 @@ const styles = StyleSheet.create({
   bannerBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, borderRadius: Radius.md, backgroundColor: Colors.primary },
   bannerBtnText: { ...Type.bodyStrong, color: Colors.onPrimary },
 });
+
+// Dark launch: off for this person, the screen is not mounted and a link lands on Not available.
+export default gated('consult', DoctorsScreen);

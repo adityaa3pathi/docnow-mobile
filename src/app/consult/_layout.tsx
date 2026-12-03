@@ -1,10 +1,18 @@
 import { Stack } from 'expo-router';
 
+import { gateScreens } from '@/components/feature-gate';
 import { Colors, Fonts } from '@/constants/theme';
+
+/**
+ * Every consult screen (deep links and push taps included) sits behind the consult flag. The gate
+ * is per screen, so the Stack stays mounted (and a cold-start link keeps its route) while flags load.
+ */
+const consultGate = gateScreens('consult');
 
 export default function ConsultLayout() {
   return (
     <Stack
+      screenLayout={consultGate}
       screenOptions={{
         headerShown: true,
         headerTintColor: Colors.primary,
