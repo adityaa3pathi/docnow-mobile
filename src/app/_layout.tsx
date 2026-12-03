@@ -7,7 +7,6 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ConsultAppWide } from '@/components/consult-app-wide';
-import { AllergyPrompt } from '@/components/health/allergy-prompt';
 import { NotificationToast } from '@/components/notifications/notification-toast';
 import { useNotifications } from '@/hooks/useNotifications';
 import { apiConfigured } from '@/lib/api';
@@ -52,8 +51,7 @@ function Routes() {
 
   return (
     <>
-      {user && <AllergyPrompt key={user.id} />}
-      {/* Booking resume and, for approved GPs, the instant desk: only while consult is on. */}
+      {/* Booking resume, the allergy question and, for approved GPs, the instant desk: only while consult is on. */}
       <ConsultAppWide userId={user?.id ?? null}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={!!user}>

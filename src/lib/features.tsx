@@ -15,6 +15,7 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { useAppActive } from '@/hooks/use-app-active';
@@ -52,8 +53,11 @@ export async function fetchFeatures(signal?: AbortSignal): Promise<Features> {
   if (!first.sessionRejected) return first.features;
   try {
     await api.get('/api/auth/me', { signal });
-  } catch {
-    throw new FeaturesSessionError('Session could not be renewed');
+  } catch (e) {
+    // Only a refused session is "gone" (the client has signed the person out by then); a network
+    // or server fault is passed on as it is.
+    if (isAxiosError(e) && e.response?.status === 401) throw new FeaturesSessionError('Session could not be renewed');
+    throw e;
   }
   const second = parseFeatures((await api.get('/api/features', { signal })).data);
   if (second.sessionRejected) throw new FeaturesSessionError('Session still refused');

@@ -130,8 +130,15 @@ describe('fetchFeatures', () => {
   });
 
   it('does not use the logged-out answer when the session could not be renewed', async () => {
-    get.mockResolvedValueOnce(answer({}, { sessionRejected: true })).mockRejectedValueOnce(new Error('offline'));
+    const refused = Object.assign(new Error('401'), { isAxiosError: true, response: { status: 401 } });
+    get.mockResolvedValueOnce(answer({}, { sessionRejected: true })).mockRejectedValueOnce(refused);
     await expect(fetchFeatures()).rejects.toThrow('Session could not be renewed');
+  });
+
+  it('passes a network fault during the renewal on as it is', async () => {
+    const offline = new Error('Network Error');
+    get.mockResolvedValueOnce(answer({}, { sessionRejected: true })).mockRejectedValueOnce(offline);
+    await expect(fetchFeatures()).rejects.toBe(offline);
   });
 });
 

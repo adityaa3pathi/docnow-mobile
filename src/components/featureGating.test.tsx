@@ -27,7 +27,9 @@ const tabs = vi.hoisted(() => ({ screens: {} as Record<string, { href?: unknown 
 vi.mock('expo-router', async () => {
   const { createElement } = await import('react');
   const { Text } = await import('react-native');
-  const Navigator = ({ children }: { children?: ReactNode }) => createElement(Text, { testID: 'navigator' }, children as never);
+  // A navigator with a screenLayout renders one probe screen through it, as each route would be.
+  const Navigator = ({ children, screenLayout }: { children?: ReactNode; screenLayout?: (p: { children: ReactNode }) => ReactNode }) =>
+    createElement(Text, { testID: 'navigator' }, (screenLayout ? screenLayout({ children: createElement(Text, { testID: 'screen' }, 'screen') }) : children) as never);
   const Screen = () => null;
   const Protected = ({ children }: { children?: ReactNode }) => children;
   const TabScreen = ({ name, options }: { name: string; options?: { href?: unknown } }) => {
@@ -54,6 +56,7 @@ vi.mock('@/lib/consult/api', async (importOriginal) => {
 });
 vi.mock('@/lib/consult/time', () => ({ serverNow: () => Date.now(), recordServerDate: () => {} }));
 vi.mock('@/hooks/use-resume-booking', () => ({ useResumeBooking: vi.fn() }));
+vi.mock('@/lib/allergy-prompt', () => ({ allergyPromptDue: vi.fn(async () => false), clearAllergyPrompt: vi.fn() }));
 vi.mock('@/lib/tests/cart-context', () => ({ useCart: () => ({ cartCount: 0 }) }));
 vi.mock('@/components/notifications/campaign-settings', async () => {
   const { createElement } = await import('react');
@@ -163,16 +166,25 @@ describe('deep links and push taps into consult', () => {
     expect(deepLinkPath(pushTarget({ url: 'docnow://consult/room/abc-1', kind: 'CALL_STARTING' })!)).toBe('/consult/booking/abc-1?join=1');
   });
 
-  it('the consult stack shows Not available while off and never mounts its screens', async () => {
+  it('the consult stack stays mounted but each screen is Not available while off', async () => {
     const { default: ConsultLayout } = await import('@/app/consult/_layout');
     await render(<ConsultLayout />);
+    // The navigator stays, so a cold-start link keeps its route while flags load.
+    expect($('navigator')).not.toBeNull();
     expect($('feature-not-available')).not.toBeNull();
-    expect($('navigator')).toBeNull();
+    expect($('screen')).toBeNull();
     await cleanup();
 
-    set({ consult: true });
+    set({ ready: false });
     await render(<ConsultLayout />);
     expect($('navigator')).not.toBeNull();
+    expect($('feature-not-available')).toBeNull();
+    expect($('screen')).toBeNull();
+    await cleanup();
+
+    set({ consult: true, ready: true });
+    await render(<ConsultLayout />);
+    expect($('screen')).not.toBeNull();
   });
 
   it("the doctor area shows Not available while off, without asking the doctor API", async () => {
@@ -180,6 +192,7 @@ describe('deep links and push taps into consult', () => {
     await render(withQuery(<DoctorLayout />));
     await settle();
     expect($('feature-not-available')).not.toBeNull();
+    expect($('screen')).toBeNull();
     expect(doctorApi.me).not.toHaveBeenCalled();
   });
 
@@ -216,26 +229,30 @@ describe('tabs', () => {
 });
 
 describe('app-wide consult pollers', () => {
-  it('neither resume a booking nor run the instant desk while consult is off', async () => {
+  it('neither resume a booking, ask about allergies, nor run the instant desk while consult is off', async () => {
     const { useResumeBooking } = await import('@/hooks/use-resume-booking');
+    const { allergyPromptDue } = await import('@/lib/allergy-prompt');
     vi.mocked(doctorApi.me).mockResolvedValue({ status: 'APPROVED' } as never);
     const { ConsultAppWide } = await import('@/components/consult-app-wide');
     await render(withQuery(<ConsultAppWide userId="doc-1"><>app</></ConsultAppWide>));
     await settle();
     expect(text()).toContain('app');
     expect(useResumeBooking).not.toHaveBeenCalled();
+    expect(allergyPromptDue).not.toHaveBeenCalled();
     expect(doctorApi.me).not.toHaveBeenCalled();
     expect(doctorApi.instantState).not.toHaveBeenCalled();
   });
 
   it('run for an approved doctor once consult is on', async () => {
     const { useResumeBooking } = await import('@/hooks/use-resume-booking');
+    const { allergyPromptDue } = await import('@/lib/allergy-prompt');
     vi.mocked(doctorApi.me).mockResolvedValue({ status: 'APPROVED' } as never);
     set({ consult: true });
     const { ConsultAppWide } = await import('@/components/consult-app-wide');
     await render(withQuery(<ConsultAppWide userId="doc-1"><>app</></ConsultAppWide>));
     await settle();
     expect(useResumeBooking).toHaveBeenCalled();
+    expect(allergyPromptDue).toHaveBeenCalled();
     expect(doctorApi.instantState).toHaveBeenCalled();
   });
 });

@@ -46,6 +46,17 @@ export function FeatureGate({ features, children }: { features: FeatureKey | Fea
   return <NotAvailable onRetry={flags.failed ? flags.refetch : undefined} />;
 }
 
+/**
+ * For a Stack's `screenLayout`: every screen is gated while the navigator itself stays mounted, so
+ * a cold-start deep link keeps its nested route and history while the flags load.
+ */
+export function gateScreens(features: FeatureKey | FeatureKey[]) {
+  function GatedScreenLayout({ children }: { children: ReactNode }) {
+    return <FeatureGate features={features}>{children}</FeatureGate>;
+  }
+  return GatedScreenLayout;
+}
+
 /** A route screen behind a flag: `export default gated('consult', HealthScreen)`. */
 export function gated<P extends object>(features: FeatureKey | FeatureKey[], Screen: ComponentType<P>) {
   function GatedScreen(props: P) {

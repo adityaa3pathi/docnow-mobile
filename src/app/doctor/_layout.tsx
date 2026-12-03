@@ -2,13 +2,16 @@ import { router, Stack } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
-import { gated } from '@/components/feature-gate';
+import { gateScreens } from '@/components/feature-gate';
 import { Colors } from '@/constants/theme';
 import { useDoctorMe } from '@/hooks/use-doctor-me';
 import { friendlyError } from '@/lib/consult/api';
 import { doctorScreen } from '@/lib/consult/doctorStatus';
 
-function DoctorLayout() {
+/** The doctor area is part of consult: off for this person, a deep link lands on Not available. */
+const consultGate = gateScreens('consult');
+
+export default function DoctorLayout() {
   const { data, isLoading, error, refetch } = useDoctorMe();
 
   if (isLoading) return <LoadingBlock label="Loading your doctor page" />;
@@ -27,6 +30,7 @@ function DoctorLayout() {
   const approved = doctorScreen(data) === 'home';
   return (
     <Stack
+      screenLayout={consultGate}
       screenOptions={{
         headerShown: true,
         headerTintColor: Colors.primary,
@@ -51,9 +55,6 @@ function DoctorLayout() {
     </Stack>
   );
 }
-
-/** The doctor area is part of consult: off for this person, a deep link lands on Not available. */
-export default gated('consult', DoctorLayout);
 
 const styles = StyleSheet.create({
   pad: { flex: 1, padding: 16, gap: 12, backgroundColor: Colors.background, justifyContent: 'center' },
