@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { Trash } from 'lucide-react-native';
 import React, { useState } from 'react';
@@ -247,7 +248,7 @@ export default function ProfileScreen() {
           </Pressable>
         </View>
 
-        <Text style={styles.appVersion}>DocNow Mobile • Version 1.0.0 (SDK 58)</Text>
+        <Text style={styles.appVersion}>DocNow Mobile • Version {Constants.expoConfig?.version ?? '?'} (SDK 58)</Text>
       </ScrollView>
     </View>
   );
