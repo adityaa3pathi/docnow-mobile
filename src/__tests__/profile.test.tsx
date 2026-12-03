@@ -18,7 +18,6 @@ vi.mock('@/lib/push-registration', () => ({ clearPushRegistration: vi.fn(async (
 vi.mock('@/hooks/use-doctor-me', () => ({ useDoctorMe: () => ({ isSuccess: true, data: null }) }));
 vi.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: { wallet: { balance: 250 } } }) }));
 vi.mock('expo-router', () => ({ router: { push: vi.fn(), replace: vi.fn() } }));
-vi.mock('expo-constants', () => ({ default: { expoConfig: { version: '1.2.0' } } }));
 
 /** Opens the confirmation and returns the alert's buttons. */
 async function openConfirm(ui: Awaited<ReturnType<typeof render>>, alert: ReturnType<typeof vi.spyOn>) {

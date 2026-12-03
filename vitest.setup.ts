@@ -11,6 +11,9 @@ vi.mock('expo-secure-store', () => ({
   deleteItemAsync: vi.fn().mockResolvedValue(undefined),
 }));
 
+// expo-constants needs native expo-modules-core; screens read only the app version from it.
+vi.mock('expo-constants', () => ({ default: { expoConfig: { version: '1.2.0' } } }));
+
 vi.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: {
     Light: 'light',
