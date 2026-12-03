@@ -21,5 +21,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     plugins: [
         ...(config.plugins ?? []),
         ['expo-location', { locationWhenInUsePermission: LOCATION_PERMISSION }],
+        [
+            'expo-build-properties',
+            {
+                android: {
+                    // LiveKit's WebRTC references a JNI class it does not ship; without this R8 fails the release build.
+                    extraProguardRules: '-dontwarn livekit.org.jni_zero.JniZeroJni',
+                },
+            },
+        ],
     ],
 });
