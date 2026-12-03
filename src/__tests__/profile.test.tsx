@@ -82,6 +82,11 @@ describe('Profile: Delete Account', () => {
 describe('Profile: account screens', () => {
   afterEach(cleanup);
 
+  it('shows the installed app version in the footer', async () => {
+    await render(<ProfileScreen />);
+    expect(document.body.textContent).toContain('Version 1.2.0');
+  });
+
   it('opens each account screen from its row', async () => {
     await render(<ProfileScreen />);
     const rows: [string, string][] = [
