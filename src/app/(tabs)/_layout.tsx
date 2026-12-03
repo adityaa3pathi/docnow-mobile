@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius } from '@/constants/theme';
 import { useDoctorMe } from '@/hooks/use-doctor-me';
+import { useConsultOn } from '@/lib/features';
 import { useCart } from '@/lib/tests/cart-context';
 
 /** Icon inside a soft purple pill when its tab is active. */
@@ -23,7 +24,9 @@ function tabIcon(Icon: LucideIcon) {
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { data: doctor } = useDoctorMe();
-  const approved = doctor?.status === 'APPROVED';
+  // Consult is dark-launched: its tabs show only to people it is on for (testers before launch).
+  const consultOn = useConsultOn();
+  const approved = consultOn && doctor?.status === 'APPROVED';
   const { cartCount } = useCart();
 
   return (
@@ -49,7 +52,7 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontSize: 11, fontWeight: '700', marginTop: 2 },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon(House) }} />
-      <Tabs.Screen name="doctors" options={{ title: 'Consult', tabBarIcon: tabIcon(Stethoscope) }} />
+      <Tabs.Screen name="doctors" options={{ title: 'Consult', href: consultOn ? undefined : null, tabBarIcon: tabIcon(Stethoscope) }} />
       <Tabs.Screen
         name="tests"
         options={{

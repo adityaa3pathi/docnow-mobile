@@ -1,6 +1,9 @@
 import { vi } from 'vitest';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+// Screens rendered without FeaturesProvider read every dark-launched feature as on (see
+// lib/features.tsx); flag tests render the provider or switch this off.
+(globalThis as { __DOCNOW_FEATURES_ON_WITHOUT_PROVIDER__?: boolean }).__DOCNOW_FEATURES_ON_WITHOUT_PROVIDER__ = true;
 
 vi.mock('expo-secure-store', () => ({
   getItemAsync: vi.fn().mockResolvedValue(null),

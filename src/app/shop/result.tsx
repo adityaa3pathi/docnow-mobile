@@ -18,6 +18,7 @@ import {
     type ResultTone,
 } from '@/lib/checkout';
 import { PAY_ON_COLLECTION } from '@/lib/lab/money';
+import { useFeatures } from '@/lib/features';
 import { lab } from '@/lib/lab/api';
 import { formatSlotDate, isReadableSlotTime } from '@/lib/lab/bookings';
 
@@ -42,6 +43,8 @@ export default function ResultScreen() {
         verified?: string;
         collection?: string;
     }>();
+    // The offers question saves to an API that 404s while push campaigns are off for this person.
+    const pushCampaigns = useFeatures().push_campaigns;
     const [slow, setSlow] = useState(false);
     // The verify reply already settled some orders, so the first frame need not say "confirming".
     const early = verified === 'confirmed' || verified === 'refunded' ? verified : null;
@@ -131,7 +134,7 @@ export default function ResultScreen() {
                 </View>
             ) : null}
 
-            {outcome === 'confirmed' ? <OffersAsk /> : null}
+            {outcome === 'confirmed' && pushCampaigns ? <OffersAsk /> : null}
 
             <Pressable
                 onPress={() => router.replace({ pathname: '/lab/booking/[id]', params: { id: bookingId } })}

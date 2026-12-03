@@ -9,11 +9,12 @@ import { Colors, Radius, Type } from '@/constants/theme';
 import { friendlyError, people, type Person } from '@/lib/consult/api';
 import { sortPeople } from '@/lib/consult/people';
 import { allergyState, isSelfPerson } from '@/lib/health';
+import { gated } from '@/components/feature-gate';
 
 const PEOPLE_KEY = ['account', 'health-people'] as const;
 
 /** Health details per person on the account: what doctors see before they prescribe. */
-export default function HealthDetailsScreen() {
+function HealthDetailsScreen() {
   const queryClient = useQueryClient();
   const list = useQuery({
     queryKey: PEOPLE_KEY,
@@ -93,3 +94,6 @@ const styles = StyleSheet.create({
   personTextOn: { color: Colors.onPrimary },
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: Colors.warning },
 });
+
+// Dark launch: off for this person, the screen is not mounted and a link lands on Not available.
+export default gated('consult', HealthDetailsScreen);

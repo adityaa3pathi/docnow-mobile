@@ -99,6 +99,23 @@ describe('unified search: doctors + lab tests', () => {
     vi.useRealTimers();
   });
 
+  it('while consult is off for this person: no Doctors segment, no doctor results, no consult call', async () => {
+    const g = globalThis as { __DOCNOW_FEATURES_ON_WITHOUT_PROVIDER__?: boolean };
+    g.__DOCNOW_FEATURES_ON_WITHOUT_PROVIDER__ = false;
+    try {
+      const ui = await mount();
+      await settle();
+      await type('fever');
+      expect(ui.queryByTestId('segment-doctors')).toBeNull();
+      expect(ui.queryByTestId('section-doctors')).toBeNull();
+      expect(ui.getByTestId('section-tests').textContent).toBe('Lab Tests & Packages (1)');
+      expect(consult.doctors).not.toHaveBeenCalled();
+      expect(consult.specialties).not.toHaveBeenCalled();
+    } finally {
+      g.__DOCNOW_FEATURES_ON_WITHOUT_PROVIDER__ = true;
+    }
+  });
+
   it('shows matching doctors and lab tests together under All', async () => {
     const ui = await mount();
     await settle();

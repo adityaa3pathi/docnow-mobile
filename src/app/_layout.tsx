@@ -6,23 +6,18 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { InstantDeskProvider } from '@/components/doctor/instant-desk';
+import { ConsultAppWide } from '@/components/consult-app-wide';
 import { AllergyPrompt } from '@/components/health/allergy-prompt';
 import { NotificationToast } from '@/components/notifications/notification-toast';
-import { useResumeBooking } from '@/hooks/use-resume-booking';
 import { useNotifications } from '@/hooks/useNotifications';
 import { apiConfigured } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { FeaturesProvider } from '@/lib/features';
 import { LocationProvider } from '@/lib/location/context';
 import { CartProvider } from '@/lib/tests/cart-context';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 const queryClient = new QueryClient();
-
-function ResumeBooking() {
-  useResumeBooking();
-  return null;
-}
 
 function Offline({ onRetry }: { onRetry: () => void }) {
   return (
@@ -57,10 +52,9 @@ function Routes() {
 
   return (
     <>
-      {user && <ResumeBooking />}
       {user && <AllergyPrompt key={user.id} />}
-      {/* Instant consults for approved GPs: check-ins and the ring sheet over every screen. */}
-      <InstantDeskProvider userId={user?.id ?? null}>
+      {/* Booking resume and, for approved GPs, the instant desk: only while consult is on. */}
+      <ConsultAppWide userId={user?.id ?? null}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Protected guard={!!user}>
           <Stack.Screen name="(tabs)" />
@@ -82,7 +76,7 @@ function Routes() {
         {/* Family call links work signed in or not: the link itself is the invitation. */}
         <Stack.Screen name="call/[token]" />
       </Stack>
-      </InstantDeskProvider>
+      </ConsultAppWide>
       <NotificationToast toast={notifications.toast} onOpen={notifications.openToast} onDismiss={notifications.dismissToast} />
     </>
   );
@@ -112,7 +106,9 @@ export default function RootLayout() {
         <LocationProvider>
           <CartProvider>
             <StatusBar style="dark" />
-            <Routes />
+            <FeaturesProvider>
+              <Routes />
+            </FeaturesProvider>
           </CartProvider>
         </LocationProvider>
       </AuthProvider>

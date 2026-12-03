@@ -1,9 +1,12 @@
 import { Stack } from 'expo-router';
 
+import { FeatureGate } from '@/components/feature-gate';
 import { Colors, Fonts } from '@/constants/theme';
 
+/** Every consult screen (deep links and push taps included) sits behind the consult flag. */
 export default function ConsultLayout() {
   return (
+    <FeatureGate features="consult">
     <Stack
       screenOptions={{
         headerShown: true,
@@ -25,5 +28,6 @@ export default function ConsultLayout() {
       <Stack.Screen name="my" options={{ title: 'My consultations' }} />
       <Stack.Screen name="prescription/[id]" options={{ title: 'Prescription' }} />
     </Stack>
+    </FeatureGate>
   );
 }

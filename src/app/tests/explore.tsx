@@ -25,6 +25,7 @@ import { searchDoctors } from '@/lib/consult/doctorSearch';
 import { formatRupees } from '@/lib/consult/format';
 import { hapticImpact, ImpactFeedbackStyle } from '@/lib/haptics';
 import { catalogApi } from '@/lib/tests/api';
+import { useFeatures } from '@/lib/features';
 import { useCart } from '@/lib/tests/cart-context';
 import type { CatalogCategory, CatalogItem } from '@/lib/tests/types';
 
@@ -51,7 +52,10 @@ export default function ExploreTestsScreen() {
   // screens open it on the Lab Tests segment.
   const params = useLocalSearchParams<{ q?: string; segment?: string }>();
   const [search, setSearch] = useState(params.q ?? '');
-  const [segment, setSegment] = useState<Segment>(params.segment === 'doctors' || params.segment === 'tests' ? params.segment : 'all');
+  const [picked, setSegment] = useState<Segment>(params.segment === 'doctors' || params.segment === 'tests' ? params.segment : 'all');
+  // Dark launch: while consult is off for this person, no Doctors segment and no doctor results.
+  const consultOn = useFeatures().consult;
+  const segment: Segment = !consultOn && picked === 'doctors' ? 'all' : picked;
   const [specialtyId, setSpecialtyId] = useState<string | null>(null);
   const [selectedType, setSelectedType] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
@@ -63,9 +67,9 @@ export default function ExploreTestsScreen() {
   const [reloadKey, setReloadKey] = useState(0);
   const [addingCode, setAddingCode] = useState<string | null>(null);
 
-  const doctors = useQuery({ queryKey: ['consult', 'doctors', null], queryFn: () => consult.doctors() });
-  const specialties = useQuery({ queryKey: ['consult', 'specialties'], queryFn: consult.specialties });
-  const matchedDoctors = searchDoctors(doctors.data ?? [], search, segment === 'doctors' ? specialtyId : null);
+  const doctors = useQuery({ queryKey: ['consult', 'doctors', null], queryFn: () => consult.doctors(), enabled: consultOn });
+  const specialties = useQuery({ queryKey: ['consult', 'specialties'], queryFn: consult.specialties, enabled: consultOn });
+  const matchedDoctors = consultOn ? searchDoctors(doctors.data ?? [], search, segment === 'doctors' ? specialtyId : null) : [];
 
   // Type and category filters belong to the Lab Tests segment; "All" searches the whole catalog.
   const productType = segment === 'tests' ? selectedType : '';
@@ -232,7 +236,7 @@ export default function ExploreTestsScreen() {
         <TextInput
           testID="search-input"
           style={styles.searchInput}
-          placeholder={segment === 'tests' ? 'Search by test name, illness, or organ...' : 'Search doctors, specialties, symptoms or tests'}
+          placeholder={segment === 'tests' || !consultOn ? 'Search by test name, illness, or organ...' : 'Search doctors, specialties, symptoms or tests'}
           placeholderTextColor={Colors.mutedForeground}
           value={search}
           onChangeText={setSearch}
@@ -242,7 +246,7 @@ export default function ExploreTestsScreen() {
       </View>
 
       <View style={styles.segmentRow} accessibilityRole="tablist">
-        {SEGMENTS.map((sg) => {
+        {SEGMENTS.filter((sg) => consultOn || sg.value !== 'doctors').map((sg) => {
           const active = segment === sg.value;
           return (
             <Pressable
