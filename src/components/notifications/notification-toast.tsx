@@ -3,12 +3,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius } from '@/constants/theme';
 import type { InAppToast } from '@/hooks/useNotifications';
-import { CHANNEL_IDS } from '@/lib/notifications';
+import { CHANNEL_IDS, isCampaignChannel } from '@/lib/notifications';
 
 const ICON: Record<string, string> = {
   [CHANNEL_IDS.call]: '📹',
   [CHANNEL_IDS.clinical]: '📄',
   [CHANNEL_IDS.reminders]: '⏰',
+  [CHANNEL_IDS.offers]: '🏷️',
+  [CHANNEL_IDS.updates]: '📢',
 };
 
 interface Props {
@@ -32,7 +34,8 @@ export function NotificationToast({ toast, onOpen, onDismiss }: Props) {
         onPress={actionable ? onOpen : onDismiss}
         accessibilityRole={actionable ? 'button' : 'alert'}
         accessibilityLabel={`${toast.title}. ${toast.body}${actionable ? '. Double tap to open' : ''}`}
-        accessibilityLiveRegion="assertive">
+        // Offers and updates wait for the screen reader to finish; clinical alerts interrupt.
+        accessibilityLiveRegion={isCampaignChannel(toast.channel) ? 'polite' : 'assertive'}>
         <View style={[styles.iconTile, isCall && styles.callIconTile]}>
           <Text style={styles.icon}>{(toast.channel && ICON[toast.channel]) || '🔔'}</Text>
         </View>

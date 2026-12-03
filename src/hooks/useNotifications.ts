@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as Notifications from 'expo-notifications';
 import { router, useRootNavigationState, type Href } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { hapticNotify, NotificationFeedbackType } from '@/lib/haptics';
 import {
@@ -11,10 +11,13 @@ import {
     clearPushRegistration,
     configureForegroundHandler,
     deepLinkPath,
+    isCampaignChannel,
+    pushTarget,
     queryKeysForPush,
+    refreshPushToken,
     registerPushToken,
+    reportOpened,
     setupNotificationChannels,
-    targetFromNotificationData,
     type ChannelId,
     type DeepLinkTarget,
 } from '@/lib/notifications';
@@ -25,9 +28,11 @@ export interface InAppToast {
     body: string;
     channel: ChannelId | null;
     target: DeepLinkTarget | null;
+    /** The push payload, so opening the toast counts a campaign open like a tap does. */
+    data: unknown;
 }
 
-const TOAST_MS = { call: 12_000, other: 6_000 } as const;
+const TOAST_MS = { call: 12_000, other: 6_000, campaign: 4_000 } as const;
 const native = Platform.OS === 'android' || Platform.OS === 'ios';
 
 /**
@@ -59,8 +64,21 @@ export function useNotifications(userId: string | null) {
 
     useEffect(() => {
         if (!native) return;
-        if (userId) void registerPushToken(userId);
-        else void clearPushRegistration();
+        if (!userId) {
+            void clearPushRegistration();
+            return;
+        }
+        void registerPushToken(userId);
+        // Coming back to the app re-sends the token when it is due (at most every 12 h), so the
+        // server knows the app is still used even when it is never fully closed.
+        // Only a real return from the background counts (iOS also goes inactive → active for
+        // Control Centre and system sheets).
+        let last = AppState.currentState;
+        const sub = AppState.addEventListener('change', (state) => {
+            if (state === 'active' && last === 'background') void refreshPushToken(userId);
+            last = state;
+        });
+        return () => sub.remove();
     }, [userId]);
 
     useEffect(() => {
@@ -73,7 +91,9 @@ export function useNotifications(userId: string | null) {
             const id = response.notification.request.identifier;
             if (handledResponse.current === id) return null;
             handledResponse.current = id;
-            return targetFromNotificationData(response.notification.request.content.data);
+            const data = response.notification.request.content.data;
+            reportOpened(data);
+            return pushTarget(data);
         };
 
         // A tap that launched the app arrives before any listener exists. The navigation effect
@@ -98,7 +118,8 @@ export function useNotifications(userId: string | null) {
                 title: n.request.content.title ?? 'DocNow',
                 body: n.request.content.body ?? '',
                 channel,
-                target: targetFromNotificationData(n.request.content.data),
+                target: pushTarget(n.request.content.data),
+                data: n.request.content.data,
             });
         });
         return () => {
@@ -117,12 +138,14 @@ export function useNotifications(userId: string | null) {
 
     useEffect(() => {
         if (!toast) return;
-        const timer = setTimeout(() => setToast(null), toast.channel === CHANNEL_IDS.call ? TOAST_MS.call : TOAST_MS.other);
+        const ms = toast.channel === CHANNEL_IDS.call ? TOAST_MS.call : isCampaignChannel(toast.channel) ? TOAST_MS.campaign : TOAST_MS.other;
+        const timer = setTimeout(() => setToast(null), ms);
         return () => clearTimeout(timer);
     }, [toast]);
 
     const dismissToast = useCallback(() => setToast(null), []);
     const openToast = useCallback(() => {
+        if (toast) reportOpened(toast.data);
         queue(toast?.target ?? null);
         setToast(null);
     }, [queue, toast]);
