@@ -61,3 +61,11 @@ describe('session refresh', () => {
     expect(post).not.toHaveBeenCalled();
   });
 });
+
+describe('client headers', () => {
+  it('sends the app version and platform with every call', async () => {
+    const { CLIENT_HEADERS } = await import('@/lib/api');
+    expect(CLIENT_HEADERS).toMatchObject({ 'x-client-type': 'mobile', 'x-app-version': '1.2.0', 'x-platform': expect.any(String) });
+    expect(api.defaults.headers['x-app-version']).toBe('1.2.0');
+  });
+});

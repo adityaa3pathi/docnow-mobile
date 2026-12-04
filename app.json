@@ -3,6 +3,13 @@
     "name": "DocNow",
     "slug": "docnow-mobile",
     "version": "1.2.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "docnow",
@@ -24,7 +31,6 @@
     },
     "android": {
       "package": "in.docnow.app",
-      "versionCode": 2,
       "predictiveBackGestureEnabled": false,
       "adaptiveIcon": {
         "backgroundColor": "#4b2192",

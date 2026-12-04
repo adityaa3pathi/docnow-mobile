@@ -8,6 +8,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ConsultAppWide } from '@/components/consult-app-wide';
 import { NotificationToast } from '@/components/notifications/notification-toast';
+import { UpdateGate } from '@/components/update-gate';
+import { useOtaUpdates } from '@/hooks/use-ota-updates';
 import { useNotifications } from '@/hooks/useNotifications';
 import { apiConfigured } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
@@ -96,20 +98,24 @@ function MissingConfig() {
 export default function RootLayout() {
   // The splash stays up until Inter is ready; a font that fails to load falls back to the system face.
   const [fontsLoaded, fontError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  useOtaUpdates();
   if (!apiConfigured) return <MissingConfig />;
   if (!fontsLoaded && !fontError) return null;
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <LocationProvider>
-          <CartProvider>
-            <StatusBar style="dark" />
-            <FeaturesProvider>
-              <Routes />
-            </FeaturesProvider>
-          </CartProvider>
-        </LocationProvider>
-      </AuthProvider>
+      <StatusBar style="dark" />
+      {/* Outside sign-in: a build too old to use is blocked whether or not anyone is signed in. */}
+      <UpdateGate>
+        <AuthProvider>
+          <LocationProvider>
+            <CartProvider>
+              <FeaturesProvider>
+                <Routes />
+              </FeaturesProvider>
+            </CartProvider>
+          </LocationProvider>
+        </AuthProvider>
+      </UpdateGate>
     </QueryClientProvider>
   );
 }
