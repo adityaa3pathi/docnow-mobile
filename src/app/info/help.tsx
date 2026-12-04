@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { ContactRow } from '@/components/info/info-blocks';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import {

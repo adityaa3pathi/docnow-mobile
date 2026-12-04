@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Badge } from '@/components/consult/badge';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { doctorStatusLabel } from '@/lib/consult/doctorConsultations';
 import { formatIstDay, formatIstTime } from '@/lib/consult/time';
 import type { DoctorConsultation } from '@/lib/consult/types';
@@ -36,10 +37,10 @@ export function ConsultationRow({ item }: { item: DoctorConsultation }) {
 const styles = StyleSheet.create({
   card: { gap: 4, padding: 14, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.muted, backgroundColor: Colors.background },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
-  name: { flex: 1, fontWeight: '700', fontSize: 16, color: Colors.foreground },
-  when: { fontWeight: '600', color: Colors.foreground },
-  small: { fontSize: 12, color: Colors.mutedForeground },
+  name: { flex: 1, fontFamily: Fonts.bold, fontSize: 16, color: Colors.foreground },
+  when: { fontFamily: Fonts.semibold, color: Colors.foreground },
+  small: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground },
   pressed: { opacity: 0.7 },
   bottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  chevron: { fontSize: 24, color: Colors.primary, fontWeight: '600' },
+  chevron: { fontSize: 24, color: Colors.primary, fontFamily: Fonts.semibold },
 });

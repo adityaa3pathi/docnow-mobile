@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
-import { Colors, Radius, Space, Type } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Space, Type, Fonts } from '@/constants/theme';
 import { formatFollowUpDay, istToday, remindsBefore } from '@/lib/consult/followUp';
 import { withDr } from '@/lib/consult/reviews';
 import { formatIstDateTime } from '@/lib/consult/time';
@@ -71,7 +72,7 @@ const styles = StyleSheet.create({
   note: { ...Type.body, color: Colors.ink },
   body: { ...Type.small, color: Colors.inkMuted },
   primary: { alignItems: 'center', padding: 14, borderRadius: Radius.xl, backgroundColor: Colors.primary },
-  primaryText: { color: Colors.primaryForeground, fontWeight: '700' },
+  primaryText: { color: Colors.primaryForeground, fontFamily: Fonts.bold },
   outline: { alignItems: 'center', padding: 14, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.primary },
-  outlineText: { color: Colors.primary, fontWeight: '700' },
+  outlineText: { color: Colors.primary, fontFamily: Fonts.bold },
 });

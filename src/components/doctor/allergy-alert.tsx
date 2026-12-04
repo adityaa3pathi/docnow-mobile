@@ -1,6 +1,6 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius, Type } from '@/constants/theme';
+import { Colors, Radius, Type, Fonts } from '@/constants/theme';
 import { allergyState } from '@/lib/health';
 
 interface Props {
@@ -51,7 +51,7 @@ const styles = StyleSheet.create({
   overlayScroll: { maxHeight: 64 },
   listedText: { ...Type.body, color: '#ffffff', fontFamily: Type.bodyStrong.fontFamily },
   small: { fontSize: 14, lineHeight: 20 },
-  listedHead: { fontWeight: '800', letterSpacing: 0.5 },
+  listedHead: { fontFamily: Fonts.bold, letterSpacing: 0.5 },
   unknown: { backgroundColor: Colors.amberTint },
   unknownText: { ...Type.small, color: Colors.warningInk, fontFamily: Type.bodyStrong.fontFamily },
   none: { backgroundColor: Colors.successSoft },

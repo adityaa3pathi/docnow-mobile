@@ -1,8 +1,9 @@
 import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { isoToIstLocal, istLocalToIso } from '@/lib/consult/availability';
 import { localToPicker, pickerToLocal, pickerToTime, timeToPicker } from '@/lib/consult/pickerTime';
 import { formatIstDateTime, formatIstDay, serverNow } from '@/lib/consult/time';
@@ -154,18 +155,18 @@ function TimeOrDateTimeField({ label, value, mode, onChange }: Omit<Props, 'mode
 
 const styles = StyleSheet.create({
   wrap: { gap: 4, flexGrow: 1, flexShrink: 1, minWidth: 110 },
-  label: { fontWeight: '600', color: Colors.foreground, fontSize: 13 },
+  label: { fontFamily: Fonts.semibold, color: Colors.foreground, fontSize: 13 },
   button: { backgroundColor: '#f3f3f5', borderRadius: Radius.xl, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, justifyContent: 'center' },
-  value: { fontSize: 16, color: Colors.foreground },
+  value: { fontFamily: Fonts.regular, fontSize: 16, color: Colors.foreground },
   iosRow: { alignItems: 'flex-start', minHeight: 48, justifyContent: 'center' },
   flex: { flex: 1 },
   placeholder: { color: Colors.mutedForeground },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  clearText: { fontSize: 16, color: Colors.mutedForeground },
+  clearText: { fontFamily: Fonts.regular, fontSize: 16, color: Colors.mutedForeground },
   sheet: { backgroundColor: Colors.card, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, padding: 16, paddingBottom: 32 },
   sheetButtons: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
   sheetBtn: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },
-  sheetBtnText: { fontSize: 16, color: Colors.primary },
-  sheetDone: { fontWeight: '700' },
+  sheetBtnText: { fontFamily: Fonts.regular, fontSize: 16, color: Colors.primary },
+  sheetDone: { fontFamily: Fonts.bold },
 });

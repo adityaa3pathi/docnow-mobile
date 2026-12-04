@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Field } from '@/components/account/ui';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { TimeField } from '@/components/doctor/time-field';

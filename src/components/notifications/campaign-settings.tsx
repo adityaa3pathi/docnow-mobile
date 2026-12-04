@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Notice } from '@/components/doctor/ui';
-import { Colors, Radius, Space, Type } from '@/constants/theme';
+import { Colors, Radius, Space, Type, Fonts } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';
 import { CAMPAIGN_CONSENT_KEY, campaignConsent, type CampaignConsent } from '@/lib/campaign-consent';
 import { errorMessage } from '@/lib/api';
@@ -129,5 +130,5 @@ const styles = StyleSheet.create({
   small: { ...Type.small, color: Colors.inkMuted },
   osRow: { gap: Space[1], padding: Space[3], borderRadius: Radius.md, backgroundColor: Colors.warningSoft },
   osText: { ...Type.small, color: Colors.warningInk },
-  link: { ...Type.small, color: Colors.primary, fontWeight: '700' },
+  link: { ...Type.small, color: Colors.primary, fontFamily: Fonts.bold },
 });

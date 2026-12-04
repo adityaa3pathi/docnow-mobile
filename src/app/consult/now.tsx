@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { AddPersonSheet } from '@/components/consult/add-person-sheet';
 import { DoctorAvatar } from '@/components/consult/doctor-card';
 import { PersonPicker } from '@/components/consult/person-picker';
@@ -12,7 +13,7 @@ import { Notice } from '@/components/doctor/ui';
 import { HealthDetailsForm } from '@/components/health/health-details-form';
 import { ShareRecordToggle } from '@/components/records/share-record-toggle';
 import { PulseDot } from '@/components/ui/pulse-dot';
-import { Colors, Radius, Type } from '@/constants/theme';
+import { Colors, Radius, Type, Fonts } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';
 import { account } from '@/lib/account/api';
 import { useAuth } from '@/lib/auth';
@@ -535,8 +536,8 @@ const styles = StyleSheet.create({
   sub: { ...Type.small, color: Colors.inkMuted },
   body: { ...Type.body, color: Colors.ink },
   bodyStrong: { ...Type.bodyStrong, color: Colors.ink },
-  bold: { fontWeight: '700' },
-  link: { color: Colors.primary, fontWeight: '700', textDecorationLine: 'underline' },
+  bold: { fontFamily: Fonts.bold },
+  link: { color: Colors.primary, fontFamily: Fonts.bold, textDecorationLine: 'underline' },
   amount: { ...Type.titleSm, color: Colors.ink },
   card: { gap: 8, padding: 16, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
   infoBox: { gap: 4, padding: 12, borderRadius: Radius.md, backgroundColor: Colors.infoSoft },
@@ -552,11 +553,11 @@ const styles = StyleSheet.create({
   off: { opacity: 0.5 },
   note: { ...Type.caption, color: Colors.inkMuted, textAlign: 'center' },
   timerRing: { width: 144, height: 144, borderRadius: 72, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primarySoft, borderWidth: 2, borderColor: Colors.primary },
-  timer: { fontSize: 32, fontWeight: '700', color: Colors.primary, fontVariant: ['tabular-nums'] },
+  timer: { fontSize: 32, fontFamily: Fonts.bold, color: Colors.primary, fontVariant: ['tabular-nums'] },
   steps: { alignSelf: 'stretch', gap: 8 },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stepDone: { ...Type.small, color: Colors.success },
-  stepNow: { ...Type.small, fontWeight: '700', color: Colors.ink },
+  stepNow: { ...Type.small, fontFamily: Fonts.bold, color: Colors.ink },
   stepLater: { ...Type.small, color: Colors.inkMuted },
   queue: { alignSelf: 'stretch', padding: 12, borderRadius: Radius.lg, backgroundColor: Colors.primarySoft },
   priceRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },

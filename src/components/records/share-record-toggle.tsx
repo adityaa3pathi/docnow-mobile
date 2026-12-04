@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Space, Type } from '@/constants/theme';
 import { recordShareText } from '@/lib/consult/consent';
 

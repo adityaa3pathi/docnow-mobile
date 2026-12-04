@@ -1,11 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/ui/pressable';
 import { SlotPicker } from '@/components/consult/slot-picker';
 import { ActionButton, Notice } from '@/components/doctor/ui';
-import { Colors, Radius, Shadow, Space, Type } from '@/constants/theme';
+import { Colors, Radius, Shadow, Space, Type, Fonts } from '@/constants/theme';
 import { consult, errorStatus, friendlyError } from '@/lib/consult/api';
 import { changeTimeRules, movableSlots, SLOT_GONE } from '@/lib/consult/changeTime';
 import { formatIstDateTime, serverNow } from '@/lib/consult/time';
@@ -132,7 +133,7 @@ const styles = StyleSheet.create({
   sheet: { maxHeight: '90%', gap: Space[3], padding: Space[6], borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, backgroundColor: Colors.surface, ...Shadow.raised },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Space[3] },
   title: { ...Type.titleSm, color: Colors.ink, flex: 1 },
-  close: { fontSize: 18, color: Colors.inkMuted, padding: 4 },
+  close: { fontFamily: Fonts.regular, fontSize: 18, color: Colors.inkMuted, padding: 4 },
   body: { ...Type.body, color: Colors.ink },
   small: { ...Type.small, color: Colors.inkMuted },
   scroll: { flexGrow: 0 },

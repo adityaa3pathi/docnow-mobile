@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import { formatRupees } from '@/lib/consult/format';
 import { ratingA11y } from '@/lib/consult/reviews';

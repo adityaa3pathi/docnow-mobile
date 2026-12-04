@@ -2,7 +2,8 @@ import { Stack } from 'expo-router';
 
 import { routeErrorBoundary } from '@/components/error-fallback';
 import { gateScreens } from '@/components/feature-gate';
-import { Colors, Fonts } from '@/constants/theme';
+import { Colors } from '@/constants/theme';
+import { StackHeader } from '@/constants/stack-header';
 
 /**
  * Every consult screen (deep links and push taps included) sits behind the consult flag. The gate
@@ -21,15 +22,7 @@ export default function ConsultLayout() {
   return (
     <Stack
       screenLayout={consultGate}
-      screenOptions={{
-        headerShown: true,
-        headerTintColor: Colors.primary,
-        // Inter semibold is the heaviest face DESIGN.md allows for headings.
-        headerTitleStyle: { color: Colors.ink, fontFamily: Fonts.semibold },
-        headerStyle: { backgroundColor: Colors.surface },
-        headerShadowVisible: false,
-        headerBackTitle: 'Back',
-      }}>
+      screenOptions={StackHeader}>
       {/* The doctor page opens on a purple band, so its header joins it. */}
       <Stack.Screen
         name="doctor/[id]"

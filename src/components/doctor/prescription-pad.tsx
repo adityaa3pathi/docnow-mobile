@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, AppState, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { AllergyAlert } from '@/components/doctor/allergy-alert';
 import { ActionButton, Notice } from '@/components/doctor/ui';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { doctor, friendlyError } from '@/lib/consult/api';
 import {
   addTest,
@@ -657,9 +658,9 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   section: { gap: 10 },
   sectionHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  sectionTitle: { fontSize: 15, fontWeight: '800', color: Colors.foreground },
-  hint: { fontSize: 12, color: Colors.mutedForeground },
-  label: { fontSize: 12, fontWeight: '700', color: Colors.mutedForeground, textTransform: 'uppercase', letterSpacing: 0.4 },
+  sectionTitle: { fontSize: 15, fontFamily: Fonts.bold, color: Colors.foreground },
+  hint: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground },
+  label: { fontSize: 12, fontFamily: Fonts.bold, color: Colors.mutedForeground, textTransform: 'uppercase', letterSpacing: 0.4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
     paddingHorizontal: 12,
@@ -670,7 +671,7 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
   },
   chipOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  chipText: { fontSize: 13, fontWeight: '600', color: Colors.foreground },
+  chipText: { fontSize: 13, fontFamily: Fonts.semibold, color: Colors.foreground },
   chipTextOn: { color: Colors.primaryForeground },
   inlineRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   input: {
@@ -680,14 +681,14 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
     color: Colors.foreground,
   },
   multiline: { minHeight: 72, textAlignVertical: 'top' },
   nameInput: { flex: 2 },
   strengthInput: { flex: 1 },
   smallBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: Radius.md, backgroundColor: Colors.primaryTint },
-  smallBtnText: { fontWeight: '700', color: Colors.primary },
+  smallBtnText: { fontFamily: Fonts.bold, color: Colors.primary },
   builder: { gap: 10, padding: 12, borderRadius: Radius.lg, borderWidth: 1, borderStyle: 'dashed', borderColor: Colors.primarySubtle, backgroundColor: Colors.primaryTint },
   medRow: {
     flexDirection: 'row',
@@ -700,23 +701,23 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.card,
   },
   medRowEditing: { borderColor: Colors.primary },
-  medIndex: { width: 22, height: 22, borderRadius: Radius.full, backgroundColor: Colors.primarySubtle, color: Colors.primary, textAlign: 'center', lineHeight: 22, fontSize: 12, fontWeight: '800' },
-  medName: { fontSize: 14, fontWeight: '700', color: Colors.foreground },
-  medMeta: { fontSize: 12, color: Colors.mutedForeground, marginTop: 2 },
-  link: { color: Colors.primary, fontWeight: '700', fontSize: 13 },
+  medIndex: { width: 22, height: 22, borderRadius: Radius.full, backgroundColor: Colors.primarySubtle, color: Colors.primary, textAlign: 'center', lineHeight: 22, fontSize: 12, fontFamily: Fonts.bold },
+  medName: { fontSize: 14, fontFamily: Fonts.bold, color: Colors.foreground },
+  medMeta: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground, marginTop: 2 },
+  link: { color: Colors.primary, fontFamily: Fonts.bold, fontSize: 13 },
   deleteBtn: { width: 28, height: 28, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.destructiveTint },
-  deleteText: { color: Colors.destructive, fontWeight: '800' },
+  deleteText: { color: Colors.destructive, fontFamily: Fonts.bold },
   results: { gap: 8 },
   resultsSpinner: { paddingVertical: 8 },
   resultRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: Radius.md, backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.border },
-  resultName: { fontSize: 13, fontWeight: '700', color: Colors.foreground },
+  resultName: { fontSize: 13, fontFamily: Fonts.bold, color: Colors.foreground },
   addBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.md, backgroundColor: Colors.primary },
   addBtnAdded: { backgroundColor: Colors.successTint },
   addBtnOff: { opacity: 0.4 },
-  addBtnText: { color: Colors.primaryForeground, fontWeight: '700', fontSize: 12 },
+  addBtnText: { color: Colors.primaryForeground, fontFamily: Fonts.bold, fontSize: 12 },
   addedText: { color: Colors.success },
   errorBox: { gap: 4, padding: 12, borderRadius: Radius.md, backgroundColor: Colors.destructiveTint },
-  errorText: { color: Colors.destructive, fontSize: 13, fontWeight: '600' },
-  followUpDay: { fontSize: 15, fontWeight: '700', color: Colors.foreground, textAlign: 'center' },
-  savedLine: { fontSize: 12, color: Colors.mutedForeground, textAlign: 'center' },
+  errorText: { color: Colors.destructive, fontSize: 13, fontFamily: Fonts.semibold },
+  followUpDay: { fontSize: 15, fontFamily: Fonts.bold, color: Colors.foreground, textAlign: 'center' },
+  savedLine: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground, textAlign: 'center' },
 });

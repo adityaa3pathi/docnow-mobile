@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Type } from '@/constants/theme';
 
 interface ButtonProps {
@@ -17,7 +18,7 @@ export function ActionButton({ label, onPress, busy, busyLabel, disabled, varian
   const text = busy && busyLabel ? busyLabel : label;
   return (
     <Pressable
-      style={[styles.button, styles[variant], off && styles.off]}
+      style={({ pressed }) => [styles.button, styles[variant], pressed && styles[`${variant}Pressed`], off && styles.off]}
       onPress={onPress}
       disabled={off}
       accessibilityRole="button"
@@ -48,6 +49,10 @@ const styles = StyleSheet.create({
   primary: { backgroundColor: Colors.primary },
   soft: { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.borderStrong },
   danger: { backgroundColor: Colors.danger },
+  // Held: the fill darkens a step, so the tap reads as taken before anything loads.
+  primaryPressed: { backgroundColor: Colors.primaryHover },
+  softPressed: { backgroundColor: Colors.surfaceMuted },
+  dangerPressed: { backgroundColor: Colors.dangerInk },
   off: { opacity: 0.5 },
   buttonText: { ...Type.bodyStrong, textAlign: 'center' },
   onPrimary: { color: Colors.onPrimary },

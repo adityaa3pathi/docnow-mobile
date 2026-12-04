@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 
 export const SEARCH_PLACEHOLDER = 'Search for test packages, doctor consultation and more';

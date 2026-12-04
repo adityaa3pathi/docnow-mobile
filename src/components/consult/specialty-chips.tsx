@@ -16,9 +16,10 @@ import {
   Wind,
   type LucideIcon,
 } from 'lucide-react-native';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, FontScale, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, FontScale, Radius, Fonts } from '@/constants/theme';
 import type { Specialty } from '@/lib/consult/types';
 import { hapticImpact, ImpactFeedbackStyle } from '@/lib/haptics';
 
@@ -102,6 +103,6 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7, transform: [{ scale: 0.97 }] },
   iconWrap: { width: 60, height: 60, borderRadius: Radius.xl, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'transparent' },
   iconActive: { borderColor: Colors.primary },
-  label: { fontSize: FontScale.caption, fontWeight: '600', color: Colors.foreground, textAlign: 'center', lineHeight: 15 },
-  labelActive: { color: Colors.primary, fontWeight: '800' },
+  label: { fontSize: FontScale.caption, fontFamily: Fonts.semibold, color: Colors.foreground, textAlign: 'center', lineHeight: 15 },
+  labelActive: { color: Colors.primary, fontFamily: Fonts.bold },
 });

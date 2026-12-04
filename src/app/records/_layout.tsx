@@ -1,16 +1,11 @@
 import { Stack } from 'expo-router';
 
-import { Colors } from '@/constants/theme';
+import { StackHeader } from '@/constants/stack-header';
 
 export default function RecordsLayout() {
   return (
     <Stack
-      screenOptions={{
-        headerShown: true,
-        headerTintColor: Colors.primary,
-        headerTitleStyle: { color: Colors.foreground, fontWeight: '700' },
-        headerBackTitle: 'Back',
-      }}>
+      screenOptions={StackHeader}>
       <Stack.Screen name="report/[id]" options={{ title: 'Lab Report' }} />
     </Stack>
   );

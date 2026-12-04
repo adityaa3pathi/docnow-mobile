@@ -4,8 +4,9 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { ConsultAppWide } from '@/components/consult-app-wide';
 import { routeErrorBoundary } from '@/components/error-fallback';
 import { NotificationToast } from '@/components/notifications/notification-toast';
@@ -19,6 +20,7 @@ import { LocationProvider } from '@/lib/location/context';
 import { connectQueryManagers, createQueryClient } from '@/lib/query-client';
 import { initReporting, setReportUser } from '@/lib/report';
 import { CartProvider } from '@/lib/tests/cart-context';
+import { Fonts } from '@/constants/theme';
 
 // Before anything renders, so a crash on the first screen is reported too. Without
 // EXPO_PUBLIC_SENTRY_DSN, in a development build and in tests it does nothing.
@@ -142,8 +144,8 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   config: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 8 },
-  configTitle: { fontSize: 18, fontWeight: '700' },
+  configTitle: { fontSize: 18, fontFamily: Fonts.bold },
   configText: { textAlign: 'center' },
   retry: { marginTop: 12, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 12, backgroundColor: '#4b2192' },
-  retryText: { color: '#fff', fontWeight: '700' },
+  retryText: { color: '#fff', fontFamily: Fonts.bold },
 });

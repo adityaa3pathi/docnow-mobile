@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Badge } from '@/components/consult/badge';
 import { Colors, Radius, Space, Type } from '@/constants/theme';
 import { friendlyError } from '@/lib/consult/api';

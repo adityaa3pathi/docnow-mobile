@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 
 interface FieldProps extends TextInputProps {

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { ActionButton, Notice } from '@/components/doctor/ui';
 import { Colors, Fonts, Radius, Shadow, Space, Type } from '@/constants/theme';
 import {

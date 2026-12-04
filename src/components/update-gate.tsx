@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';
 import { fetchAppConfig, updateVerdict } from '@/lib/app-update';
 
@@ -77,10 +78,10 @@ export function UpdateRequired({ storeUrl, checking, onCheckAgain }: { storeUrl:
 
 const styles = StyleSheet.create({
   wrap: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, backgroundColor: Colors.background },
-  title: { fontSize: 20, fontWeight: '700', color: Colors.foreground, textAlign: 'center' },
+  title: { fontSize: 20, fontFamily: Fonts.bold, color: Colors.foreground, textAlign: 'center' },
   text: { textAlign: 'center', color: Colors.mutedForeground, maxWidth: 360 },
   button: { marginTop: 8, paddingHorizontal: 24, paddingVertical: 14, borderRadius: Radius.lg, backgroundColor: Colors.primary },
-  buttonText: { color: Colors.primaryForeground, fontWeight: '700', fontSize: 16 },
+  buttonText: { color: Colors.primaryForeground, fontFamily: Fonts.bold, fontSize: 16 },
   link: { paddingHorizontal: 16, paddingVertical: 12 },
-  linkText: { color: Colors.primary, fontWeight: '600' },
+  linkText: { color: Colors.primary, fontFamily: Fonts.semibold },
 });

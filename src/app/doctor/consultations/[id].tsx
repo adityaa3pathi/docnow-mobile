@@ -2,8 +2,9 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as WebBrowser from 'expo-web-browser';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Badge } from '@/components/consult/badge';
 import { CallRoomView } from '@/components/consult/call-room-view';
 import { ChatPanel } from '@/components/consult/chat-panel';
@@ -15,7 +16,7 @@ import { PrescriptionPad, type IssuedResult } from '@/components/doctor/prescrip
 import { SharedRecordPanel } from '@/components/doctor/shared-record-panel';
 import { ActionButton, Notice } from '@/components/doctor/ui';
 import { NotificationPrompt } from '@/components/notifications/notification-prompt';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';
 import { doctor, friendlyError } from '@/lib/consult/api';
 import { CHAT_STATUSES, LIVE_CHAT_STATUSES } from '@/lib/consult/chat';
@@ -380,29 +381,29 @@ const styles = StyleSheet.create({
   header: { gap: 6, padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.border },
   headerTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: { width: 44, height: 44, borderRadius: Radius.full, backgroundColor: Colors.primarySubtle, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 18, fontWeight: '800', color: Colors.primary },
-  name: { fontSize: 18, fontWeight: '800', color: Colors.foreground },
-  meta: { fontSize: 13, color: Colors.mutedForeground },
-  when: { fontSize: 14, fontWeight: '700', color: Colors.foreground, marginTop: 4 },
+  avatarText: { fontSize: 18, fontFamily: Fonts.bold, color: Colors.primary },
+  name: { fontSize: 18, fontFamily: Fonts.bold, color: Colors.foreground },
+  meta: { fontFamily: Fonts.regular, fontSize: 13, color: Colors.mutedForeground },
+  when: { fontSize: 14, fontFamily: Fonts.bold, color: Colors.foreground, marginTop: 4 },
   waitingBanner: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: Radius.lg, backgroundColor: Colors.successTint },
   liveDot: { width: 10, height: 10, borderRadius: Radius.full, backgroundColor: Colors.success },
-  waitingText: { flex: 1, fontWeight: '700', color: '#166534' },
-  presenceIdle: { fontSize: 13, color: Colors.mutedForeground, textAlign: 'center' },
+  waitingText: { flex: 1, fontFamily: Fonts.bold, color: '#166534' },
+  presenceIdle: { fontFamily: Fonts.regular, fontSize: 13, color: Colors.mutedForeground, textAlign: 'center' },
   opensSoon: { padding: 14, borderRadius: Radius.lg, backgroundColor: Colors.primaryTint, alignItems: 'center' },
-  opensSoonText: { color: Colors.primary, fontWeight: '700' },
+  opensSoonText: { color: Colors.primary, fontFamily: Fonts.bold },
   card: { gap: 12, padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.border },
   cardHeadRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
-  cardTitle: { fontSize: 16, fontWeight: '800', color: Colors.foreground },
+  cardTitle: { fontSize: 16, fontFamily: Fonts.bold, color: Colors.foreground },
   row: { gap: 2 },
-  rowLabel: { fontSize: 12, fontWeight: '700', color: Colors.mutedForeground, textTransform: 'uppercase', letterSpacing: 0.4 },
-  rowValue: { fontSize: 14, color: Colors.foreground, lineHeight: 20 },
+  rowLabel: { fontSize: 12, fontFamily: Fonts.bold, color: Colors.mutedForeground, textTransform: 'uppercase', letterSpacing: 0.4 },
+  rowValue: { fontFamily: Fonts.regular, fontSize: 14, color: Colors.foreground, lineHeight: 20 },
   rowMuted: { color: Colors.mutedForeground, fontStyle: 'italic' },
   caregiver: { padding: 10, borderRadius: Radius.md, backgroundColor: Colors.primaryTint },
-  caregiverText: { fontSize: 13, color: Colors.foreground, lineHeight: 18 },
+  caregiverText: { fontFamily: Fonts.regular, fontSize: 13, color: Colors.foreground, lineHeight: 18 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
   tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.full, backgroundColor: Colors.cardMuted },
-  tagText: { fontSize: 12, fontWeight: '700', color: Colors.foreground },
-  reportLink: { fontSize: 14, fontWeight: '700', color: Colors.primary, paddingVertical: 4 },
+  tagText: { fontSize: 12, fontFamily: Fonts.bold, color: Colors.foreground },
+  reportLink: { fontSize: 14, fontFamily: Fonts.bold, color: Colors.primary, paddingVertical: 4 },
   intakeNote: { padding: 10, borderRadius: Radius.md, backgroundColor: Colors.warningTint },
-  intakeText: { fontSize: 12, color: '#92400e', lineHeight: 17 },
+  intakeText: { fontFamily: Fonts.regular, fontSize: 12, color: '#92400e', lineHeight: 17 },
 });

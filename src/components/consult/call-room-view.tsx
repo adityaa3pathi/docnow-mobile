@@ -1,8 +1,9 @@
 import React from 'react';
-import { KeyboardAvoidingView, Modal, NativeModules, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, NativeModules, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import type { ChatApi, ChatLanguage } from '@/lib/consult/chat';
 import type { ConsultRoomEvent } from '@/lib/consult/types';
 import { ChatPanel } from './chat-panel';
@@ -74,7 +75,7 @@ export function CallRoomView(props: Props) {
           <Text style={styles.title}>Live Video Consultation</Text>
           <Text style={styles.sub}>
             WebRTC video calling requires a standalone or development build (
-            <Text style={{ fontWeight: '700' }}>npx expo run:android</Text>
+            <Text style={{ fontFamily: Fonts.bold }}>npx expo run:android</Text>
             ). Native WebRTC drivers are not bundled inside Expo Go.
           </Text>
 
@@ -113,17 +114,17 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   icon: {
-    fontSize: 48,
+    fontFamily: Fonts.regular, fontSize: 48,
     marginBottom: 16,
   },
   title: {
     fontSize: 20,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     textAlign: 'center',
   },
   sub: {
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
     color: Colors.mutedForeground,
     textAlign: 'center',
     marginTop: 8,
@@ -139,12 +140,12 @@ const styles = StyleSheet.create({
   },
   infoTitle: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
     marginBottom: 4,
   },
   infoText: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.foreground,
     marginTop: 2,
   },
@@ -159,6 +160,6 @@ const styles = StyleSheet.create({
   closeBtnText: {
     color: '#fff',
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
 });

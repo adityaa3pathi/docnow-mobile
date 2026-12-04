@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
 import { ALREADY_IN_CART, cartFunnel } from '@/lib/consult/recommendedTests';
 import type { CartAddResult } from '@/lib/consult/types';
@@ -174,7 +175,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   buttonRow: {
@@ -193,7 +194,7 @@ const styles = StyleSheet.create({
   },
   outlineText: {
     color: Colors.primary,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     fontSize: 14,
   },
   primaryButton: {
@@ -206,7 +207,7 @@ const styles = StyleSheet.create({
   },
   primaryText: {
     color: Colors.primaryForeground,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     fontSize: 14,
   },
   disabled: {
@@ -220,7 +221,7 @@ const styles = StyleSheet.create({
   errorText: {
     color: '#b91c1c',
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
   funnel: {
     padding: 16,
@@ -236,7 +237,7 @@ const styles = StyleSheet.create({
   },
   funnelHeadline: {
     color: Colors.primary,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     fontSize: 16,
   },
   funnelHeadlineMuted: {
@@ -260,7 +261,7 @@ const styles = StyleSheet.create({
   },
   pillText: {
     color: Colors.primary,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     fontSize: 12,
   },
   pillTextMuted: {
@@ -279,16 +280,16 @@ const styles = StyleSheet.create({
   },
   ctaText: {
     color: Colors.primaryForeground,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     fontSize: 15,
   },
   ctaHint: {
     color: Colors.mutedForeground,
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     textAlign: 'center',
   },
   cartSkipped: {
     color: Colors.mutedForeground,
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
   },
 });

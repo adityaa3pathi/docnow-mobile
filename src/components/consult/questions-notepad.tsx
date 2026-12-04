@@ -1,6 +1,6 @@
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { usePrecallNotes } from '@/hooks/use-precall-notes';
 import { QUESTIONS_MAX } from '@/lib/consult/waitingRoom';
 
@@ -36,8 +36,8 @@ export function QuestionsNotepad({ consultationId, inCall = false }: { consultat
 
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
-  title: { fontSize: 16, fontWeight: '700', color: Colors.foreground },
-  hint: { fontSize: 13, color: Colors.mutedForeground, lineHeight: 18 },
+  title: { fontSize: 16, fontFamily: Fonts.bold, color: Colors.foreground },
+  hint: { fontFamily: Fonts.regular, fontSize: 13, color: Colors.mutedForeground, lineHeight: 18 },
   input: {
     minHeight: 96,
     borderWidth: 1,
@@ -45,9 +45,9 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     backgroundColor: Colors.card,
     padding: 12,
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
     color: Colors.foreground,
   },
   inputTall: { minHeight: 180 },
-  counter: { fontSize: 11, color: Colors.mutedForeground, textAlign: 'right' },
+  counter: { fontFamily: Fonts.regular, fontSize: 11, color: Colors.mutedForeground, textAlign: 'right' },
 });

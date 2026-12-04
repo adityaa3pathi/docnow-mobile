@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { formatIstDay } from '@/lib/consult/time';
 import type { ConsultAttachment } from '@/lib/consult/types';
 
@@ -82,21 +83,21 @@ export function AttachmentGallery({ attachments }: { attachments: ConsultAttachm
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   wrap: { gap: 6 },
-  label: { fontSize: 12, fontWeight: '700', color: Colors.mutedForeground, textTransform: 'uppercase', letterSpacing: 0.4 },
+  label: { fontSize: 12, fontFamily: Fonts.bold, color: Colors.mutedForeground, textTransform: 'uppercase', letterSpacing: 0.4 },
   row: { gap: 10 },
   thumb: { width: 92, gap: 4 },
   thumbImage: { width: 92, height: 92, borderRadius: Radius.md, backgroundColor: Colors.cardMuted },
   fileIcon: { width: 92, height: 92, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.cardMuted },
-  fileIconText: { fontSize: 28 },
-  fileExt: { fontSize: 11, fontWeight: '800', color: Colors.mutedForeground },
-  thumbName: { fontSize: 11, color: Colors.foreground },
+  fileIconText: { fontFamily: Fonts.regular, fontSize: 28 },
+  fileExt: { fontSize: 11, fontFamily: Fonts.bold, color: Colors.mutedForeground },
+  thumbName: { fontFamily: Fonts.regular, fontSize: 11, color: Colors.foreground },
   viewer: { flex: 1, backgroundColor: '#000' },
   viewerBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
-  viewerTitle: { fontSize: 15, fontWeight: '700', color: '#fff' },
-  viewerSub: { fontSize: 12, color: 'rgba(255, 255, 255, 0.7)' },
-  close: { fontSize: 22, color: '#fff', fontWeight: '700' },
+  viewerTitle: { fontSize: 15, fontFamily: Fonts.bold, color: '#fff' },
+  viewerSub: { fontFamily: Fonts.regular, fontSize: 12, color: 'rgba(255, 255, 255, 0.7)' },
+  close: { fontSize: 22, color: '#fff', fontFamily: Fonts.bold },
   full: { flex: 1, width: '100%' },
   nav: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 10 },
   navBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: Radius.lg, backgroundColor: 'rgba(255, 255, 255, 0.15)' },
-  navText: { color: '#fff', fontWeight: '700' },
+  navText: { color: '#fff', fontFamily: Fonts.bold },
 });

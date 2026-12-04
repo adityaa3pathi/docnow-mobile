@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { medicineParts } from '@/lib/consult/medicine';
 import { formatIstDateTime } from '@/lib/consult/time';
 import type { Prescription } from '@/lib/consult/types';
@@ -67,7 +67,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   issued: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
   },
   section: {
@@ -75,11 +75,11 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   muted: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
   },
   list: {
@@ -93,11 +93,11 @@ const styles = StyleSheet.create({
   },
   medName: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   medDetail: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
   },
   testList: {
@@ -109,10 +109,10 @@ const styles = StyleSheet.create({
   testText: {
     fontSize: 14,
     color: Colors.foreground,
-    fontWeight: '500',
+    fontFamily: Fonts.medium,
   },
   adviceText: {
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
     color: Colors.foreground,
     lineHeight: 20,
   },

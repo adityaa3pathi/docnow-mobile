@@ -1,13 +1,14 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/ui/pressable';
 import { CallRoomView } from '@/components/consult/call-room-view';
 import { TelemedicineConsent } from '@/components/consult/telemedicine-consent';
 import { routeErrorBoundary } from '@/components/error-fallback';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { consult, errorStatus, friendlyError } from '@/lib/consult/api';
 import { GUEST_CONSENT_REQUIRED_HINT, GUEST_CONSENT_TEXT } from '@/lib/consult/consent';
 import { guestCopy } from '@/lib/consult/family';
@@ -183,26 +184,26 @@ const styles = StyleSheet.create({
   content: { gap: 16, paddingHorizontal: 20 },
   center: { flex: 1, gap: 16, padding: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.card },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  brand: { fontSize: 22, fontWeight: '900', color: Colors.primary },
+  brand: { fontSize: 22, fontFamily: Fonts.bold, color: Colors.primary },
   langBtn: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: Radius.full, borderWidth: 2, borderColor: Colors.border },
-  langText: { fontSize: 16, fontWeight: '700', color: Colors.foreground },
-  h1: { fontSize: 26, fontWeight: '900', color: '#0B0B12', lineHeight: 34 },
-  sub: { fontSize: 18, color: '#3F3F46', lineHeight: 25 },
-  body: { fontSize: 18, color: '#18181B', lineHeight: 26, textAlign: 'center' },
+  langText: { fontSize: 16, fontFamily: Fonts.bold, color: Colors.foreground },
+  h1: { fontSize: 26, fontFamily: Fonts.bold, color: '#0B0B12', lineHeight: 34 },
+  sub: { fontFamily: Fonts.regular, fontSize: 18, color: '#3F3F46', lineHeight: 25 },
+  body: { fontFamily: Fonts.regular, fontSize: 18, color: '#18181B', lineHeight: 26, textAlign: 'center' },
   doctorCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: Radius.xxl, borderWidth: 2, borderColor: Colors.border },
   photo: { width: 76, height: 76, borderRadius: Radius.full, backgroundColor: Colors.primary },
   initials: { alignItems: 'center', justifyContent: 'center' },
-  initialsText: { fontSize: 32 },
-  doctorName: { fontSize: 21, fontWeight: '800', color: '#0B0B12' },
-  doctorMeta: { fontSize: 16, color: '#3F3F46' },
-  doctorWhen: { fontSize: 16, fontWeight: '700', color: '#0B0B12', marginTop: 2 },
+  initialsText: { fontFamily: Fonts.regular, fontSize: 32 },
+  doctorName: { fontSize: 21, fontFamily: Fonts.bold, color: '#0B0B12' },
+  doctorMeta: { fontFamily: Fonts.regular, fontSize: 16, color: '#3F3F46' },
+  doctorWhen: { fontSize: 16, fontFamily: Fonts.bold, color: '#0B0B12', marginTop: 2 },
   inRoom: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: Radius.xl, backgroundColor: Colors.successTint },
   dot: { width: 14, height: 14, borderRadius: Radius.full, backgroundColor: Colors.success },
-  inRoomText: { flex: 1, fontSize: 19, fontWeight: '800', color: '#14532D' },
+  inRoomText: { flex: 1, fontSize: 19, fontFamily: Fonts.bold, color: '#14532D' },
   start: { minHeight: 76, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16, borderRadius: Radius.xxl, backgroundColor: Colors.primary },
-  startText: { fontSize: 22, fontWeight: '900', color: Colors.primaryForeground, textAlign: 'center' },
+  startText: { fontSize: 22, fontFamily: Fonts.bold, color: Colors.primaryForeground, textAlign: 'center' },
   dim: { opacity: 0.5 },
-  error: { fontSize: 17, fontWeight: '700', color: Colors.destructive, textAlign: 'center' },
+  error: { fontSize: 17, fontFamily: Fonts.bold, color: Colors.destructive, textAlign: 'center' },
   secondary: { paddingHorizontal: 20, paddingVertical: 14, borderRadius: Radius.xl, borderWidth: 2, borderColor: Colors.primary },
-  secondaryText: { fontSize: 18, fontWeight: '800', color: Colors.primary },
+  secondaryText: { fontSize: 18, fontFamily: Fonts.bold, color: Colors.primary },
 });

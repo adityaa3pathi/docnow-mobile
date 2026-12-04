@@ -1,5 +1,6 @@
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { ReportRow } from '@/components/lab/report-row';
 import { Colors, Radius, Space, Type } from '@/constants/theme';

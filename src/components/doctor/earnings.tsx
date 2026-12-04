@@ -4,8 +4,9 @@
  * Mirrors the website's components/consult/settlement/Statement.tsx (doctor wording only).
  */
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Badge } from '@/components/consult/badge';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import { formatIstDay } from '@/lib/consult/time';

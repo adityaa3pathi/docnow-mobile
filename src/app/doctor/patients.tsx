@@ -1,11 +1,12 @@
 import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { ActionButton } from '@/components/doctor/ui';
-import { Colors, Radius, Type } from '@/constants/theme';
+import { Colors, Radius, Type, Fonts } from '@/constants/theme';
 import { doctor, friendlyError } from '@/lib/consult/api';
 import { mergePages } from '@/lib/consult/doctorConsultations';
 import { visitLine } from '@/lib/consult/records';
@@ -111,16 +112,16 @@ const styles = StyleSheet.create({
   top: { gap: 10, paddingHorizontal: 16, paddingTop: 16 },
   intro: { ...Type.small, color: Colors.inkMuted },
   searchRow: { flexDirection: 'row', alignItems: 'center' },
-  search: { flex: 1, minHeight: 44, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: 12, paddingRight: 40, fontSize: 15, color: Colors.foreground, backgroundColor: Colors.card },
+  search: { flex: 1, minHeight: 44, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: 12, paddingRight: 40, fontFamily: Fonts.regular, fontSize: 15, color: Colors.foreground, backgroundColor: Colors.card },
   clear: { position: 'absolute', right: 4, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
-  clearText: { fontSize: 16, color: Colors.mutedForeground },
+  clearText: { fontFamily: Fonts.regular, fontSize: 16, color: Colors.mutedForeground },
   content: { padding: 16, gap: 10 },
   searching: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   list: { gap: 8 },
   dim: { opacity: 0.5 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.muted, backgroundColor: Colors.background },
   pressed: { opacity: 0.7 },
-  name: { fontWeight: '700', fontSize: 16, color: Colors.foreground },
+  name: { fontFamily: Fonts.bold, fontSize: 16, color: Colors.foreground },
   small: { ...Type.caption, color: Colors.inkMuted },
-  chevron: { fontSize: 22, color: Colors.mutedForeground },
+  chevron: { fontFamily: Fonts.regular, fontSize: 22, color: Colors.mutedForeground },
 });

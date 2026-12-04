@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { Zap } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { PulseDot } from '@/components/ui/pulse-dot';
 import { Colors, Radius, Type } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';

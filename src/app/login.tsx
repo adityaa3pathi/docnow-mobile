@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/ui/pressable';
 import { ConsentCheck } from '@/components/account/consent-check';
 import { ResendOtp } from '@/components/account/resend-otp';
 import { ChipGroup, Field, PasswordField } from '@/components/account/ui';

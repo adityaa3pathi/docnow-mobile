@@ -2,15 +2,16 @@ import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient, type Infi
 import { router, useLocalSearchParams } from 'expo-router';
 import { CalendarClock, ChevronRight, Zap } from 'lucide-react-native';
 import React, { useCallback, useMemo } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/ui/pressable';
 import { DoctorCard } from '@/components/consult/doctor-card';
 import { DoctorFilters } from '@/components/consult/doctor-filters';
 import { InstantCard } from '@/components/consult/instant-card';
 import { SpecialtyChips } from '@/components/consult/specialty-chips';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
-import { Colors, FontScale, Radius, Type } from '@/constants/theme';
+import { Colors, FontScale, Radius, Type, Fonts } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
 import type { DoctorPage } from '@/lib/consult/types';
 import {
@@ -216,12 +217,12 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { paddingTop: 12, paddingBottom: 8, gap: 14 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16 },
-  title: { fontSize: FontScale.hero, fontWeight: '800', color: Colors.foreground },
-  subtitle: { fontSize: FontScale.body - 1, color: Colors.mutedForeground, marginTop: 2 },
+  title: { fontSize: FontScale.hero, fontFamily: Fonts.bold, color: Colors.foreground },
+  subtitle: { fontFamily: Fonts.regular, fontSize: FontScale.body - 1, color: Colors.mutedForeground, marginTop: 2 },
   myBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 10, borderRadius: Radius.lg, backgroundColor: Colors.primaryTint },
-  myText: { fontSize: FontScale.caption, fontWeight: '800', color: Colors.primary },
+  myText: { fontSize: FontScale.caption, fontFamily: Fonts.bold, color: Colors.primary },
   cardWrap: { paddingHorizontal: 16, paddingBottom: 12 },
-  link: { color: Colors.primary, fontWeight: '700', fontSize: FontScale.body },
+  link: { color: Colors.primary, fontFamily: Fonts.bold, fontSize: FontScale.body },
   textBtn: { justifyContent: 'center', minHeight: 44 },
   dim: { opacity: 0.5 },
   refreshError: { ...Type.small, color: Colors.danger, paddingHorizontal: 16 },

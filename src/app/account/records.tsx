@@ -3,11 +3,12 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { ActionButton, Notice } from '@/components/doctor/ui';
-import { Colors, Radius, Type } from '@/constants/theme';
+import { Colors, Radius, Type, Fonts } from '@/constants/theme';
 import { friendlyError, people, records } from '@/lib/consult/api';
 import { RECORD_ACCESS_DAYS } from '@/lib/consult/consent';
 import { sortPeople } from '@/lib/consult/people';
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
   open: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 },
   thumb: { width: 48, height: 48, borderRadius: Radius.md, backgroundColor: Colors.cardMuted },
   fileIcon: { alignItems: 'center', justifyContent: 'center' },
-  fileIconText: { fontSize: 22 },
+  fileIconText: { fontFamily: Fonts.regular, fontSize: 22 },
   name: { ...Type.bodyStrong, color: Colors.ink },
   remove: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   removeText: { ...Type.bodyStrong, color: Colors.dangerInk },

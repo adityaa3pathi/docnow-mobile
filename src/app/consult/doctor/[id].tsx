@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/ui/pressable';
 import { DoctorAvatar } from '@/components/consult/doctor-card';
 import { RatingBadge, ReviewList, useReviewPages } from '@/components/consult/reviews';
 import { SlotPicker } from '@/components/consult/slot-picker';

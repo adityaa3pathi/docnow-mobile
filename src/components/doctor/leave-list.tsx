@@ -5,7 +5,7 @@ import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-nati
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { TimeField } from '@/components/doctor/time-field';
 import { ActionButton, Card, Notice } from '@/components/doctor/ui';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useUnsavedWarning } from '@/hooks/use-unsaved-warning';
 import { doctor as doctorApi, friendlyError } from '@/lib/consult/api';
 import { validateLeave } from '@/lib/consult/availability';
@@ -117,10 +117,10 @@ export function LeaveList() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { padding: 16, gap: 12 },
-  heading: { fontSize: 16, fontWeight: '700', color: Colors.foreground },
+  heading: { fontSize: 16, fontFamily: Fonts.bold, color: Colors.foreground },
   field: { gap: 4 },
-  label: { fontWeight: '600', color: Colors.foreground, fontSize: 13 },
-  input: { backgroundColor: '#f3f3f5', borderRadius: Radius.xl, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontSize: 16, color: Colors.foreground },
-  when: { fontWeight: '600', color: Colors.foreground },
+  label: { fontFamily: Fonts.semibold, color: Colors.foreground, fontSize: 13 },
+  input: { backgroundColor: '#f3f3f5', borderRadius: Radius.xl, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontFamily: Fonts.regular, fontSize: 16, color: Colors.foreground },
+  when: { fontFamily: Fonts.semibold, color: Colors.foreground },
   hint: { color: Colors.mutedForeground },
 });

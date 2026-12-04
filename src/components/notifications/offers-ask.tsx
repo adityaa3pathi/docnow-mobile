@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Linking, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { CAMPAIGN_CONSENT_KEY, campaignConsent, markOffersAsked, offersAskDue, type CampaignConsent } from '@/lib/campaign-consent';
 import { getPermissionState, registerPushToken, requestPermission } from '@/lib/notifications';
@@ -114,13 +115,13 @@ export function OffersAsk({ style }: { style?: StyleProp<ViewStyle> } = {}) {
 
 const styles = StyleSheet.create({
   card: { gap: 4, padding: 14, borderRadius: Radius.xl, backgroundColor: Colors.primaryTint, borderWidth: 1, borderColor: Colors.primarySubtle },
-  title: { fontSize: 14, fontWeight: '700', color: Colors.primary },
-  body: { fontSize: 13, color: Colors.foreground, lineHeight: 18 },
-  error: { fontSize: 13, color: Colors.destructive },
+  title: { fontSize: 14, fontFamily: Fonts.bold, color: Colors.primary },
+  body: { fontFamily: Fonts.regular, fontSize: 13, color: Colors.foreground, lineHeight: 18 },
+  error: { fontFamily: Fonts.regular, fontSize: 13, color: Colors.destructive },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 8 },
   primary: { backgroundColor: Colors.primary, borderRadius: Radius.md, paddingHorizontal: 16, paddingVertical: 9 },
   busy: { opacity: 0.6 },
-  primaryText: { color: Colors.primaryForeground, fontWeight: '700', fontSize: 13 },
-  link: { fontSize: 13, color: Colors.primary, fontWeight: '700', marginTop: 4 },
-  secondaryText: { color: Colors.mutedForeground, fontWeight: '600', fontSize: 13 },
+  primaryText: { color: Colors.primaryForeground, fontFamily: Fonts.bold, fontSize: 13 },
+  link: { fontSize: 13, color: Colors.primary, fontFamily: Fonts.bold, marginTop: 4 },
+  secondaryText: { color: Colors.mutedForeground, fontFamily: Fonts.semibold, fontSize: 13 },
 });

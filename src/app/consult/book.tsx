@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { AddPersonSheet } from '@/components/consult/add-person-sheet';
 import { BookingSummary } from '@/components/consult/booking-summary';
 import { FamilyIntakeSheet } from '@/components/consult/family-intake-sheet';
@@ -11,7 +12,7 @@ import { WalletToggle } from '@/components/consult/wallet-toggle';
 import { HealthDetailsForm } from '@/components/health/health-details-form';
 import { ShareRecordToggle } from '@/components/records/share-record-toggle';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { account } from '@/lib/account/api';
 import { useAuth } from '@/lib/auth';
 import { consult, errorStatus, errorText, friendlyError, people as peopleApi, type Person } from '@/lib/consult/api';
@@ -377,16 +378,16 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: Colors.background },
   pad: { padding: 16 },
   content: { padding: 16, gap: 16 },
-  h1: { fontSize: 22, fontWeight: '700', color: Colors.foreground },
-  h2: { fontSize: 17, fontWeight: '700', color: Colors.foreground },
+  h1: { fontSize: 22, fontFamily: Fonts.bold, color: Colors.foreground },
+  h2: { fontSize: 17, fontFamily: Fonts.bold, color: Colors.foreground },
   card: { gap: 8, padding: 16, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.muted },
   problem: { gap: 6, padding: 14, borderRadius: Radius.lg, backgroundColor: '#fef2f2' },
-  problemText: { color: Colors.destructive, fontWeight: '600' },
-  problemLink: { color: Colors.destructive, fontWeight: '700', textDecorationLine: 'underline' },
+  problemText: { color: Colors.destructive, fontFamily: Fonts.semibold },
+  problemLink: { color: Colors.destructive, fontFamily: Fonts.bold, textDecorationLine: 'underline' },
   button: { alignItems: 'center', padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.primary },
-  buttonText: { color: Colors.primaryForeground, fontWeight: '700', fontSize: 16 },
+  buttonText: { color: Colors.primaryForeground, fontFamily: Fonts.bold, fontSize: 16 },
   disabled: { opacity: 0.5 },
-  note: { textAlign: 'center', fontSize: 12, color: Colors.mutedForeground },
+  note: { textAlign: 'center', fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground },
   wallet: { gap: 6 },
-  sub: { fontSize: 13, color: Colors.mutedForeground, marginBottom: 4 },
+  sub: { fontFamily: Fonts.regular, fontSize: 13, color: Colors.mutedForeground, marginBottom: 4 },
 });

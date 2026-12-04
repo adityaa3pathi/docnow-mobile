@@ -1,7 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useTelemedicineConsent } from '@/hooks/use-telemedicine-consent';
 import { friendlyError } from '@/lib/consult/api';
 import { CONSENT_REQUIRED_HINT, consentText } from '@/lib/consult/consent';
@@ -119,11 +120,11 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   subtext: {
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
     color: Colors.mutedForeground,
   },
   button: {
@@ -140,12 +141,12 @@ const styles = StyleSheet.create({
     marginTop: -4,
     textAlign: 'center',
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.mutedForeground,
   },
   buttonText: {
     color: Colors.primaryForeground,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     fontSize: 15,
   },
   errorBox: {
@@ -156,6 +157,6 @@ const styles = StyleSheet.create({
   errorText: {
     color: '#b91c1c',
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
 });

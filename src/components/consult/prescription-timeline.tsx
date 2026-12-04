@@ -1,8 +1,9 @@
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useRef } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import type { BookingView } from '@/lib/consult/types';
 
 interface Props {
@@ -164,7 +165,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   liveBadge: {
@@ -184,7 +185,7 @@ const styles = StyleSheet.create({
   },
   liveText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
   },
   timeline: {
@@ -219,22 +220,22 @@ const styles = StyleSheet.create({
   },
   checkIcon: {
     color: Colors.teal,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     fontSize: 14,
   },
   pendingIcon: {
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
   },
   stepContent: {
     flex: 1,
   },
   stepTitle: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   stepSub: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
     marginTop: 2,
   },
@@ -253,7 +254,7 @@ const styles = StyleSheet.create({
   },
   refreshBtnText: {
     color: Colors.primary,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     fontSize: 13,
   },
 });

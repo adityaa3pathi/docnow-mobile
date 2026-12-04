@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import type { InAppToast } from '@/hooks/useNotifications';
 import { CHANNEL_IDS, isCampaignChannel } from '@/lib/notifications';
 import Animated from 'react-native-reanimated';
@@ -85,16 +86,16 @@ const styles = StyleSheet.create({
   callCard: { backgroundColor: Colors.primary, borderColor: Colors.primaryDark },
   iconTile: { width: 40, height: 40, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.primaryTint },
   callIconTile: { backgroundColor: 'rgba(255, 255, 255, 0.18)' },
-  icon: { fontSize: 20 },
+  icon: { fontFamily: Fonts.regular, fontSize: 20 },
   textCol: { flex: 1 },
-  title: { fontSize: 14, fontWeight: '700', color: Colors.foreground },
-  body: { fontSize: 12, color: Colors.mutedForeground, marginTop: 2 },
+  title: { fontSize: 14, fontFamily: Fonts.bold, color: Colors.foreground },
+  body: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground, marginTop: 2 },
   callText: { color: Colors.primaryForeground },
   callSub: { color: 'rgba(255, 255, 255, 0.8)' },
   cta: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.md, backgroundColor: Colors.primaryTint },
   callCta: { backgroundColor: Colors.success },
-  ctaText: { fontSize: 13, fontWeight: '700', color: Colors.primary },
+  ctaText: { fontSize: 13, fontFamily: Fonts.bold, color: Colors.primary },
   callCtaText: { color: Colors.primaryForeground },
   close: { padding: 2 },
-  closeText: { fontSize: 14, color: Colors.mutedForeground, fontWeight: '600' },
+  closeText: { fontSize: 14, color: Colors.mutedForeground, fontFamily: Fonts.semibold },
 });

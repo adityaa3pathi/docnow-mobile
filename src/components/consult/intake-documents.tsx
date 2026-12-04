@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
 import { MAX_DOCUMENT_BYTES, MAX_DOCUMENTS, type IntakeDocument } from '@/lib/consult/family';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';
@@ -145,18 +146,18 @@ const styles = StyleSheet.create({
   wrap: { gap: 8 },
   actions: { flexDirection: 'row', gap: 10 },
   action: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 46, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.primary, backgroundColor: Colors.card },
-  actionIcon: { fontSize: 18 },
-  actionText: { fontSize: 13, fontWeight: '700', color: Colors.primary },
-  hint: { fontSize: 12, color: Colors.mutedForeground, lineHeight: 17 },
+  actionIcon: { fontFamily: Fonts.regular, fontSize: 18 },
+  actionText: { fontSize: 13, fontFamily: Fonts.bold, color: Colors.primary },
+  hint: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground, lineHeight: 17 },
   notice: { gap: 4, padding: 10, borderRadius: Radius.md, backgroundColor: Colors.warningTint },
-  noticeText: { fontSize: 13, color: '#92400e', fontWeight: '600' },
-  link: { fontSize: 13, fontWeight: '700', color: Colors.primary },
+  noticeText: { fontSize: 13, color: '#92400e', fontFamily: Fonts.semibold },
+  link: { fontSize: 13, fontFamily: Fonts.bold, color: Colors.primary },
   thumbs: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   thumb: { width: 76, height: 76, borderRadius: Radius.md, overflow: 'hidden', borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.cardMuted },
   thumbFailed: { borderColor: Colors.destructive },
   thumbImage: { width: '100%', height: '100%' },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.45)' },
-  failedText: { color: Colors.primaryForeground, fontSize: 12, fontWeight: '800' },
+  failedText: { color: Colors.primaryForeground, fontSize: 12, fontFamily: Fonts.bold },
   remove: { position: 'absolute', top: 3, right: 3, width: 22, height: 22, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.75)' },
-  removeText: { color: Colors.primaryForeground, fontSize: 12, fontWeight: '800' },
+  removeText: { color: Colors.primaryForeground, fontSize: 12, fontFamily: Fonts.bold },
 });

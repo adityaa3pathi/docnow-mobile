@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Colors, Fonts, Radius, Shadow, Space, Type } from '@/constants/theme';
 
 /** Default bottom tab bar height, so the button sits above it instead of over a tab. */

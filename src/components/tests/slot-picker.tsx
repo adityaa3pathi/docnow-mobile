@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { SlotPillsSkeleton } from '@/components/tests/test-card-skeleton';
 import { Colors, Radius } from '@/constants/theme';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';

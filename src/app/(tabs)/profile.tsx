@@ -5,7 +5,6 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,7 +12,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useDoctorMe } from '@/hooks/use-doctor-me';
 import { useFeatures } from '@/lib/features';
 import { errorMessage } from '@/lib/api';
@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   scroll: {
@@ -293,17 +293,17 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 24,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: '#ffffff',
   },
   userName: {
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginBottom: 2,
   },
   userMobile: {
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
     color: Colors.mutedForeground,
     marginBottom: 6,
   },
@@ -316,13 +316,13 @@ const styles = StyleSheet.create({
   },
   roleText: {
     fontSize: 10,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
     letterSpacing: 0.5,
   },
   sectionHeading: {
     fontSize: 12,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.mutedForeground,
     letterSpacing: 0.8,
     marginBottom: 8,
@@ -351,20 +351,20 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   menuIcon: {
-    fontSize: 22,
+    fontFamily: Fonts.regular, fontSize: 22,
   },
   menuTitle: {
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.foreground,
     marginBottom: 2,
   },
   menuSub: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
   },
   menuChevron: {
-    fontSize: 20,
+    fontFamily: Fonts.regular, fontSize: 20,
     color: Colors.mutedForeground,
     marginLeft: 8,
   },
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
   logoutAllText: {
     color: Colors.destructive,
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
   busy: {
     opacity: 0.6,
@@ -396,14 +396,14 @@ const styles = StyleSheet.create({
   },
   menuValue: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginLeft: 8,
   },
   logoutBtnText: {
     color: Colors.destructive,
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   flex: {
     flex: 1,
@@ -417,13 +417,13 @@ const styles = StyleSheet.create({
   },
   dangerTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.destructive,
     marginBottom: 2,
   },
   appVersion: {
     textAlign: 'center',
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
   },
 });

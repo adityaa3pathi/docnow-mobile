@@ -2,9 +2,10 @@ import { useQuery } from '@tanstack/react-query';
 import { router, usePathname } from 'expo-router';
 import { PhoneIncoming, Zap } from 'lucide-react-native';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, Vibration, View } from 'react-native';
 
-import { Colors, Radius, Type } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Type, Fonts } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';
 import { DOCTOR_ME_KEY, fetchDoctorMe } from '@/hooks/use-doctor-me';
 import { doctor as doctorApi, friendlyError } from '@/lib/consult/api';
@@ -297,11 +298,11 @@ const styles = StyleSheet.create({
   trackAmber: { backgroundColor: Colors.warning },
   knob: { width: 16, height: 16, marginLeft: 4, borderRadius: 8, backgroundColor: '#fff' },
   knobOn: { marginLeft: 20 },
-  switchText: { ...Type.small, fontWeight: '600', color: Colors.inkMuted },
+  switchText: { ...Type.small, fontFamily: Fonts.semibold, color: Colors.inkMuted },
   onText: { color: Colors.successInk },
   amberText: { color: Colors.warningInk },
   reason: { ...Type.small, padding: 12, borderRadius: Radius.md, backgroundColor: Colors.warningSoft, color: Colors.warningInk },
-  error: { ...Type.small, fontWeight: '600', padding: 12, borderRadius: Radius.md, backgroundColor: Colors.dangerSoft, color: Colors.dangerInk },
+  error: { ...Type.small, fontFamily: Fonts.semibold, padding: 12, borderRadius: Radius.md, backgroundColor: Colors.dangerSoft, color: Colors.dangerInk },
   waitPay: { gap: 4, padding: 14, borderRadius: Radius.lg, borderWidth: 1, borderColor: '#fcd34d', backgroundColor: Colors.warningSoft },
   waitTitle: { ...Type.bodyStrong, color: Colors.warningInk },
   waitBody: { ...Type.small, color: Colors.warningInk },
@@ -318,8 +319,8 @@ const styles = StyleSheet.create({
   detail: { flexDirection: 'row', gap: 12 },
   detailLabel: { ...Type.small, width: 80, color: Colors.inkMuted },
   detailValue: { ...Type.small, flex: 1, color: Colors.ink },
-  strong: { fontWeight: '700' },
-  danger: { fontWeight: '700', color: Colors.danger },
+  strong: { fontFamily: Fonts.bold },
+  danger: { fontFamily: Fonts.bold, color: Colors.danger },
   actions: { flexDirection: 'row', gap: 12, marginTop: 6 },
   accept: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 52, borderRadius: Radius.md, backgroundColor: Colors.success },
   acceptText: { ...Type.bodyStrong, color: Colors.onPrimary },

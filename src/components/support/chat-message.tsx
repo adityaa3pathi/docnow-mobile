@@ -1,5 +1,6 @@
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import { WELCOME_ID } from '@/lib/support/messages';
 import type { ChatMessage as Message } from '@/lib/support/types';

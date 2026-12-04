@@ -4,7 +4,7 @@ import React from 'react';
 import { StyleSheet, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useDoctorMe } from '@/hooks/use-doctor-me';
 import { useConsultOn } from '@/lib/features';
 import { useCart } from '@/lib/tests/cart-context';
@@ -49,7 +49,7 @@ export default function TabsLayout() {
           paddingTop: 8,
         },
         tabBarItemStyle: { minHeight: 48 },
-        tabBarLabelStyle: { fontSize: 11, fontWeight: '700', marginTop: 2 },
+        tabBarLabelStyle: { fontSize: 11, fontFamily: Fonts.bold, marginTop: 2 },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon(House) }} />
       <Tabs.Screen name="doctors" options={{ title: 'Consult', href: consultOn ? undefined : null, tabBarIcon: tabIcon(Stethoscope) }} />
@@ -75,5 +75,5 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   pill: { width: 56, height: 30, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.full },
   pillActive: { backgroundColor: Colors.primaryTint },
-  badge: { backgroundColor: Colors.destructive, color: '#fff', fontSize: 10, fontWeight: '800' },
+  badge: { backgroundColor: Colors.destructive, color: '#fff', fontSize: 10, fontFamily: Fonts.bold },
 });

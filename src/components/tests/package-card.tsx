@@ -1,7 +1,8 @@
 import { Check, Clock, Droplet, FlaskConical, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Colors, FontScale, Radius, Shadow } from '@/constants/theme';
 import { formatRupees } from '@/lib/consult/format';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';

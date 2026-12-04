@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Card, Notice } from '@/components/doctor/ui';
 import { HealthDetailsForm } from '@/components/health/health-details-form';

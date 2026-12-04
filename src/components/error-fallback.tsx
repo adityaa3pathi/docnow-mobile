@@ -1,9 +1,10 @@
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useEffect, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { reportError, type ReportArea } from '@/lib/report';
 
 /** Each error object is reported once, however often its fallback re-renders or remounts. */
@@ -82,11 +83,11 @@ const styles = StyleSheet.create({
     dark: { backgroundColor: '#0F172A' },
     center: { flexGrow: 1, justifyContent: 'center', padding: 24 },
     card: { gap: 12, padding: 24, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.card, alignItems: 'stretch' },
-    title: { fontSize: 20, lineHeight: 28, fontWeight: '700', color: Colors.ink, textAlign: 'center' },
-    body: { fontSize: 15, lineHeight: 22, color: Colors.inkMuted, textAlign: 'center' },
+    title: { fontSize: 20, lineHeight: 28, fontFamily: Fonts.bold, color: Colors.ink, textAlign: 'center' },
+    body: { fontFamily: Fonts.regular, fontSize: 15, lineHeight: 22, color: Colors.inkMuted, textAlign: 'center' },
     retry: { minHeight: 48, marginTop: 8, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, backgroundColor: Colors.primary },
-    retryText: { fontSize: 16, fontWeight: '700', color: Colors.onPrimary },
+    retryText: { fontSize: 16, fontFamily: Fonts.bold, color: Colors.onPrimary },
     secondary: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.borderStrong, backgroundColor: Colors.surface },
-    secondaryText: { fontSize: 16, fontWeight: '700', color: Colors.ink },
+    secondaryText: { fontSize: 16, fontFamily: Fonts.bold, color: Colors.ink },
     pressed: { opacity: 0.85 },
 });

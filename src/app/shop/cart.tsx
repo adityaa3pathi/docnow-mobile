@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { AddPersonSheet } from '@/components/consult/add-person-sheet';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { AddressSection } from '@/components/checkout/address-section';

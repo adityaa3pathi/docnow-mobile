@@ -1,7 +1,8 @@
 import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { DoctorAvatar } from '@/components/consult/doctor-card';
 import { Colors, Radius, Space, Type } from '@/constants/theme';
 import { doctor as doctorApi, friendlyError } from '@/lib/consult/api';

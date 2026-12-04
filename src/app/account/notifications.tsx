@@ -1,12 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Notice } from '@/components/doctor/ui';
 import { CampaignSettings } from '@/components/notifications/campaign-settings';
 import { NotificationPrompt } from '@/components/notifications/notification-prompt';
-import { Colors, Radius, Space, Type } from '@/constants/theme';
+import { Colors, Radius, Space, Type, Fonts } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
 import { useFeatures } from '@/lib/features';
 import { DOSE_SLOTS, clockLabel, slotWord, stepTime, type DoseSlot, type NotificationPreferences } from '@/lib/consult/medicineReminders';
@@ -153,7 +154,7 @@ const styles = StyleSheet.create({
   stepBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },
   stepOff: { opacity: 0.4 },
   stepText: { ...Type.bodyStrong, color: Colors.primary, fontSize: 20 },
-  link: { ...Type.small, color: Colors.primary, fontWeight: '700', paddingVertical: Space[2] },
+  link: { ...Type.small, color: Colors.primary, fontFamily: Fonts.bold, paddingVertical: Space[2] },
 });
 
 // Dark launch: off for this person, the screen is not mounted and a link lands on Not available.

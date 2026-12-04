@@ -1,9 +1,11 @@
 import { Stack } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { gateScreens } from '@/components/feature-gate';
-import { Colors } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
+import { StackHeader } from '@/constants/stack-header';
 import { useDoctorMe } from '@/hooks/use-doctor-me';
 import { friendlyError } from '@/lib/consult/api';
 import { doctorScreen } from '@/lib/consult/doctorStatus';
@@ -32,12 +34,7 @@ export default function DoctorLayout() {
   return (
     <Stack
       screenLayout={consultGate}
-      screenOptions={{
-        headerShown: true,
-        headerTintColor: Colors.primary,
-        headerTitleStyle: { color: Colors.foreground, fontWeight: '700' },
-        headerBackTitle: 'Back',
-      }}>
+      screenOptions={StackHeader}>
       <Stack.Protected guard={approved}>
         <Stack.Screen name="index" options={{ title: 'Doctor area' }} />
         <Stack.Screen name="consultations" options={{ title: 'Consultations' }} />
@@ -60,5 +57,5 @@ export default function DoctorLayout() {
 const styles = StyleSheet.create({
   pad: { flex: 1, padding: 16, gap: 12, backgroundColor: Colors.background, justifyContent: 'center' },
   back: { alignItems: 'center', padding: 12 },
-  backText: { color: Colors.primary, fontWeight: '700' },
+  backText: { color: Colors.primary, fontFamily: Fonts.bold },
 });

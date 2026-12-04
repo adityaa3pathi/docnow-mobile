@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Space, Type } from '@/constants/theme';
 import { formatIstTime, groupSlotsByDay } from '@/lib/consult/time';
 import type { Slot } from '@/lib/consult/types';

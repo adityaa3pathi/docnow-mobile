@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Field } from '@/components/doctor/application-form';
 import { ChangeNotice } from '@/components/doctor/change-notice';
 import { DoctorPhotoUpload } from '@/components/doctor/photo-upload';

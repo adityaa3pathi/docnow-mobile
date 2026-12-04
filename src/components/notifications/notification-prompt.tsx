@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';
 import { useAuth } from '@/lib/auth';
 import { getPermissionState, registerPushToken, requestPermission, type PermissionState } from '@/lib/notifications';
@@ -91,13 +92,13 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.primarySubtle,
   },
-  icon: { fontSize: 22 },
+  icon: { fontFamily: Fonts.regular, fontSize: 22 },
   textCol: { flex: 1, gap: 4 },
-  title: { fontSize: 14, fontWeight: '700', color: Colors.primary },
-  body: { fontSize: 13, color: Colors.foreground, lineHeight: 18 },
+  title: { fontSize: 14, fontFamily: Fonts.bold, color: Colors.primary },
+  body: { fontFamily: Fonts.regular, fontSize: 13, color: Colors.foreground, lineHeight: 18 },
   actions: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 8 },
   primary: { backgroundColor: Colors.primary, borderRadius: Radius.md, paddingHorizontal: 16, paddingVertical: 9 },
   busy: { opacity: 0.6 },
-  primaryText: { color: Colors.primaryForeground, fontWeight: '700', fontSize: 13 },
-  secondaryText: { color: Colors.mutedForeground, fontWeight: '600', fontSize: 13 },
+  primaryText: { color: Colors.primaryForeground, fontFamily: Fonts.bold, fontSize: 13 },
+  secondaryText: { color: Colors.mutedForeground, fontFamily: Fonts.semibold, fontSize: 13 },
 });

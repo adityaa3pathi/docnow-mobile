@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius, Type } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Type, Fonts } from '@/constants/theme';
 import { FLOW_LABEL, SYMPTOM_LABEL, formatDay, formatReadingTime, readingDetail, readingValue, type RecordVitals, type VitalReading } from '@/lib/vitals';
 import { VitalsChart } from './vitals-chart';
 
@@ -98,7 +99,7 @@ const styles = StyleSheet.create({
   section: { gap: 8 },
   heading: { ...Type.bodyStrong, color: Colors.ink },
   body: { ...Type.small, color: Colors.ink },
-  strong: { fontWeight: '700', color: Colors.ink },
+  strong: { fontFamily: Fonts.bold, color: Colors.ink },
   strongText: { ...Type.bodyStrong, color: Colors.ink },
   muted: { ...Type.caption, color: Colors.inkMuted },
   note: { ...Type.caption, color: Colors.ink },

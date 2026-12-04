@@ -3,14 +3,14 @@ import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { consult } from '@/lib/consult/api';
 import { formatPaise, formatRupees } from '@/lib/consult/format';
 import { bookingTotalPaise } from '@/lib/consult/price';
@@ -231,11 +231,11 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 20,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   headerSub: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
     marginTop: 2,
   },
@@ -260,12 +260,12 @@ const styles = StyleSheet.create({
   },
   tabText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.mutedForeground,
   },
   tabTextActive: {
     color: '#fff',
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   listContent: {
     padding: 16,
@@ -286,11 +286,11 @@ const styles = StyleSheet.create({
   },
   doctorName: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   specialty: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
     marginTop: 2,
   },
@@ -302,7 +302,7 @@ const styles = StyleSheet.create({
   },
   statusPillText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
   },
   timeRow: {
@@ -311,7 +311,7 @@ const styles = StyleSheet.create({
   timeText: {
     fontSize: 13,
     color: Colors.foreground,
-    fontWeight: '500',
+    fontFamily: Fonts.medium,
   },
   testList: {
     marginTop: 8,
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
     borderTopColor: Colors.border,
   },
   testItem: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.foreground,
     lineHeight: 18,
   },
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
   },
   pdfBtnText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
   },
   cardBottom: {
@@ -350,12 +350,12 @@ const styles = StyleSheet.create({
   },
   feeText: {
     fontSize: 15,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   viewLink: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
   },
   centerBox: {
@@ -366,7 +366,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 10,
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
     color: Colors.mutedForeground,
   },
   emptyBox: {
@@ -376,16 +376,16 @@ const styles = StyleSheet.create({
     padding: 30,
   },
   emptyEmoji: {
-    fontSize: 48,
+    fontFamily: Fonts.regular, fontSize: 48,
   },
   emptyTitle: {
     fontSize: 18,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginTop: 14,
   },
   emptySub: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
     textAlign: 'center',
     marginTop: 6,
@@ -401,6 +401,6 @@ const styles = StyleSheet.create({
   actionBtnText: {
     color: '#fff',
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
 });

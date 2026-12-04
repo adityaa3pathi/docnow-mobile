@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { ActionButton, Notice } from '@/components/doctor/ui';
-import { Colors, Radius, Type } from '@/constants/theme';
+import { Colors, Radius, Type, Fonts } from '@/constants/theme';
 import { friendlyError, people, type Person } from '@/lib/consult/api';
 import {
   addTags,
@@ -195,7 +196,7 @@ const styles = StyleSheet.create({
   check: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   box: { width: 24, height: 24, borderRadius: Radius.sm, borderWidth: 2, borderColor: Colors.borderStrong, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface },
   boxOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  tick: { color: Colors.onPrimary, fontWeight: '800' },
+  tick: { color: Colors.onPrimary, fontFamily: Fonts.bold },
   checkLabel: { ...Type.bodyStrong, color: Colors.ink },
   field: { gap: 8 },
   label: { ...Type.bodyStrong, color: Colors.ink },

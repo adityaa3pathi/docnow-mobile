@@ -1,7 +1,8 @@
 import { Stack } from 'expo-router';
 
 import { routeErrorBoundary } from '@/components/error-fallback';
-import { Colors, Fonts } from '@/constants/theme';
+import { Colors } from '@/constants/theme';
+import { StackHeader } from '@/constants/stack-header';
 
 /**
  * A crash in the cart or checkout stays here. The checkout's idempotency key is kept on the phone
@@ -12,14 +13,7 @@ export const ErrorBoundary = routeErrorBoundary('checkout', 'This screen stopped
 export default function ShopLayout() {
   return (
     <Stack
-      screenOptions={{
-        headerShown: true,
-        headerTintColor: Colors.primary,
-        headerTitleStyle: { color: Colors.ink, fontFamily: Fonts.semibold },
-        headerStyle: { backgroundColor: Colors.surface },
-        headerShadowVisible: false,
-        headerBackTitle: 'Back',
-      }}>
+      screenOptions={StackHeader}>
       {/* The product page opens on a purple band, so its header joins it. */}
       <Stack.Screen
         name="product/[slug]"

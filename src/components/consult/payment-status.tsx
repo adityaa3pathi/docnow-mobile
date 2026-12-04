@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
-import { AccessibilityInfo, findNodeHandle, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, findNodeHandle, StyleSheet, Text, View } from 'react-native';
 
-import { Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Radius, Fonts } from '@/constants/theme';
 import type { ResultKind } from '@/lib/consult/bookingFlow';
 import { CONFIRMING_MESSAGE, HOLD_ENDED_MESSAGE, toneColors, VERIFY_MESSAGES, type Tone } from '@/lib/consult/status';
 
@@ -80,8 +81,8 @@ export function CheckingNotice() {
 
 const styles = StyleSheet.create({
   box: { padding: 16, borderRadius: Radius.xl, gap: 6 },
-  title: { fontSize: 17, fontWeight: '700' },
-  body: { fontSize: 14 },
+  title: { fontSize: 17, fontFamily: Fonts.bold },
+  body: { fontFamily: Fonts.regular, fontSize: 14 },
   actions: { flexDirection: 'row', gap: 20, marginTop: 8 },
-  link: { fontWeight: '700', textDecorationLine: 'underline' },
+  link: { fontFamily: Fonts.bold, textDecorationLine: 'underline' },
 });

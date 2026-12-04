@@ -1,11 +1,12 @@
 import * as WebBrowser from 'expo-web-browser';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { PrescriptionView } from '@/components/consult/prescription-view';
 import { ActionButton, Notice } from '@/components/doctor/ui';
 import { RecordVitalsSection } from '@/components/vitals/record-vitals-section';
-import { Colors, Radius, Type } from '@/constants/theme';
+import { Colors, Radius, Type, Fonts } from '@/constants/theme';
 import { doctor as doctorApi, friendlyError } from '@/lib/consult/api';
 import { closedMessage, sizeLabel } from '@/lib/consult/records';
 import { formatIstDateTime, formatIstDay } from '@/lib/consult/time';
@@ -239,7 +240,7 @@ const styles = StyleSheet.create({
   title: { ...Type.titleSm, color: Colors.ink },
   link: { ...Type.bodyStrong, color: Colors.primary },
   body: { ...Type.small, color: Colors.ink },
-  strong: { fontWeight: '700' },
+  strong: { fontFamily: Fonts.bold },
   small: { ...Type.caption, color: Colors.inkMuted },
   label: { ...Type.caption, color: Colors.inkMuted, textTransform: 'uppercase' },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderRadius: Radius.md, backgroundColor: Colors.cardMuted },
@@ -251,7 +252,7 @@ const styles = StyleSheet.create({
   tabTextOn: { color: Colors.ink },
   list: { gap: 8 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
-  itemIcon: { fontSize: 16 },
+  itemIcon: { fontFamily: Fonts.regular, fontSize: 16 },
   itemName: { ...Type.bodyStrong, color: Colors.ink, flexShrink: 1, flexGrow: 1 },
   dim: { opacity: 0.6 },
   visit: { gap: 6, padding: 12, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },

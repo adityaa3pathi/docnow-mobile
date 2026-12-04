@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import type { ReconnectState } from '@/lib/consult/reconnectPolicy';
 
 interface ReconnectOverlayProps {
@@ -112,12 +113,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 20,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: '#FFFFFF',
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
     color: 'rgba(255, 255, 255, 0.7)',
     textAlign: 'center',
     lineHeight: 20,
@@ -135,7 +136,7 @@ const styles = StyleSheet.create({
   badgeText: {
     color: 'rgba(255, 255, 255, 0.85)',
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
   progressBarTrack: {
     width: '100%',
@@ -161,6 +162,6 @@ const styles = StyleSheet.create({
   leaveText: {
     color: '#ef4444',
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
 });

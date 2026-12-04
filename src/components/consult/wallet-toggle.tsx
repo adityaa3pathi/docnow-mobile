@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Space, Type } from '@/constants/theme';
 import { formatPaise } from '@/lib/consult/format';
 import type { ConsultPrice } from '@/lib/consult/price';

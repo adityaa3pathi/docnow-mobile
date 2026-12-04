@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Share, StyleSheet, Text, View } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useServerNow } from '@/hooks/use-server-now';
 import { consult, friendlyError } from '@/lib/consult/api';
 import { bookedForYouLabel } from '@/lib/consult/family';
@@ -134,24 +135,24 @@ export function BookedForYouBanner() {
 
 const styles = StyleSheet.create({
   badge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.full, backgroundColor: Colors.primarySubtle },
-  badgeText: { fontSize: 12, fontWeight: '700', color: Colors.primary },
+  badgeText: { fontSize: 12, fontFamily: Fonts.bold, color: Colors.primary },
   card: { gap: 10, padding: 16, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.primarySubtle, backgroundColor: Colors.primaryTint },
-  title: { fontSize: 17, fontWeight: '800', color: Colors.primary },
-  body: { fontSize: 14, color: Colors.foreground, lineHeight: 20 },
-  muted: { fontSize: 12, color: Colors.mutedForeground },
-  error: { color: Colors.destructive, fontWeight: '600' },
+  title: { fontSize: 17, fontFamily: Fonts.bold, color: Colors.primary },
+  body: { fontFamily: Fonts.regular, fontSize: 14, color: Colors.foreground, lineHeight: 20 },
+  muted: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground },
+  error: { color: Colors.destructive, fontFamily: Fonts.semibold },
   row: { flexDirection: 'row', gap: 10 },
   primary: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.lg, backgroundColor: Colors.primary },
-  primaryText: { color: Colors.primaryForeground, fontWeight: '700', fontSize: 15 },
+  primaryText: { color: Colors.primaryForeground, fontFamily: Fonts.bold, fontSize: 15 },
   secondary: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.primary },
-  secondaryText: { color: Colors.primary, fontWeight: '700', fontSize: 15 },
+  secondaryText: { color: Colors.primary, fontFamily: Fonts.bold, fontSize: 15 },
   dim: { opacity: 0.6 },
   share: { minHeight: 48, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.lg, borderWidth: 1.5, borderColor: Colors.primary, backgroundColor: Colors.card },
-  shareText: { fontSize: 15, fontWeight: '700', color: Colors.primary },
+  shareText: { fontSize: 15, fontFamily: Fonts.bold, color: Colors.primary },
   banner: { gap: 4, padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.primary, marginHorizontal: 16, marginTop: 12 },
-  bannerKicker: { fontSize: 12, fontWeight: '700', color: 'rgba(255, 255, 255, 0.85)' },
-  bannerTitle: { fontSize: 18, fontWeight: '800', color: Colors.primaryForeground },
-  bannerSub: { fontSize: 13, color: 'rgba(255, 255, 255, 0.85)' },
+  bannerKicker: { fontSize: 12, fontFamily: Fonts.bold, color: 'rgba(255, 255, 255, 0.85)' },
+  bannerTitle: { fontSize: 18, fontFamily: Fonts.bold, color: Colors.primaryForeground },
+  bannerSub: { fontFamily: Fonts.regular, fontSize: 13, color: 'rgba(255, 255, 255, 0.85)' },
   bannerBtn: { marginTop: 10, minHeight: 50, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.lg, backgroundColor: Colors.primaryForeground },
-  bannerBtnText: { fontSize: 16, fontWeight: '800', color: Colors.primary },
+  bannerBtnText: { fontSize: 16, fontFamily: Fonts.bold, color: Colors.primary },
 });

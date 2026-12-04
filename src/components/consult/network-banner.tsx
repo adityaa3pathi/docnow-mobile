@@ -1,7 +1,8 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Radius, Fonts } from '@/constants/theme';
 
 interface NetworkBannerProps {
   visible: boolean;
@@ -70,14 +71,14 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   icon: {
-    fontSize: 16,
+    fontFamily: Fonts.regular, fontSize: 16,
   },
   textContainer: {
     flex: 1,
   },
   title: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: '#fef3c7',
     lineHeight: 18,
   },
@@ -89,7 +90,7 @@ const styles = StyleSheet.create({
   },
   actionText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: '#0f172a',
   },
 });

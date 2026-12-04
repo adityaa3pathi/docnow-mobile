@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,6 +9,7 @@ import {
   View,
 } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius } from '@/constants/theme';
 import { promosApi } from '@/lib/tests/api';
 import type { AvailablePromo, PromoValidationResult } from '@/lib/tests/types';

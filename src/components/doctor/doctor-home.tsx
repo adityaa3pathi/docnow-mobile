@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { ConsultationRow } from '@/components/doctor/consultation-row';
 import { InstantSwitch, useInstantDesk } from '@/components/doctor/instant-desk';
 import { Card } from '@/components/doctor/ui';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useDoctorConsultations } from '@/hooks/use-doctor-consultations';
 import { useDoctorMe } from '@/hooks/use-doctor-me';
 import { friendlyError } from '@/lib/consult/api';
@@ -88,11 +89,11 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: Colors.background },
   pad: { padding: 16 },
   content: { padding: 16, gap: 12 },
-  title: { fontSize: 22, fontWeight: '700', color: Colors.foreground },
-  heading: { fontSize: 14, fontWeight: '700', color: Colors.mutedForeground, textTransform: 'uppercase' },
+  title: { fontSize: 22, fontFamily: Fonts.bold, color: Colors.foreground },
+  heading: { fontSize: 14, fontFamily: Fonts.bold, color: Colors.mutedForeground, textTransform: 'uppercase' },
   muted: { color: Colors.mutedForeground },
   row: { gap: 2, padding: 16, minHeight: 56, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.muted },
-  rowTitle: { fontWeight: '700', color: Colors.foreground },
-  waiting: { fontWeight: '600', color: Colors.warningInk },
-  rejected: { fontWeight: '600', color: Colors.dangerInk },
+  rowTitle: { fontFamily: Fonts.bold, color: Colors.foreground },
+  waiting: { fontFamily: Fonts.semibold, color: Colors.warningInk },
+  rejected: { fontFamily: Fonts.semibold, color: Colors.dangerInk },
 });

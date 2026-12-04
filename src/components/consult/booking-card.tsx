@@ -1,8 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Badge } from '@/components/consult/badge';
 import { BookedForYouBadge } from '@/components/consult/family-access';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { canChangeTime } from '@/lib/consult/changeTime';
 import { formatPaise } from '@/lib/consult/format';
 import { bookingTotalPaise } from '@/lib/consult/price';
@@ -62,12 +63,12 @@ const styles = StyleSheet.create({
   main: { gap: 4, padding: 14, borderRadius: Radius.xl },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 },
   topText: { flex: 1 },
-  name: { fontWeight: '700', fontSize: 16, color: Colors.foreground },
+  name: { fontFamily: Fonts.bold, fontSize: 16, color: Colors.foreground },
   muted: { color: Colors.mutedForeground },
-  when: { marginTop: 4, fontWeight: '600', color: Colors.foreground },
-  small: { fontSize: 12, color: Colors.mutedForeground },
-  refund: { fontSize: 12, fontWeight: '600', color: Colors.primary },
-  cta: { marginTop: 6, fontWeight: '700', color: Colors.primary },
+  when: { marginTop: 4, fontFamily: Fonts.semibold, color: Colors.foreground },
+  small: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground },
+  refund: { fontSize: 12, fontFamily: Fonts.semibold, color: Colors.primary },
+  cta: { marginTop: 6, fontFamily: Fonts.bold, color: Colors.primary },
   change: { justifyContent: 'center', minHeight: 44, paddingHorizontal: 14, borderTopWidth: 1, borderTopColor: Colors.muted },
-  changeText: { fontWeight: '700', color: Colors.primary },
+  changeText: { fontFamily: Fonts.bold, color: Colors.primary },
 });

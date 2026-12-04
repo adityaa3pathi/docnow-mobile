@@ -1,8 +1,9 @@
 import { Check, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Colors, Fonts, Radius, Shadow, Space, Type } from '@/constants/theme';
 import {
   activeFilterCount, canAddLanguage, EXPERIENCE_STEPS, LANGUAGE_MAX, FEE_STEPS, isFiltered, NO_FILTERS, SEARCH_MAX, SORT_LABELS,

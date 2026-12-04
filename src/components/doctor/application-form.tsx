@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { PhotoPickerField } from '@/components/doctor/photo-upload';
 import { RejectedNotice } from '@/components/doctor/status-screens';
 import { ActionButton, Card, Notice } from '@/components/doctor/ui';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { DOCTOR_ME_KEY } from '@/hooks/use-doctor-me';
 import { useUnsavedWarning } from '@/hooks/use-unsaved-warning';
 import { consult, doctor as doctorApi, errorStatus, friendlyError } from '@/lib/consult/api';
@@ -194,17 +195,17 @@ const styles = StyleSheet.create({
   pad: { padding: 16 },
   content: { padding: 16, gap: 12 },
   intro: { gap: 4 },
-  title: { fontSize: 22, fontWeight: '700', color: Colors.foreground },
+  title: { fontSize: 22, fontFamily: Fonts.bold, color: Colors.foreground },
   field: { gap: 4 },
-  label: { fontWeight: '600', color: Colors.foreground },
-  input: { backgroundColor: '#f3f3f5', borderRadius: Radius.xl, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontSize: 16, color: Colors.foreground },
+  label: { fontFamily: Fonts.semibold, color: Colors.foreground },
+  input: { backgroundColor: '#f3f3f5', borderRadius: Radius.xl, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontFamily: Fonts.regular, fontSize: 16, color: Colors.foreground },
   multiline: { minHeight: 96 },
   inputError: { borderWidth: 1, borderColor: Colors.destructive },
-  hint: { fontSize: 14, lineHeight: 20, color: Colors.mutedForeground },
-  error: { fontSize: 14, lineHeight: 20, fontWeight: '600', color: Colors.destructive },
+  hint: { fontFamily: Fonts.regular, fontSize: 14, lineHeight: 20, color: Colors.mutedForeground },
+  error: { fontSize: 14, lineHeight: 20, fontFamily: Fonts.semibold, color: Colors.destructive },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { justifyContent: 'center', minHeight: 44, paddingHorizontal: 14, paddingVertical: 10, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.muted, backgroundColor: Colors.background },
   chipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  chipText: { fontWeight: '600', color: Colors.foreground },
+  chipText: { fontFamily: Fonts.semibold, color: Colors.foreground },
   chipTextActive: { color: Colors.primaryForeground },
 });

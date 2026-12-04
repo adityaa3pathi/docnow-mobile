@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import { offers } from '@/lib/checkout/api';
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
     codeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: Space[2], paddingTop: Space[2], borderTopWidth: 1, borderTopColor: Colors.border, borderStyle: 'dashed' },
     code: { fontFamily: Fonts.semibold, fontSize: 15, letterSpacing: 1, color: Colors.ink },
     cta: { backgroundColor: Colors.primary, borderRadius: Radius.md, paddingVertical: 12, alignItems: 'center' },
-    ctaText: { color: Colors.primaryForeground, fontWeight: '700' },
+    ctaText: { color: Colors.primaryForeground, fontFamily: Fonts.bold },
 });
 
 // Dark launch: off for this person, the screen is not mounted and a link lands on Not available.

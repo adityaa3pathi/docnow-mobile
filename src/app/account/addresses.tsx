@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { AddressSheet } from '@/components/checkout/address-sheet';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { ActionButton, Notice } from '@/components/doctor/ui';

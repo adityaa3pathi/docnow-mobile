@@ -12,10 +12,11 @@ import {
 import * as Haptics from 'expo-haptics';
 import { ConnectionState, DisconnectReason, Room, Track } from 'livekit-client';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { type ReconnectState, ObservableReconnectPolicy } from '@/lib/consult/reconnectPolicy';
 import { CONNECT_OPTIONS, buildRoomOptions } from '@/lib/consult/roomOptions';
 import { useDoctorPresence } from '@/lib/consult/useDoctorPresence';
@@ -620,13 +621,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   audioOnlyEmoji: {
-    fontSize: 72,
+    fontFamily: Fonts.regular, fontSize: 72,
     marginBottom: 12,
   },
   audioOnlyName: {
     color: '#fff',
     fontSize: 22,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   audioOnlyBadge: {
     color: Colors.teal,
@@ -636,7 +637,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     marginTop: 8,
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   pipContainer: {
     position: 'absolute',
@@ -676,7 +677,7 @@ const styles = StyleSheet.create({
   otherInitial: {
     color: '#fff',
     fontSize: 28,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
   },
   otherName: {
     position: 'absolute',
@@ -686,14 +687,14 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
     textAlign: 'center',
     fontSize: 11,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: '#fff',
     backgroundColor: 'rgba(0, 0, 0, 0.55)',
   },
   rosterLine: {
     color: '#C4B5FD',
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     marginTop: 12,
     textAlign: 'center',
   },
@@ -707,18 +708,18 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   statusEmoji: {
-    fontSize: 56,
+    fontFamily: Fonts.regular, fontSize: 56,
     marginBottom: 16,
   },
   statusText: {
     color: '#fff',
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     textAlign: 'center',
   },
   statusSub: {
     color: 'rgba(255, 255, 255, 0.6)',
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     textAlign: 'center',
     marginTop: 8,
   },
@@ -737,7 +738,7 @@ const styles = StyleSheet.create({
   draftingText: {
     color: '#fff',
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
   lowerPill: {
     top: 104,
@@ -771,7 +772,7 @@ const styles = StyleSheet.create({
   openSplitText: {
     color: '#fff',
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   splitSheet: {
     flex: 0.58,
@@ -792,11 +793,11 @@ const styles = StyleSheet.create({
   },
   splitTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   splitSub: {
-    fontSize: 11,
+    fontFamily: Fonts.regular, fontSize: 11,
     color: Colors.mutedForeground,
   },
   splitCloseBtn: {
@@ -807,7 +808,7 @@ const styles = StyleSheet.create({
   },
   splitCloseText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   splitScroll: {
@@ -853,7 +854,7 @@ const styles = StyleSheet.create({
   },
   unreadText: {
     fontSize: 11,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: '#fff',
   },
   hidden: {
@@ -868,6 +869,6 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '135deg' }],
   },
   ctrlText: {
-    fontSize: 22,
+    fontFamily: Fonts.regular, fontSize: 22,
   },
 });

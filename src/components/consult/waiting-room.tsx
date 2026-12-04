@@ -2,11 +2,12 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BadgeCheck, Clock, Video } from 'lucide-react-native';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { ProgressRing } from '@/components/ui/progress-ring';
 import { PulseDot } from '@/components/ui/pulse-dot';
-import { Colors, FontScale, PrimaryGradient, Radius, Shadow } from '@/constants/theme';
+import { Colors, FontScale, PrimaryGradient, Radius, Shadow, Fonts } from '@/constants/theme';
 import { usePrecallNotes } from '@/hooks/use-precall-notes';
 import { useTelemedicineConsent } from '@/hooks/use-telemedicine-consent';
 import { useServerNow } from '@/hooks/use-server-now';
@@ -206,35 +207,35 @@ const styles = StyleSheet.create({
   wrap: { gap: 14 },
   flex: { flex: 1 },
   hero: { alignItems: 'center', gap: 12, paddingVertical: 20, paddingHorizontal: 18, borderRadius: Radius.xxl },
-  kicker: { fontSize: FontScale.caption, fontWeight: '800', color: 'rgba(255, 255, 255, 0.8)', textTransform: 'uppercase', letterSpacing: 1 },
-  ringTime: { fontSize: 40, fontWeight: '800', color: '#fff', fontVariant: ['tabular-nums'] },
-  ringCaption: { fontSize: FontScale.caption, fontWeight: '700', color: 'rgba(255, 255, 255, 0.8)', marginTop: 2 },
-  countdown: { fontSize: FontScale.title, fontWeight: '700', color: Colors.primaryForeground, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  kicker: { fontSize: FontScale.caption, fontFamily: Fonts.bold, color: 'rgba(255, 255, 255, 0.8)', textTransform: 'uppercase', letterSpacing: 1 },
+  ringTime: { fontSize: 40, fontFamily: Fonts.bold, color: '#fff', fontVariant: ['tabular-nums'] },
+  ringCaption: { fontSize: FontScale.caption, fontFamily: Fonts.bold, color: 'rgba(255, 255, 255, 0.8)', marginTop: 2 },
+  countdown: { fontSize: FontScale.title, fontFamily: Fonts.bold, color: Colors.primaryForeground, textAlign: 'center', fontVariant: ['tabular-nums'] },
   doctorCard: { gap: 14, padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.border },
   doctorRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   photo: { width: 84, height: 84, borderRadius: Radius.xl, backgroundColor: Colors.primaryTint },
   initials: { alignItems: 'center', justifyContent: 'center' },
-  initialsText: { fontSize: 30, fontWeight: '800', color: Colors.primary },
+  initialsText: { fontSize: 30, fontFamily: Fonts.bold, color: Colors.primary },
   verified: { position: 'absolute', right: -4, bottom: -4, borderRadius: Radius.full, borderWidth: 2, borderColor: Colors.card, backgroundColor: Colors.success },
-  doctorName: { fontSize: FontScale.headline, fontWeight: '800', color: Colors.foreground },
-  doctorSpecialty: { fontSize: FontScale.body - 1, fontWeight: '600', color: Colors.primary, marginTop: 2 },
+  doctorName: { fontSize: FontScale.headline, fontFamily: Fonts.bold, color: Colors.foreground },
+  doctorSpecialty: { fontSize: FontScale.body - 1, fontFamily: Fonts.semibold, color: Colors.primary, marginTop: 2 },
   timeRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
-  doctorMeta: { flex: 1, fontSize: FontScale.caption, color: Colors.mutedForeground },
+  doctorMeta: { flex: 1, fontFamily: Fonts.regular, fontSize: FontScale.caption, color: Colors.mutedForeground },
   inRoom: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: Radius.lg, backgroundColor: Colors.successTint },
-  inRoomText: { flex: 1, fontWeight: '800', color: '#166534' },
+  inRoomText: { flex: 1, fontFamily: Fonts.bold, color: '#166534' },
   join: { minHeight: 54, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.xl, backgroundColor: Colors.primary },
-  joinText: { color: Colors.primaryForeground, fontWeight: '800', fontSize: 16 },
+  joinText: { color: Colors.primaryForeground, fontFamily: Fonts.bold, fontSize: 16 },
   dim: { opacity: 0.55 },
-  error: { color: Colors.destructive, fontWeight: '600', fontSize: 13 },
-  consentHint: { marginTop: -6, textAlign: 'center', fontSize: FontScale.caption, fontWeight: '600', color: Colors.mutedForeground },
+  error: { color: Colors.destructive, fontFamily: Fonts.semibold, fontSize: 13 },
+  consentHint: { marginTop: -6, textAlign: 'center', fontSize: FontScale.caption, fontFamily: Fonts.semibold, color: Colors.mutedForeground },
   card: { gap: 10, padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.border },
   cardHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardTitle: { fontSize: 16, fontWeight: '700', color: Colors.foreground },
-  progress: { fontSize: 12, fontWeight: '700', color: Colors.mutedForeground },
+  cardTitle: { fontSize: 16, fontFamily: Fonts.bold, color: Colors.foreground },
+  progress: { fontSize: 12, fontFamily: Fonts.bold, color: Colors.mutedForeground },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   box: { width: 24, height: 24, borderRadius: Radius.sm, borderWidth: 2, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: Colors.success, borderColor: Colors.success },
-  tick: { color: Colors.primaryForeground, fontWeight: '900', fontSize: 14 },
-  checkText: { flex: 1, fontSize: 14, color: Colors.foreground },
+  tick: { color: Colors.primaryForeground, fontFamily: Fonts.bold, fontSize: 14 },
+  checkText: { flex: 1, fontFamily: Fonts.regular, fontSize: 14, color: Colors.foreground },
   checkTextOn: { color: Colors.mutedForeground, textDecorationLine: 'line-through' },
 });

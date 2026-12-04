@@ -4,8 +4,9 @@
  */
 import { useInfiniteQuery, type QueryKey } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { ErrorState } from '@/components/consult/states';
 import { ActionButton, Notice } from '@/components/doctor/ui';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
@@ -19,7 +20,7 @@ const STAR_OFF = Colors.borderStrong;
 
 /** Read-only stars; fractions round to the nearest half, the number beside them says the rest. */
 export function Stars({ value, size = 16 }: { value: number; size?: number }) {
-  const glyph = { fontSize: size, lineHeight: size * 1.2 };
+  const glyph = { fontFamily: Fonts.regular, fontSize: size, lineHeight: size * 1.2 };
   return (
     <View style={styles.stars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {starFills(value).map((fill, i) => (
@@ -213,7 +214,7 @@ const styles = StyleSheet.create({
   star: { position: 'relative' },
   starFill: { position: 'absolute', top: 0, left: 0, bottom: 0, overflow: 'hidden' },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  badgeStar: { fontSize: 16, lineHeight: 20 },
+  badgeStar: { fontFamily: Fonts.regular, fontSize: 16, lineHeight: 20 },
   badgeAvg: { ...Type.small, fontFamily: Fonts.bold, color: Colors.ink, fontVariant: ['tabular-nums'] },
   light: { color: Colors.onPrimary },
   lightMuted: { color: Colors.primarySoft },
@@ -221,7 +222,7 @@ const styles = StyleSheet.create({
   pickerRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space[3] },
   picker: { flexDirection: 'row' },
   pick: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  pickStar: { fontSize: 32, lineHeight: 38 },
+  pickStar: { fontFamily: Fonts.regular, fontSize: 32, lineHeight: 38 },
   pickLabel: { ...Type.bodyStrong, color: Colors.ink, minWidth: 96 },
   form: { gap: Space[3] },
   field: { gap: Space[1] },

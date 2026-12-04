@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { TimeField } from '@/components/doctor/time-field';
 import { ActionButton, Notice } from '@/components/doctor/ui';
-import { Colors, Radius, Type } from '@/constants/theme';
+import { Colors, Radius, Type, Fonts } from '@/constants/theme';
 import { friendlyError } from '@/lib/consult/api';
 import {
   FLOW_LABEL, MAX_PERIOD_DAYS, SYMPTOM_LABEL, calendarMarks, daysBetween, formatDay, formatMonth, istToday, monthGrid, periodDays, periodError, shiftMonth, vitalsApi,
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
   estimate: { gap: 2, paddingHorizontal: 14, paddingVertical: 10, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.primarySoft },
   calHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   calNav: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  calNavText: { fontSize: 22, color: Colors.ink },
+  calNavText: { fontFamily: Fonts.regular, fontSize: 22, color: Colors.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: `${100 / 7}%`, aspectRatio: 1, padding: 2, alignItems: 'center', justifyContent: 'center' },
   weekday: { ...Type.caption, color: Colors.inkSubtle },
@@ -276,8 +277,8 @@ const styles = StyleSheet.create({
   dayEstimate: { borderWidth: 2, borderStyle: 'dashed', borderColor: ROSE },
   dayToday: { borderWidth: 1, borderColor: Colors.inkSubtle },
   dayText: { ...Type.small, color: Colors.ink },
-  dayTextPeriod: { color: '#ffffff', fontWeight: '700' },
-  dayTextEstimate: { color: ROSE_INK, fontWeight: '700' },
+  dayTextPeriod: { color: '#ffffff', fontFamily: Fonts.bold },
+  dayTextEstimate: { color: ROSE_INK, fontFamily: Fonts.bold },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 16 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 12, height: 12, borderRadius: Radius.full },

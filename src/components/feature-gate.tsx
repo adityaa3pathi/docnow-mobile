@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import type { ComponentType, ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/ui/pressable';
 import { LoadingBlock } from '@/components/consult/states';
-import { Colors, Radius, Space, Type } from '@/constants/theme';
+import { Colors, Radius, Space, Type, Fonts } from '@/constants/theme';
 import { useFeatures, type FeatureKey } from '@/lib/features';
 
 /**
@@ -75,6 +76,6 @@ const styles = StyleSheet.create({
   title: { ...Type.bodyStrong, fontSize: 20, color: Colors.ink, textAlign: 'center' },
   body: { ...Type.body, color: Colors.inkMuted, textAlign: 'center' },
   cta: { marginTop: Space[2], backgroundColor: Colors.primary, borderRadius: Radius.md, paddingVertical: 12, paddingHorizontal: Space[6] },
-  ctaText: { color: Colors.primaryForeground, fontWeight: '700' },
-  link: { ...Type.small, color: Colors.primary, fontWeight: '700', paddingVertical: Space[2] },
+  ctaText: { color: Colors.primaryForeground, fontFamily: Fonts.bold },
+  link: { ...Type.small, color: Colors.primary, fontFamily: Fonts.bold, paddingVertical: Space[2] },
 });

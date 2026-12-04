@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { ActivityIndicator, BackHandler, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { BookingSummary } from '@/components/consult/booking-summary';
 import { CallRoomView } from '@/components/consult/call-room-view';
 import { CancelSheet } from '@/components/consult/cancel-sheet';
@@ -22,7 +23,7 @@ import { CheckingNotice, ConfirmingNotice, PaymentStatus } from '@/components/co
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { ActionButton, Notice } from '@/components/doctor/ui';
 import { NotificationPrompt } from '@/components/notifications/notification-prompt';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useBookingFlow } from '@/hooks/use-booking-flow';
 import { useServerNow } from '@/hooks/use-server-now';
 import { consult } from '@/lib/consult/api';
@@ -436,18 +437,18 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: Colors.background },
   pad: { padding: 16 },
   content: { padding: 16, gap: 16 },
-  h1: { fontSize: 22, fontWeight: '700', color: Colors.foreground },
+  h1: { fontSize: 22, fontFamily: Fonts.bold, color: Colors.foreground },
   timer: { alignItems: 'center', padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.primaryTint },
-  small: { fontSize: 12, color: Colors.mutedForeground },
-  count: { fontSize: 32, fontWeight: '900', color: Colors.primary },
+  small: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground },
+  count: { fontSize: 32, fontFamily: Fonts.bold, color: Colors.primary },
   hidden: { height: 0, opacity: 0 },
-  note: { padding: 14, borderRadius: Radius.lg, backgroundColor: '#fef3c7', color: '#92400e', fontWeight: '600' },
-  refund: { padding: 14, borderRadius: Radius.lg, backgroundColor: Colors.primaryTint, fontWeight: '600', color: Colors.foreground },
+  note: { padding: 14, borderRadius: Radius.lg, backgroundColor: '#fef3c7', color: '#92400e', fontFamily: Fonts.semibold },
+  refund: { padding: 14, borderRadius: Radius.lg, backgroundColor: Colors.primaryTint, fontFamily: Fonts.semibold, color: Colors.foreground },
   button: { alignItems: 'center', padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.primary },
-  buttonText: { color: Colors.primaryForeground, fontWeight: '700', fontSize: 16 },
+  buttonText: { color: Colors.primaryForeground, fontFamily: Fonts.bold, fontSize: 16 },
   disabled: { opacity: 0.5 },
   outline: { alignItems: 'center', padding: 16, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.primary },
-  outlineText: { color: Colors.primary, fontWeight: '700' },
+  outlineText: { color: Colors.primary, fontFamily: Fonts.bold },
   waitingCard: {
     padding: 16,
     borderRadius: Radius.xl,
@@ -460,15 +461,15 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   changeCard: { gap: 8, padding: 16, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.muted, backgroundColor: Colors.background },
-  changeTitle: { fontSize: 15, fontWeight: '700', color: Colors.foreground },
-  changeBody: { fontSize: 13, color: Colors.mutedForeground, lineHeight: 18 },
+  changeTitle: { fontSize: 15, fontFamily: Fonts.bold, color: Colors.foreground },
+  changeBody: { fontFamily: Fonts.regular, fontSize: 13, color: Colors.mutedForeground, lineHeight: 18 },
   familyCard: { gap: 8, padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.primaryTint, borderWidth: 1, borderColor: Colors.primarySubtle },
-  familyTitle: { fontSize: 15, fontWeight: '800', color: Colors.primary },
-  familyBody: { fontSize: 13, color: Colors.foreground, lineHeight: 18 },
-  familyWarn: { fontSize: 13, color: Colors.destructive, fontWeight: '600' },
+  familyTitle: { fontSize: 15, fontFamily: Fonts.bold, color: Colors.primary },
+  familyBody: { fontFamily: Fonts.regular, fontSize: 13, color: Colors.foreground, lineHeight: 18 },
+  familyWarn: { fontSize: 13, color: Colors.destructive, fontFamily: Fonts.semibold },
   waitingText: {
     flex: 1,
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
   },
   refreshBtn: {
@@ -480,7 +481,7 @@ const styles = StyleSheet.create({
   },
   refreshBtnText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
   },
 });

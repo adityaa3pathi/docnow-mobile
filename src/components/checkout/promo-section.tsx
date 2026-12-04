@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { LoadingBlock } from '@/components/consult/states';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import type { Offers } from '@/hooks/use-offers';

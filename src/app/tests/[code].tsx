@@ -2,7 +2,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -10,6 +9,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/ui/pressable';
 import { EmptyState, ErrorRetryState } from '@/components/tests/empty-state';
 import { TestDetailSkeleton } from '@/components/tests/test-card-skeleton';
 import { PhlebotomistGuaranteeCard } from '@/components/tests/trust-badges';

@@ -6,13 +6,13 @@ import {
   Alert,
   FlatList,
   Linking,
-  Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius } from '@/constants/theme';
 import { errorMessage } from '@/lib/api';
 import { formatRupees } from '@/lib/consult/format';

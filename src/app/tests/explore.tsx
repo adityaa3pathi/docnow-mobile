@@ -4,7 +4,6 @@ import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/ui/pressable';
 import { DoctorCard } from '@/components/consult/doctor-card';
 import { SpecialtyChips } from '@/components/consult/specialty-chips';
 import { LoadingBlock } from '@/components/consult/states';

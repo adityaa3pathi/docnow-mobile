@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Badge } from '@/components/consult/badge';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
-import { Colors, Radius, Type } from '@/constants/theme';
+import { Colors, Radius, Type, Fonts } from '@/constants/theme';
 import { doctor, friendlyError } from '@/lib/consult/api';
 import { doctorStatusLabel } from '@/lib/consult/doctorConsultations';
 import { formatIstDateTime } from '@/lib/consult/time';
@@ -78,11 +79,11 @@ const styles = StyleSheet.create({
   heading: { ...Type.bodyStrong, color: Colors.ink },
   small: { ...Type.caption, color: Colors.inkMuted },
   body: { ...Type.small, color: Colors.ink },
-  strong: { fontWeight: '700' },
+  strong: { fontFamily: Fonts.bold },
   rx: { ...Type.caption, color: Colors.primary },
-  when: { fontWeight: '600', color: Colors.foreground },
+  when: { fontFamily: Fonts.semibold, color: Colors.foreground },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 14, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.muted, backgroundColor: Colors.background },
   pressed: { opacity: 0.7 },
   side: { alignItems: 'flex-end', gap: 6 },
-  chevron: { fontSize: 22, color: Colors.mutedForeground },
+  chevron: { fontFamily: Fonts.regular, fontSize: 22, color: Colors.mutedForeground },
 });

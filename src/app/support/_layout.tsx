@@ -1,18 +1,11 @@
 import { Stack } from 'expo-router';
 
-import { Colors, Fonts } from '@/constants/theme';
+import { StackHeader } from '@/constants/stack-header';
 
 export default function SupportLayout() {
   return (
     <Stack
-      screenOptions={{
-        headerShown: true,
-        headerTintColor: Colors.primary,
-        headerTitleStyle: { color: Colors.ink, fontFamily: Fonts.semibold },
-        headerStyle: { backgroundColor: Colors.surface },
-        headerShadowVisible: false,
-        headerBackTitle: 'Back',
-      }}>
+      screenOptions={StackHeader}>
       <Stack.Screen name="chat" options={{ title: 'DocNow support' }} />
     </Stack>
   );

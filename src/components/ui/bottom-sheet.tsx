@@ -6,12 +6,12 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   StyleSheet,
   View,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { Pressable } from '@/components/ui/pressable';
 
 /** How far below its resting place the sheet starts; it slides up this far while the backdrop fades in. */
 const SLIDE_FROM = 320;
@@ -64,6 +64,7 @@ export function BottomSheet({ visible = true, onClose, style, testID, children }
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.backdrop}>
           <Pressable
+            feedback={false}
             style={StyleSheet.absoluteFill}
             onPress={onClose}
             disabled={!onClose}

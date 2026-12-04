@@ -4,10 +4,11 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { errorStatus, friendlyError } from '@/lib/consult/api';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';
 import { reportsApi } from '@/lib/tests/api';
@@ -186,28 +187,28 @@ const styles = StyleSheet.create({
   hero: { gap: 6, padding: 18, borderRadius: Radius.xl, backgroundColor: Colors.primary },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
   heroIcon: { width: 44, height: 44, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.16)' },
-  heroIconText: { fontSize: 22 },
+  heroIconText: { fontFamily: Fonts.regular, fontSize: 22 },
   verified: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.full, backgroundColor: Colors.successTint },
-  verifiedText: { fontSize: 12, fontWeight: '800', color: Colors.success },
-  heroTitle: { fontSize: 20, fontWeight: '800', color: Colors.primaryForeground },
-  heroMeta: { fontSize: 13, color: 'rgba(255, 255, 255, 0.8)' },
+  verifiedText: { fontSize: 12, fontFamily: Fonts.bold, color: Colors.success },
+  heroTitle: { fontSize: 20, fontFamily: Fonts.bold, color: Colors.primaryForeground },
+  heroMeta: { fontFamily: Fonts.regular, fontSize: 13, color: 'rgba(255, 255, 255, 0.8)' },
   note: { padding: 12, borderRadius: Radius.md, backgroundColor: Colors.warningTint },
-  noteText: { fontSize: 13, color: '#92400e', fontWeight: '600' },
+  noteText: { fontSize: 13, color: '#92400e', fontFamily: Fonts.semibold },
   card: { gap: 12, padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.border },
-  cardTitle: { fontSize: 14, fontWeight: '700', color: Colors.foreground },
+  cardTitle: { fontSize: 14, fontFamily: Fonts.bold, color: Colors.foreground },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.full, backgroundColor: Colors.primaryTint },
-  pillText: { fontSize: 12, fontWeight: '600', color: Colors.primary },
+  pillText: { fontSize: 12, fontFamily: Fonts.semibold, color: Colors.primary },
   row: { flexDirection: 'row', gap: 10 },
   primaryBtn: { minHeight: 50, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.lg, backgroundColor: Colors.primary },
-  primaryText: { color: Colors.primaryForeground, fontWeight: '700', fontSize: 15 },
+  primaryText: { color: Colors.primaryForeground, fontFamily: Fonts.bold, fontSize: 15 },
   outlineBtn: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.primary },
-  outlineText: { color: Colors.primary, fontWeight: '700', fontSize: 13 },
+  outlineText: { color: Colors.primary, fontFamily: Fonts.bold, fontSize: 13 },
   dim: { opacity: 0.6 },
-  errorText: { color: Colors.destructive, fontSize: 13, fontWeight: '600' },
+  errorText: { color: Colors.destructive, fontSize: 13, fontFamily: Fonts.semibold },
   consult: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.tealTint },
-  consultIcon: { fontSize: 24 },
-  consultTitle: { fontSize: 15, fontWeight: '700', color: Colors.teal },
-  consultSub: { fontSize: 12, color: Colors.foreground, marginTop: 2 },
-  chevron: { fontSize: 24, color: Colors.teal, fontWeight: '600' },
+  consultIcon: { fontFamily: Fonts.regular, fontSize: 24 },
+  consultTitle: { fontSize: 15, fontFamily: Fonts.bold, color: Colors.teal },
+  consultSub: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.foreground, marginTop: 2 },
+  chevron: { fontSize: 24, color: Colors.teal, fontFamily: Fonts.semibold },
 });

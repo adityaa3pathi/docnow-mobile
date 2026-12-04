@@ -1,11 +1,12 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { ActionButton, Notice } from '@/components/doctor/ui';
 import { NotificationPrompt } from '@/components/notifications/notification-prompt';
-import { Colors, Radius, Space, Type } from '@/constants/theme';
+import { Colors, Radius, Space, Type, Fonts } from '@/constants/theme';
 import { consult, errorStatus, friendlyError } from '@/lib/consult/api';
 import { UNSCHEDULED, courseLine, remindersStatus, slotsLine, type MedicineReminders } from '@/lib/consult/medicineReminders';
 
@@ -96,5 +97,5 @@ const styles = StyleSheet.create({
   medicine: { gap: 2, padding: Space[3], borderRadius: Radius.md, backgroundColor: Colors.surfaceSubtle },
   name: { ...Type.bodyStrong, color: Colors.ink },
   line: { ...Type.small, color: Colors.ink },
-  link: { ...Type.small, color: Colors.primary, fontWeight: '700', paddingVertical: Space[2] },
+  link: { ...Type.small, color: Colors.primary, fontFamily: Fonts.bold, paddingVertical: Space[2] },
 });

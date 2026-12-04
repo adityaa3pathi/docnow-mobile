@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, Text } from 'react-native';
 import { Badge } from '@/components/consult/badge';
 import { DoctorPhotoUpload } from '@/components/doctor/photo-upload';
 import { ActionButton, Card, Notice } from '@/components/doctor/ui';
-import { Colors } from '@/constants/theme';
+import { Colors, Fonts } from '@/constants/theme';
 import { DOCTOR_ME_KEY } from '@/hooks/use-doctor-me';
 import { doctorStatusInfo } from '@/lib/consult/status';
 import type { DoctorMe } from '@/lib/consult/types';
@@ -88,6 +88,6 @@ export function RejectedNotice({ doctor }: { doctor: DoctorMe }) {
 
 const styles = StyleSheet.create({
   wrap: { padding: 16, gap: 12 },
-  title: { fontSize: 20, fontWeight: '700', color: Colors.foreground },
+  title: { fontSize: 20, fontFamily: Fonts.bold, color: Colors.foreground },
   body: { color: Colors.mutedForeground, lineHeight: 21 },
 });

@@ -2,7 +2,7 @@ import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ActionButton, Card, Notice } from '@/components/doctor/ui';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { doctor as doctorApi, friendlyError } from '@/lib/consult/api';
 import { parseFollowUp } from '@/lib/consult/roomText';
 import { formatIstTime } from '@/lib/consult/time';
@@ -139,11 +139,11 @@ export function NotesForm({ ref, consultationId, note, lockedReason }: Props) {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  title: { fontSize: 18, fontWeight: '700', color: Colors.foreground },
-  small: { fontSize: 12, color: Colors.mutedForeground },
+  title: { fontSize: 18, fontFamily: Fonts.bold, color: Colors.foreground },
+  small: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground },
   field: { gap: 4 },
-  label: { fontWeight: '600', color: Colors.foreground },
-  input: { backgroundColor: '#f3f3f5', borderRadius: Radius.xl, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontSize: 16, color: Colors.foreground },
+  label: { fontFamily: Fonts.semibold, color: Colors.foreground },
+  input: { backgroundColor: '#f3f3f5', borderRadius: Radius.xl, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontFamily: Fonts.regular, fontSize: 16, color: Colors.foreground },
   multiline: { minHeight: 88 },
   locked: { opacity: 0.6 },
 });

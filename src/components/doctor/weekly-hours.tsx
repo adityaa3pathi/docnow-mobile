@@ -1,12 +1,13 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { ErrorState } from '@/components/consult/states';
 import { ChangeNotice } from '@/components/doctor/change-notice';
 import { ActionButton, Card, Notice } from '@/components/doctor/ui';
 import { TimeField } from '@/components/doctor/time-field';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { DOCTOR_ME_KEY, useDoctorMe } from '@/hooks/use-doctor-me';
 import { useUnsavedWarning } from '@/hooks/use-unsaved-warning';
 import { doctor as doctorApi, friendlyError } from '@/lib/consult/api';
@@ -144,12 +145,12 @@ function HoursEditor({ me, news, setNews }: { me: DoctorMe; news: SendOutcome | 
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 12 },
-  heading: { fontSize: 16, fontWeight: '700', color: Colors.foreground },
-  hint: { color: Colors.mutedForeground, fontSize: 13 },
+  heading: { fontSize: 16, fontFamily: Fonts.bold, color: Colors.foreground },
+  hint: { color: Colors.mutedForeground, fontFamily: Fonts.regular, fontSize: 13 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, justifyContent: 'center', borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.muted },
   chipActive: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  chipText: { fontWeight: '600', color: Colors.foreground },
+  chipText: { fontFamily: Fonts.semibold, color: Colors.foreground },
   chipTextActive: { color: Colors.primaryForeground },
   range: { gap: 8, paddingVertical: 6 },
   times: { flexDirection: 'row', gap: 12, flexWrap: 'wrap' },

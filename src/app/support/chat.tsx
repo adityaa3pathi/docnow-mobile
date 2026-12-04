@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, Text, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { ChatInput } from '@/components/support/chat-input';
 import { ChatBubble } from '@/components/support/chat-message';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';

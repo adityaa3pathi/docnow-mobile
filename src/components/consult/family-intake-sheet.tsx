@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import type { Person } from '@/lib/consult/api';
 import {
   ALLERGY_PRESETS,
@@ -233,29 +234,29 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   card: { gap: 16, padding: 16, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.primarySubtle, backgroundColor: Colors.card },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { fontSize: 17, fontWeight: '800', color: Colors.foreground },
+  title: { fontSize: 17, fontFamily: Fonts.bold, color: Colors.foreground },
   familyBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.full, backgroundColor: Colors.primaryTint },
-  familyBadgeText: { fontSize: 12, fontWeight: '700', color: Colors.primary },
+  familyBadgeText: { fontSize: 12, fontFamily: Fonts.bold, color: Colors.primary },
   section: { gap: 8 },
-  label: { fontSize: 13, fontWeight: '700', color: Colors.foreground },
-  subLabel: { fontSize: 12, fontWeight: '700', color: Colors.mutedForeground, marginTop: 4 },
-  hint: { fontSize: 12, color: Colors.mutedForeground, lineHeight: 17 },
+  label: { fontSize: 13, fontFamily: Fonts.bold, color: Colors.foreground },
+  subLabel: { fontSize: 12, fontFamily: Fonts.bold, color: Colors.mutedForeground, marginTop: 4 },
+  hint: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground, lineHeight: 17 },
   phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  prefix: { fontSize: 15, fontWeight: '700', color: Colors.foreground, paddingHorizontal: 10, paddingVertical: 10, borderRadius: Radius.md, backgroundColor: Colors.cardMuted },
-  input: { borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15, color: Colors.foreground, backgroundColor: Colors.card },
+  prefix: { fontSize: 15, fontFamily: Fonts.bold, color: Colors.foreground, paddingHorizontal: 10, paddingVertical: 10, borderRadius: Radius.md, backgroundColor: Colors.cardMuted },
+  input: { borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 10, fontFamily: Fonts.regular, fontSize: 15, color: Colors.foreground, backgroundColor: Colors.card },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.card },
   chipOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  chipText: { fontSize: 13, fontWeight: '600', color: Colors.foreground },
+  chipText: { fontSize: 13, fontFamily: Fonts.semibold, color: Colors.foreground },
   chipTextOn: { color: Colors.primaryForeground },
   addBtn: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: Radius.md, backgroundColor: Colors.primaryTint },
-  addBtnText: { fontWeight: '700', color: Colors.primary },
+  addBtnText: { fontFamily: Fonts.bold, color: Colors.primary },
   reportList: { gap: 8 },
   report: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },
   reportOn: { borderColor: Colors.primary, backgroundColor: Colors.primaryTint },
-  reportIcon: { fontSize: 16, width: 20, textAlign: 'center', color: Colors.primary },
-  reportLabel: { fontSize: 13, fontWeight: '600', color: Colors.foreground },
+  reportIcon: { fontFamily: Fonts.regular, fontSize: 16, width: 20, textAlign: 'center', color: Colors.primary },
+  reportLabel: { fontSize: 13, fontFamily: Fonts.semibold, color: Colors.foreground },
   dim: { opacity: 0.5 },
   coJoin: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: Radius.lg, backgroundColor: Colors.primaryTint },
-  coJoinTitle: { fontSize: 14, fontWeight: '700', color: Colors.primary },
+  coJoinTitle: { fontSize: 14, fontFamily: Fonts.bold, color: Colors.primary },
 });

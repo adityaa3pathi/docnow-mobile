@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   StyleSheet,
   Text,
   View,
@@ -9,6 +8,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius } from '@/constants/theme';
 
 interface EmptyStateProps {

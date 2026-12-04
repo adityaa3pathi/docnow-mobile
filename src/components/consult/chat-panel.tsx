@@ -1,8 +1,9 @@
 import * as Crypto from 'expo-crypto';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';
 import { errorStatus, friendlyError } from '@/lib/consult/api';
 import {
@@ -284,24 +285,24 @@ const styles = StyleSheet.create({
   },
   fill: { flex: 1 },
   loading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { fontSize: 15, fontWeight: '700', color: Colors.foreground },
+  title: { fontSize: 15, fontFamily: Fonts.bold, color: Colors.foreground },
   titleSenior: { fontSize: 19 },
   list: { maxHeight: 280 },
   listPad: { gap: 8, paddingBottom: 4 },
   item: { maxWidth: '85%', gap: 2 },
   left: { alignSelf: 'flex-start', alignItems: 'flex-start' },
   right: { alignSelf: 'flex-end', alignItems: 'flex-end' },
-  meta: { fontSize: 11, color: Colors.mutedForeground },
+  meta: { fontFamily: Fonts.regular, fontSize: 11, color: Colors.mutedForeground },
   bubble: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.xl, overflow: 'hidden' },
-  text: { fontSize: 14, lineHeight: 20 },
-  textSenior: { fontSize: 18, lineHeight: 26 },
+  text: { fontFamily: Fonts.regular, fontSize: 14, lineHeight: 20 },
+  textSenior: { fontFamily: Fonts.regular, fontSize: 18, lineHeight: 26 },
   mine: { backgroundColor: Colors.primary, color: Colors.primaryForeground },
   theirs: { backgroundColor: Colors.cardMuted, color: Colors.foreground },
   pending: { opacity: 0.6 },
-  muted: { fontSize: 13, color: Colors.mutedForeground },
+  muted: { fontFamily: Fonts.regular, fontSize: 13, color: Colors.mutedForeground },
   failedRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  failed: { fontSize: 12, fontWeight: '600', color: Colors.destructive },
-  retry: { fontSize: 12, fontWeight: '700', color: Colors.destructive, textDecorationLine: 'underline' },
+  failed: { fontSize: 12, fontFamily: Fonts.semibold, color: Colors.destructive },
+  retry: { fontSize: 12, fontFamily: Fonts.bold, color: Colors.destructive, textDecorationLine: 'underline' },
   composer: { gap: 4 },
   inputRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   input: {
@@ -313,11 +314,11 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     borderWidth: 1,
     borderColor: Colors.muted,
-    fontSize: 16,
+    fontFamily: Fonts.regular, fontSize: 16,
     color: Colors.foreground,
     backgroundColor: Colors.card,
   },
-  inputSenior: { fontSize: 19, minHeight: 56 },
+  inputSenior: { fontFamily: Fonts.regular, fontSize: 19, minHeight: 56 },
   send: {
     minHeight: 44,
     paddingHorizontal: 16,
@@ -326,7 +327,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: Colors.primary,
   },
-  sendText: { fontSize: 15, fontWeight: '700', color: Colors.primaryForeground },
+  sendText: { fontSize: 15, fontFamily: Fonts.bold, color: Colors.primaryForeground },
   sendSenior: { fontSize: 19 },
   dim: { opacity: 0.5 },
 });

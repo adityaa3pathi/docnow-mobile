@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Pressable } from '@/components/ui/pressable';
 import { CityLandmarkIcon, landmarkTitle } from '@/components/location/city-landmark-icon';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import { filterCities, showsTopCities, TOP_CITIES } from '@/lib/location/cities';
