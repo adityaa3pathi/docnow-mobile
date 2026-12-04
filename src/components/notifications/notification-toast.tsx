@@ -4,6 +4,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Radius } from '@/constants/theme';
 import type { InAppToast } from '@/hooks/useNotifications';
 import { CHANNEL_IDS, isCampaignChannel } from '@/lib/notifications';
+import Animated from 'react-native-reanimated';
+import { Motion } from '@/constants/motion';
 
 const ICON: Record<string, string> = {
   [CHANNEL_IDS.call]: '📹',
@@ -28,7 +30,12 @@ export function NotificationToast({ toast, onOpen, onDismiss }: Props) {
   const actionable = toast.target !== null;
 
   return (
-    <View style={[styles.wrap, { top: insets.top + 8 }]} pointerEvents="box-none">
+    <Animated.View
+      key={toast.id}
+      entering={Motion.bannerIn}
+      exiting={Motion.bannerOut}
+      style={[styles.wrap, { top: insets.top + 8 }]}
+      pointerEvents="box-none">
       <Pressable
         style={[styles.card, isCall && styles.callCard]}
         onPress={actionable ? onOpen : onDismiss}
@@ -54,7 +61,7 @@ export function NotificationToast({ toast, onOpen, onDismiss }: Props) {
           <Text style={[styles.closeText, isCall && styles.callSub]}>✕</Text>
         </Pressable>
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 

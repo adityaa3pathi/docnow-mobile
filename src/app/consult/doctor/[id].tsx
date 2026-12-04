@@ -14,6 +14,8 @@ import { consult, errorStatus, friendlyError } from '@/lib/consult/api';
 import { formatRupees } from '@/lib/consult/format';
 import { ratingA11y } from '@/lib/consult/reviews';
 import { formatIstDateTime, nextFreeLabel, serverNow } from '@/lib/consult/time';
+import Animated from 'react-native-reanimated';
+import { Motion } from '@/constants/motion';
 
 const NOTICES: Record<string, string> = {
   slot_gone: 'That time is no longer available. Please pick another.',
@@ -179,7 +181,9 @@ export default function DoctorScreen() {
       </ScrollView>
 
       {selected ? (
-        <View
+        <Animated.View
+          entering={Motion.barIn}
+          exiting={Motion.barOut}
           style={[styles.bar, { paddingBottom: Space[3] + insets.bottom }]}
           onLayout={(e) => {
             // The bar takes its height from the scroll area. Scroll by as much, so the slot row
@@ -200,7 +204,7 @@ export default function DoctorScreen() {
             accessibilityLabel={`Continue to payment for ${formatIstDateTime(selected.startsAt)}`}>
             <Text style={styles.buttonText}>Continue to payment</Text>
           </Pressable>
-        </View>
+        </Animated.View>
       ) : null}
     </View>
   );

@@ -29,6 +29,8 @@ import { useFeatures } from '@/lib/features';
 import { pushOnce, safeBack } from '@/lib/navigation';
 import { useCart } from '@/lib/tests/cart-context';
 import type { CatalogCategory, CatalogItem } from '@/lib/tests/types';
+import Animated from 'react-native-reanimated';
+import { Motion } from '@/constants/motion';
 
 type Segment = 'all' | 'doctors' | 'tests';
 const SEGMENTS: { label: string; value: Segment }[] = [
@@ -481,7 +483,9 @@ export default function ExploreTestsScreen() {
 
       {/* Floating Bottom Cart Bar */}
       {cartCount > 0 && (
-        <View
+        <Animated.View
+          entering={Motion.barIn}
+          exiting={Motion.barOut}
           style={[styles.floatingCart, { bottom: cartBarBottom }]}
           onLayout={(e) => setCartBarHeight(e.nativeEvent.layout.height)}>
           <View>
@@ -493,7 +497,7 @@ export default function ExploreTestsScreen() {
             onPress={() => pushOnce('/(tabs)/tests')}>
             <Text style={styles.floatingBtnText}>View Cart ›</Text>
           </Pressable>
-        </View>
+        </Animated.View>
       )}
     </View>
   );
