@@ -70,9 +70,11 @@ The runtime version follows the app version (`runtimeVersion.policy: appVersion`
 The app checks at each launch and, at most once an hour, when it comes back to the foreground. It downloads updates in the background and applies them on the next start. It never restarts a running app.
 
 ```bash
-eas update --channel preview --message "Fix the slot picker"      # testers first
-eas update --channel production --message "Fix the slot picker"
+npm run update -- preview "Fix the slot picker"       # testers first
+npm run update -- production "Fix the slot picker"
 ```
+
+`npm run update` runs `eas update --channel <c> --environment <c>` (so the bundle gets that environment's `EXPO_PUBLIC_*` values, the Sentry DSN included) and then uploads the update's source maps to Sentry. Export `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and `SENTRY_PROJECT` first; without the token the update still publishes, but its crashes show bundle line numbers.
 
 Use an update only for JavaScript and asset changes. Anything that changes native code (a new native library, a config plugin, permissions, `app.json` native settings) needs a new `version` and a new store build.
 
@@ -95,9 +97,27 @@ Raise a minimum only after the new version is live in that store, or people are 
 
 Every request also carries `x-app-version` and `x-platform`, so server logs show which build made it.
 
+### Crash reporting (Sentry)
+
+Crashes and the errors the app handles quietly (push registration, payment verification, LiveKit connect, server errors behind a screen's error state) go to Sentry through `src/lib/report.ts`, the one place that decides what may leave the phone:
+
+- The user is known by id only. No name, phone number, email or health data; the signed-in person's own name, phone and email are also redacted from error messages.
+- No request or response bodies, headers, query strings or tokens. An API error is sent as method, path (ids replaced by `:id`) and status.
+- No screenshots, view hierarchy, session replay or performance tracing; console output is not kept as breadcrumbs.
+
+| Variable                 | Where                                        | What                                                              |
+| ------------------------ | -------------------------------------------- | ----------------------------------------------------------------- |
+| `EXPO_PUBLIC_SENTRY_DSN` | EAS environment variable, per environment     | The project's DSN. Empty: the app runs normally and sends nothing. |
+| `SENTRY_AUTH_TOKEN`      | EAS **secret** (never in git)                 | Lets builds and `npm run update` upload source maps.               |
+| `SENTRY_ORG`, `SENTRY_PROJECT` | EAS environment variables               | Where source maps go.                                              |
+
+Development builds and tests never send anything. Every event is tagged with `app_version`, `platform`, `build_profile`, `update_id` and `area` (`call`, `payment`, `checkout`, `push`, `query`, `app`).
+
+A crash shows "Something went wrong" with Retry instead of closing the app: at the root, in consult (booking and payment), shop and tests (checkout), on the family call link, and inside the call itself, where it leaves the video room without ending the consultation.
+
 ### Releasing a new version
 
 1. Raise `version` in `app.json` and merge to `master`.
 2. `eas build --profile production --platform all`, then `eas submit`.
 3. Once the stores have it, raise `MOBILE_MIN_VERSION_*` on the backend only if older builds must stop working.
-4. Fixes to that release that are JavaScript-only: `eas update --channel production`.
+4. Fixes to that release that are JavaScript-only: `npm run update -- production "<message>"`.

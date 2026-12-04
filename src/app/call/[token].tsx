@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CallRoomView } from '@/components/consult/call-room-view';
 import { TelemedicineConsent } from '@/components/consult/telemedicine-consent';
+import { routeErrorBoundary } from '@/components/error-fallback';
 import { Colors, Radius } from '@/constants/theme';
 import { consult, errorStatus, friendlyError } from '@/lib/consult/api';
 import { GUEST_CONSENT_REQUIRED_HINT, GUEST_CONSENT_TEXT } from '@/lib/consult/consent';
@@ -15,6 +16,12 @@ import type { GuestInfo, JoinResponse } from '@/lib/consult/types';
 import { hapticNotify, NotificationFeedbackType } from '@/lib/haptics';
 
 const POLL_MS = 15_000;
+
+/**
+ * The family call link has no layout of its own; a crash on this page shows Retry here. A crash
+ * inside the call itself is caught closer, in the call room, which also leaves the LiveKit room.
+ */
+export const ErrorBoundary = routeErrorBoundary('call', 'This page stopped working. Your consultation is still on: tap Retry to open it again.');
 
 /**
  * Target of docnow.in/call/<token> (and docnow://consult/guest/<token>) when the app is installed:

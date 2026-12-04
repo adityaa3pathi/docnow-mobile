@@ -63,6 +63,21 @@ function easProjectId(config: ConfigContext['config']): string | undefined {
     return typeof id === 'string' && id ? id : undefined;
 }
 
+/**
+ * Sentry's source map upload runs inside EAS builds when SENTRY_AUTH_TOKEN (an EAS secret, never in
+ * git) is set; without it the build skips the upload instead of failing. SENTRY_ORG and
+ * SENTRY_PROJECT are plain EAS environment variables.
+ */
+const sentryPlugin: [string, Record<string, unknown>] = [
+    '@sentry/react-native/expo',
+    {
+        url: process.env.SENTRY_URL ?? 'https://sentry.io/',
+        ...(process.env.SENTRY_ORG ? { organization: process.env.SENTRY_ORG } : {}),
+        ...(process.env.SENTRY_PROJECT ? { project: process.env.SENTRY_PROJECT } : {}),
+        disableAutoUpload: !process.env.SENTRY_AUTH_TOKEN,
+    },
+];
+
 export default ({ config }: ConfigContext): ExpoConfig => {
     const release = isReleaseBuild();
     return withReleaseManifest(baseConfig(config, release), { release });
@@ -71,6 +86,12 @@ export default ({ config }: ConfigContext): ExpoConfig => {
 function baseConfig(config: ConfigContext['config'], release: boolean): ExpoConfig {
     return {
         ...config,
+        extra: {
+            ...config.extra,
+            // Tags crash reports. Set by EAS during a build; an over-the-air update has none and the
+            // app falls back to its channel, which is named after the profile in eas.json.
+            ...(process.env.EAS_BUILD_PROFILE ? { buildProfile: process.env.EAS_BUILD_PROFILE } : {}),
+        },
         name: config.name ?? 'DocNow',
         slug: config.slug ?? 'docnow-mobile',
         // Over-the-air updates come from EAS Update for this project. Without the project id the build
@@ -98,6 +119,7 @@ function baseConfig(config: ConfigContext['config'], release: boolean): ExpoConf
         // iOS uses Apple Maps through react-native-maps, so it needs no key.
         plugins: [
             ...(config.plugins ?? []),
+            sentryPlugin,
             ['expo-location', { locationWhenInUsePermission: LOCATION_PERMISSION }],
             [
                 'expo-build-properties',

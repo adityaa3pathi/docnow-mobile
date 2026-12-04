@@ -94,7 +94,7 @@ async function seedFirstAccount() {
   await keyFor('slot-1', 'patient-1', 'wallet');
   await markCheckoutOpened('booking-1', 1_700_000_000_000);
   await saveActiveBooking({ id: 'booking-1', slotId: 'slot-1', patientId: 'patient-1', userId: 'user-1' });
-  await keyForCheckout('cart-1', 'slot-1');
+  await keyForCheckout('cart-1', 'slot-1', { items: [{ testCode: 'CBC', patientId: 'patient-1' }], slotDate: '2026-12-10', addressId: 'addr-1' });
   await writeCachedFeatures('user-1', { consult: true, push_campaigns: true });
   disk.secure.set(USER_SECURE_KEYS.pushRegistration, JSON.stringify({ token: 't', userId: 'user-1' }));
   await AsyncStorage.setItem(DEVICE_KEYS.city, CITY);

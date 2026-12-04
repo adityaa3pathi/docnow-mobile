@@ -70,3 +70,25 @@ vi.mock('expo-linear-gradient', async () => {
       createElement(View, { style: style as never, testID }, children as never),
   };
 });
+
+// Crash reporting never starts in tests (lib/report checks NODE_ENV); this keeps the native SDK out.
+vi.mock('@sentry/react-native', () => {
+  const scope = { setLevel: vi.fn(), setTags: vi.fn(), setContext: vi.fn() };
+  return {
+    init: vi.fn(),
+    setUser: vi.fn(),
+    captureException: vi.fn(),
+    captureMessage: vi.fn(),
+    withScope: vi.fn((fn: (s: typeof scope) => void) => fn(scope)),
+  };
+});
+
+// expo-updates needs native expo-modules-core; crash reports read only its ids.
+vi.mock('expo-updates', () => ({
+  isEnabled: false,
+  updateId: null,
+  channel: null,
+  runtimeVersion: null,
+  checkForUpdateAsync: vi.fn(),
+  fetchUpdateAsync: vi.fn(),
+}));

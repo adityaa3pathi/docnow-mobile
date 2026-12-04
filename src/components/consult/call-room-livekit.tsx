@@ -10,7 +10,7 @@ import {
   VideoTrack,
 } from '@livekit/react-native';
 import * as Haptics from 'expo-haptics';
-import { ConnectionState, DisconnectReason, Track } from 'livekit-client';
+import { ConnectionState, DisconnectReason, Room, Track } from 'livekit-client';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,7 +23,9 @@ import { useNetworkAdaptation } from '@/lib/consult/useNetworkAdaptation';
 import { chatCopy, type ChatApi, type ChatLanguage } from '@/lib/consult/chat';
 import { partyOf } from '@/lib/consult/family';
 import { hapticImpact, ImpactFeedbackStyle } from '@/lib/haptics';
+import { reportError } from '@/lib/report';
 import type { ConsultRoomEvent } from '@/lib/consult/types';
+import { CallErrorBoundary } from './call-error-boundary';
 import type { RoomTools, WaitingAidContext } from './call-room-view';
 import { ChatPanel } from './chat-panel';
 import { NetworkBanner } from './network-banner';
@@ -51,6 +53,7 @@ export interface Props {
   chat?: ChatApi;
   chatLanguage?: ChatLanguage;
   senior?: boolean;
+  onClose?: () => void;
 }
 
 /** The Chat button in the controls, with how many messages came while the chat was closed. */
@@ -512,6 +515,10 @@ export function CallRoomLiveKit(props: Props) {
   const reconnectPolicy = useMemo(() => new ObservableReconnectPolicy(), []);
   const roomOptions = useMemo(() => buildRoomOptions(reconnectPolicy), [reconnectPolicy]);
   const [reconnectState, setReconnectState] = useState<ReconnectState | null>(null);
+  // Our own room, so a crash inside the call can leave it; Retry rejoins with a fresh one.
+  const [{ room, attempt }, setCallRoom] = useState(() => ({ room: new Room(roomOptions), attempt: 0 }));
+  // Set while the crash fallback is up: its disconnect must not run the normal leave (which can end the visit).
+  const crashed = useRef(false);
 
   useEffect(() => {
     return reconnectPolicy.subscribe((state) => {
@@ -520,6 +527,7 @@ export function CallRoomLiveKit(props: Props) {
   }, [reconnectPolicy]);
 
   const handleDisconnected = (reason?: DisconnectReason) => {
+    if (crashed.current) return;
     // End session when intentionally closed or room ended
     if (
       reason === DisconnectReason.CLIENT_INITIATED ||
@@ -538,15 +546,28 @@ export function CallRoomLiveKit(props: Props) {
       transparent={false}
       onRequestClose={props.onLeave}>
       <View style={styles.roomRoot}>
+        <CallErrorBoundary
+          room={room}
+          onCrash={() => {
+            crashed.current = true;
+          }}
+          onRetry={() => {
+            crashed.current = false;
+            setCallRoom((cur) => ({ room: new Room(roomOptions), attempt: cur.attempt + 1 }));
+          }}
+          onClose={props.onClose ?? props.onLeave}>
         <LiveKitRoom
+          key={attempt}
+          room={room}
           serverUrl={props.url}
           token={props.token}
           connect={true}
           video={true}
           audio={true}
-          options={roomOptions}
           connectOptions={CONNECT_OPTIONS}
-          onDisconnected={handleDisconnected}>
+          onDisconnected={handleDisconnected}
+          // The person already sees the room's own state; this only makes the failure visible to us.
+          onError={(e) => reportError(e, { area: 'call', tags: { stage: 'connect' } })}>
           <InCallExperience
             consultationId={props.consultationId}
             otherPartyName={props.otherPartyName}
@@ -562,6 +583,7 @@ export function CallRoomLiveKit(props: Props) {
             senior={props.senior}
           />
         </LiveKitRoom>
+        </CallErrorBoundary>
       </View>
     </Modal>
   );

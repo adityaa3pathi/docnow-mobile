@@ -2,9 +2,12 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
+import { sendWithCheckoutKey } from '@/lib/checkout/attempt';
+import { forgetCheckoutKeys, keyForCheckout } from '@/lib/checkout/store';
 import { openCheckout } from '@/lib/razorpay';
+import { reportError } from '@/lib/report';
 import { cartApi, paymentsApi } from '@/lib/tests/api';
-import type { Address, PromoValidationResult, Slot } from '@/lib/tests/types';
+import type { Address, CartItem, PromoValidationResult, Slot } from '@/lib/tests/types';
 
 export function useTestCheckout() {
   const { user } = useAuth();
@@ -16,12 +19,15 @@ export function useTestCheckout() {
     address,
     promo,
     cartId,
+    items,
   }: {
     slot: Slot;
     slotDate: string;
     address: Address;
     promo: PromoValidationResult | null;
     cartId: string;
+    /** What is being bought: part of the order the idempotency key stands for. */
+    items: readonly Pick<CartItem, 'testCode' | 'patientId'>[];
   }): Promise<{ success: boolean; bookingId?: string; error?: string }> => {
     try {
       setSubmitting(true);
@@ -42,17 +48,28 @@ export function useTestCheckout() {
         return { success: false, error: 'Items unavailable' };
       }
 
-      // 2. Initiate Payment & create booking on server
-      const initRes = await paymentsApi.initiate({
-        slot_id: slot.stm_id,
-        slotLabel: slot.display_time || slot.slot_time,
-        slotDate,
-        addressId: address.id,
-        promoCode: promo?.code,
-      });
+      // 2. Initiate Payment & create booking on server. One key per order (cart, slot, items,
+      // address, promo): a retry of the same order reuses it; a changed order gets a new one.
+      // A key whose earlier booking ended is swapped for a fresh one (the server answers 409).
+      const initRes = await sendWithCheckoutKey(
+        () => keyForCheckout(cartId, slot.stm_id, { items, slotDate, addressId: address.id, promoCode: promo?.code }),
+        () => forgetCheckoutKeys(cartId),
+        (key) =>
+          paymentsApi.initiate(
+            {
+              slot_id: slot.stm_id,
+              slotLabel: slot.display_time || slot.slot_time,
+              slotDate,
+              addressId: address.id,
+              promoCode: promo?.code,
+            },
+            key,
+          ),
+      );
 
       // 3. Handle zero-amount booking (e.g. 100% promo coverage)
       if (initRes.status === 'confirmed' || initRes.amount === 0) {
+        await forgetCheckoutKeys(cartId);
         await cartApi.clear().catch(() => {});
         return { success: true, bookingId: initRes.bookingId };
       }
@@ -86,19 +103,25 @@ export function useTestCheckout() {
       }
 
       // 5. Verify payment signature with server
-      await paymentsApi.verify({
-        bookingId: initRes.bookingId,
-        razorpay_payment_id: outcome.payment.razorpay_payment_id,
-        razorpay_order_id: outcome.payment.razorpay_order_id,
-        razorpay_signature: outcome.payment.razorpay_signature,
-      });
+      try {
+        await paymentsApi.verify({
+          bookingId: initRes.bookingId,
+          razorpay_payment_id: outcome.payment.razorpay_payment_id,
+          razorpay_order_id: outcome.payment.razorpay_order_id,
+          razorpay_signature: outcome.payment.razorpay_signature,
+        });
+      } catch (verifyError) {
+        reportError(verifyError, { area: 'payment', tags: { flow: 'tests', stage: 'verify' } });
+        throw verifyError;
+      }
 
-      // 6. Clear cart upon confirmed verification
+      // 6. Settled: the next booking gets a new key. Then clear the cart.
+      await forgetCheckoutKeys(cartId);
       await cartApi.clear().catch(() => {});
 
       return { success: true, bookingId: initRes.bookingId };
     } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Checkout failed. Please try again.';
+      const msg = err?.response?.data?.error || err?.response?.data?.message || err?.message || 'Checkout failed. Please try again.';
       Alert.alert('Checkout Error', msg);
       return { success: false, error: msg };
     } finally {
