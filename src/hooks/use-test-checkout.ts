@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
+import { forgetCheckoutKey, keyForCheckout } from '@/lib/checkout/store';
 import { openCheckout } from '@/lib/razorpay';
 import { reportError } from '@/lib/report';
 import { cartApi, paymentsApi } from '@/lib/tests/api';
@@ -43,17 +44,23 @@ export function useTestCheckout() {
         return { success: false, error: 'Items unavailable' };
       }
 
-      // 2. Initiate Payment & create booking on server
-      const initRes = await paymentsApi.initiate({
-        slot_id: slot.stm_id,
-        slotLabel: slot.display_time || slot.slot_time,
-        slotDate,
-        addressId: address.id,
-        promoCode: promo?.code,
-      });
+      // 2. Initiate Payment & create booking on server. One key per cart and slot (shared with the
+      // shop cart, which books the same server cart): every retry reuses it until the booking settles.
+      const key = await keyForCheckout(cartId, slot.stm_id);
+      const initRes = await paymentsApi.initiate(
+        {
+          slot_id: slot.stm_id,
+          slotLabel: slot.display_time || slot.slot_time,
+          slotDate,
+          addressId: address.id,
+          promoCode: promo?.code,
+        },
+        key,
+      );
 
       // 3. Handle zero-amount booking (e.g. 100% promo coverage)
       if (initRes.status === 'confirmed' || initRes.amount === 0) {
+        await forgetCheckoutKey(cartId, slot.stm_id);
         await cartApi.clear().catch(() => {});
         return { success: true, bookingId: initRes.bookingId };
       }
@@ -99,7 +106,8 @@ export function useTestCheckout() {
         throw verifyError;
       }
 
-      // 6. Clear cart upon confirmed verification
+      // 6. Settled: the next booking gets a new key. Then clear the cart.
+      await forgetCheckoutKey(cartId, slot.stm_id);
       await cartApi.clear().catch(() => {});
 
       return { success: true, bookingId: initRes.bookingId };
