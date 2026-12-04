@@ -10,9 +10,11 @@ import {
   VideoTrack,
 } from '@livekit/react-native';
 import * as Haptics from 'expo-haptics';
+import { useKeepAwake } from 'expo-keep-awake';
+import { StatusBar } from 'expo-status-bar';
 import { ConnectionState, DisconnectReason, Room, Track } from 'livekit-client';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/ui/pressable';
@@ -66,6 +68,22 @@ interface ChatButton {
 }
 
 export const CONSULT_EVENTS_TOPIC = 'consult-events';
+
+/**
+ * Asks before the call ends, from the red button and from Android's back gesture alike: a stray
+ * tap or swipe used to hang up mid-consultation with no way to tell it was not meant.
+ */
+export function confirmEndCall(isDoctor: boolean, onConfirm: () => void) {
+  Alert.alert(
+    'End this call?',
+    isDoctor ? 'You will leave the video room. The patient stays until they leave too.' : 'You will leave the video room and the doctor will no longer see or hear you.',
+    [
+      { text: 'Stay in call', style: 'cancel' },
+      { text: 'End call', style: 'destructive', onPress: onConfirm },
+    ],
+    { cancelable: true },
+  );
+}
 
 /** The doctor's in-call tools, collapsed to a pill so the video stays visible until needed. */
 function ToolsSheet({
@@ -123,10 +141,12 @@ function RoomControls({
   onLeave,
   audioOnly,
   chat,
+  isDoctor,
 }: {
   onLeave: () => void;
   audioOnly: boolean;
   chat?: ChatButton;
+  isDoctor: boolean;
 }) {
   const { localParticipant } = useLocalParticipant();
   const room = useRoomContext();
@@ -189,15 +209,18 @@ function RoomControls({
 
       <Pressable
         style={[styles.ctrlBtn, styles.leaveBtn]}
-        onPress={async () => {
-          try {
-            await room.disconnect();
-          } finally {
-            onLeave();
-          }
-        }}
+        onPress={() =>
+          confirmEndCall(isDoctor, async () => {
+            try {
+              await room.disconnect();
+            } finally {
+              onLeave();
+            }
+          })
+        }
         accessibilityRole="button"
-        accessibilityLabel="End consultation">
+        accessibilityLabel="End consultation"
+        accessibilityHint="Asks before leaving the call">
         <Text style={styles.ctrlText}>📞</Text>
       </Pressable>
     </View>
@@ -336,6 +359,8 @@ function InCallExperience({
   toolsLabel: string;
   renderWaitingAid?: (ctx: WaitingAidContext) => React.ReactNode;
 }) {
+  // A consultation is mostly listening, so the screen must not dim and lock mid-call.
+  useKeepAwake('consult-call');
   const connectionState = useConnectionState();
   const presence = useDoctorPresence(otherPartyName, isDoctor ? 'doctor' : 'patient');
   const { isAudioOnlyDegraded, tryVideoAgain } = useNetworkAdaptation();
@@ -499,6 +524,7 @@ function InCallExperience({
 
       <RoomControls
         onLeave={onLeave}
+        isDoctor={isDoctor}
         audioOnly={isAudioOnlyDegraded}
         chat={chat ? { open: chatOpen, unread, onToggle: toggleChat, language: chatLanguage } : undefined}
       />
@@ -520,6 +546,21 @@ export function CallRoomLiveKit(props: Props) {
   const [{ room, attempt }, setCallRoom] = useState(() => ({ room: new Room(roomOptions), attempt: 0 }));
   // Set while the crash fallback is up: its disconnect must not run the normal leave (which can end the visit).
   const crashed = useRef(false);
+  const insets = useSafeAreaInsets();
+  const isDoctor = props.role.startsWith('doctor');
+
+  // The end button disconnects and then leaves, and the disconnect reports a leave of its own; the
+  // screen behind (which may complete the visit) hears about it once per room.
+  const left = useRef(false);
+  useEffect(() => {
+    if (props.visible) left.current = false;
+  }, [props.visible, room]);
+  const { onLeave: parentLeave } = props;
+  const leave = useCallback(() => {
+    if (left.current) return;
+    left.current = true;
+    parentLeave();
+  }, [parentLeave]);
 
   useEffect(() => {
     return reconnectPolicy.subscribe((state) => {
@@ -536,7 +577,7 @@ export function CallRoomLiveKit(props: Props) {
       reason === DisconnectReason.ROOM_CLOSED ||
       reason === DisconnectReason.PARTICIPANT_REMOVED
     ) {
-      props.onLeave();
+      leave();
     }
   };
 
@@ -545,8 +586,16 @@ export function CallRoomLiveKit(props: Props) {
       visible={props.visible}
       animationType="slide"
       transparent={false}
-      onRequestClose={props.onLeave}>
-      <View style={styles.roomRoot}>
+      // Drawn under the status bar on Android as on iOS, so one top inset clears the notch on both.
+      statusBarTranslucent
+      // Android back asks first, like the end button, instead of hanging up.
+      onRequestClose={() =>
+        confirmEndCall(isDoctor, () => {
+          void room.disconnect().finally(leave);
+        })
+      }>
+      <StatusBar style="light" />
+      <View style={[styles.roomRoot, { paddingTop: insets.top }]}>
         <CallErrorBoundary
           room={room}
           onCrash={() => {
@@ -556,7 +605,7 @@ export function CallRoomLiveKit(props: Props) {
             crashed.current = false;
             setCallRoom((cur) => ({ room: new Room(roomOptions), attempt: cur.attempt + 1 }));
           }}
-          onClose={props.onClose ?? props.onLeave}>
+          onClose={props.onClose ?? leave}>
         <LiveKitRoom
           key={attempt}
           room={room}
@@ -572,9 +621,9 @@ export function CallRoomLiveKit(props: Props) {
           <InCallExperience
             consultationId={props.consultationId}
             otherPartyName={props.otherPartyName}
-            onLeave={props.onLeave}
+            onLeave={leave}
             reconnectState={reconnectState}
-            isDoctor={props.role.startsWith('doctor')}
+            isDoctor={isDoctor}
             renderTools={props.renderTools}
             toolsLabel={props.toolsLabel ?? 'Prescription pad'}
             renderWaitingAid={props.renderWaitingAid}
@@ -639,9 +688,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: Fonts.bold,
   },
+  // Overlay offsets count from below the status bar: the room is padded by the top inset.
   pipContainer: {
     position: 'absolute',
-    top: 50,
+    top: 12,
     right: 16,
     width: 100,
     height: 140,
@@ -725,7 +775,7 @@ const styles = StyleSheet.create({
   },
   draftingPill: {
     position: 'absolute',
-    top: 56,
+    top: 12,
     alignSelf: 'center',
     zIndex: 40,
     backgroundColor: 'rgba(75, 33, 146, 0.95)',
@@ -741,7 +791,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.semibold,
   },
   lowerPill: {
-    top: 104,
+    top: 60,
   },
   waitingAid: {
     position: 'absolute',
@@ -757,7 +807,7 @@ const styles = StyleSheet.create({
   },
   openSplitPill: {
     position: 'absolute',
-    top: 56,
+    top: 12,
     alignSelf: 'center',
     zIndex: 40,
     backgroundColor: Colors.primary,

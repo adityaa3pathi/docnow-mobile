@@ -43,7 +43,7 @@ export function NetworkBanner({
 const styles = StyleSheet.create({
   bannerContainer: {
     position: 'absolute',
-    top: 54,
+    top: 12,
     left: 16,
     right: 16,
     zIndex: 50,

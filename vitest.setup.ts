@@ -29,6 +29,11 @@ vi.mock('expo-haptics', () => ({
   selectionAsync: vi.fn().mockResolvedValue(undefined),
 }));
 
+// Pulls in the Expo runtime; nothing here needs the bar itself.
+vi.mock('expo-status-bar', () => ({ StatusBar: () => null, setStatusBarStyle: vi.fn() }));
+// Native-only; the call room keeps the screen on with it.
+vi.mock('expo-keep-awake', () => ({ useKeepAwake: vi.fn(), activateKeepAwakeAsync: vi.fn(), deactivateKeepAwake: vi.fn() }));
+
 vi.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
   SafeAreaProvider: ({ children }: any) => children,

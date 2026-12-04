@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { FeaturesState } from '@/lib/features';
-import { cleanup, render } from '@/test-utils/render';
+import { act } from 'react';
+
+import { cleanup, render, waitFor } from '@/test-utils/render';
 
 const flags = vi.hoisted(() => ({
   value: { consult: false, push_campaigns: false, ready: true, failed: false, refetch: () => {} } as FeaturesState,
@@ -150,5 +152,18 @@ describe('Records tab', () => {
     await render(<Records />);
     expect(text()).not.toContain('Consultations (');
     expect(consult.bookings).not.toHaveBeenCalled();
+  });
+
+  it('says a failed load failed, with Retry, instead of "No lab tests booked"', async () => {
+    const { bookingsApi } = await import('@/lib/tests/api');
+    vi.mocked(bookingsApi.list).mockRejectedValueOnce(new Error('Network Error'));
+    const { default: Records } = await import('@/app/(tabs)/health');
+    await render(<Records />);
+    await waitFor(() => expect(text()).toContain('We could not load your lab bookings.'));
+    expect(text()).not.toContain('No lab tests booked');
+
+    await act(async () => (byLabel('Try again') as HTMLElement).click());
+    await waitFor(() => expect(text()).toContain('No lab tests booked'));
+    expect(text()).not.toContain('We could not load');
   });
 });

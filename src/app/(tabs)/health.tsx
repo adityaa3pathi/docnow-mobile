@@ -10,7 +10,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/ui/pressable';
-import { LoadingBlock } from '@/components/consult/states';
+import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Colors, Radius, Fonts } from '@/constants/theme';
 import { consult } from '@/lib/consult/api';
 import { formatPaise, formatRupees } from '@/lib/consult/format';
@@ -39,23 +39,36 @@ export default function HealthScreen() {
   // so the list and its scroll position stay put.
   const [loading, setLoading] = useState(true);
   const loadedOnce = useRef(false);
+  // A list whose last request failed. It is unknown, not empty, so it says so with Retry instead of
+  // "No consultations yet"; a failed refresh over a list already shown keeps that list.
+  const [consultationsFailed, setConsultationsFailed] = useState(false);
+  const [testsFailed, setTestsFailed] = useState(false);
 
   const fetchData = useCallback(async () => {
     const first = !loadedOnce.current;
     try {
       if (first) setLoading(true);
-      // A failed refresh keeps what is on screen (null = keep); only a first load falls back to empty.
       const [cons, tests] = await Promise.all([
-        consultOn ? consult.bookings().catch(() => (first ? [] : null)) : Promise.resolve([]),
-        bookingsApi.list().catch(() => (first ? [] : null)),
+        consultOn ? consult.bookings().catch(() => null) : Promise.resolve([]),
+        bookingsApi.list().catch(() => null),
       ]);
       if (cons) setConsultations(cons);
       if (tests) setTestBookings(tests);
+      setConsultationsFailed(cons === null);
+      setTestsFailed(tests === null);
       loadedOnce.current = true;
     } finally {
       if (first) setLoading(false);
     }
   }, [consultOn]);
+
+  const retry = () => {
+    // Retry shows the spinner again, so the tap visibly does something.
+    loadedOnce.current = false;
+    void fetchData();
+  };
+  const consultationsUnknown = consultationsFailed && consultations.length === 0;
+  const testsUnknown = testsFailed && testBookings.length === 0;
 
   useFocusEffect(
     useCallback(() => {
@@ -84,10 +97,10 @@ export default function HealthScreen() {
           onPress={() => setTab('consultations')}
           accessibilityRole="tab"
           accessibilityState={{ selected: tab === 'consultations' }}
-          accessibilityLabel={`Consultations, ${consultations.length}`}>
+          accessibilityLabel={consultationsUnknown ? 'Consultations' : `Consultations, ${consultations.length}`}>
           <Stethoscope size={16} color={tab === 'consultations' ? Colors.onPrimary : Colors.mutedForeground} />
           <Text style={[styles.tabText, tab === 'consultations' && styles.tabTextActive]}>
-            Consultations ({consultations.length})
+            {consultationsUnknown ? 'Consultations' : `Consultations (${consultations.length})`}
           </Text>
         </Pressable>
 
@@ -96,10 +109,10 @@ export default function HealthScreen() {
           onPress={() => setTab('tests')}
           accessibilityRole="tab"
           accessibilityState={{ selected: tab === 'tests' }}
-          accessibilityLabel={`Lab tests, ${testBookings.length}`}>
+          accessibilityLabel={testsUnknown ? 'Lab tests' : `Lab tests, ${testBookings.length}`}>
           <FlaskConical size={16} color={tab === 'tests' ? Colors.onPrimary : Colors.mutedForeground} />
           <Text style={[styles.tabText, tab === 'tests' && styles.tabTextActive]}>
-            Lab Tests ({testBookings.length})
+            {testsUnknown ? 'Lab Tests' : `Lab Tests (${testBookings.length})`}
           </Text>
         </Pressable>
       </View>
@@ -108,7 +121,11 @@ export default function HealthScreen() {
       {loading ? (
         <LoadingBlock variant="screen" label="Loading health records" />
       ) : tab === 'consultations' ? (
-        consultations.length === 0 ? (
+        consultationsUnknown ? (
+          <View style={styles.errorBox}>
+            <ErrorState message="We could not load your consultations." onRetry={retry} />
+          </View>
+        ) : consultations.length === 0 ? (
           <View style={styles.emptyBox}>
             <Stethoscope size={44} color={Colors.primary} style={styles.emptyIcon} />
             <Text style={styles.emptyTitle}>No consultations yet</Text>
@@ -164,6 +181,10 @@ export default function HealthScreen() {
             }}
           />
         )
+      ) : testsUnknown ? (
+        <View style={styles.errorBox}>
+          <ErrorState message="We could not load your lab bookings." onRetry={retry} />
+        </View>
       ) : testBookings.length === 0 ? (
         <View style={styles.emptyBox}>
           <FlaskConical size={44} color={Colors.primary} style={styles.emptyIcon} />
@@ -229,8 +250,9 @@ export default function HealthScreen() {
                 <Text style={styles.feeText}>{formatRupees(item.finalAmount)}</Text>
                 <Pressable
                   style={styles.linkRow}
-                  onPress={() => pushOnce('/lab/bookings')}
+                  onPress={() => pushOnce({ pathname: '/lab/booking/[id]', params: { id: item.id } })}
                   accessibilityRole="link"
+                  accessibilityLabel="Track this order"
                   hitSlop={12}>
                   <Text style={styles.viewLink}>Track Order</Text>
                   <ChevronRight size={16} color={Colors.primary} />
@@ -246,6 +268,9 @@ export default function HealthScreen() {
 }
 
 const styles = StyleSheet.create({
+  errorBox: {
+    padding: 16,
+  },
   container: {
     flex: 1,
     backgroundColor: Colors.background,

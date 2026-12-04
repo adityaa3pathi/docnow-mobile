@@ -5,7 +5,7 @@
  */
 import * as Sentry from '@sentry/react-native';
 import { DisconnectReason } from 'livekit-client';
-import type { ReactNode } from 'react';
+import { act, type ReactNode } from 'react';
 import { Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -49,7 +49,7 @@ vi.mock('@livekit/react-native', () => ({
   useDataChannel: vi.fn(),
   useLocalParticipant: () => ({ localParticipant: { isMicrophoneEnabled: true, isCameraEnabled: true } }),
   useRemoteParticipants: () => [],
-  useRoomContext: () => ({}),
+  useRoomContext: () => lk.rooms.at(-1),
   useTracks: () => [],
   VideoTrack: () => null,
 }));
@@ -185,6 +185,32 @@ describe('the call room', () => {
 
     lk.rooms.at(-1)!.onDisconnected?.(DisconnectReason.CLIENT_INITIATED);
     expect(p.onLeave).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks before the red button ends the call, then leaves once', async () => {
+    const { Alert } = await import('react-native');
+    const { useKeepAwake } = await import('expo-keep-awake');
+    const ask = vi.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const { CallRoomLiveKit } = await import('./call-room-livekit');
+    const p = props();
+    await render(<CallRoomLiveKit {...p} />);
+    expect(useKeepAwake).toHaveBeenCalledWith('consult-call');
+
+    const end = document.querySelector('[aria-label="End consultation"]') as HTMLElement;
+    await act(async () => end.click());
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(lk.rooms.at(-1)!.disconnect).not.toHaveBeenCalled();
+    expect(p.onLeave).not.toHaveBeenCalled();
+
+    // "Stay in call" is a plain cancel; "End call" hangs up.
+    const buttons = ask.mock.calls[0][2]!;
+    expect(buttons.map((b) => b.text)).toEqual(['Stay in call', 'End call']);
+    await act(async () => buttons[1].onPress?.());
+    await flush();
+    expect(lk.rooms.at(-1)!.disconnect).toHaveBeenCalledTimes(1);
+    // The disconnect reports a leave and the button leaves too; the screen behind hears it once.
+    expect(p.onLeave).toHaveBeenCalledTimes(1);
+    ask.mockRestore();
   });
 
   it('reports a LiveKit connect failure without changing the screen', async () => {
