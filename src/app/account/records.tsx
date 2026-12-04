@@ -75,11 +75,13 @@ function MedicalRecordsScreen() {
       setNotice({ text: `You can keep up to ${max} files for each person. Delete one to add another.` });
       return;
     }
-    const perm = source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      const what = source === 'camera' ? 'camera' : 'photos';
-      setNotice(perm.canAskAgain ? { text: `Allow access to your ${what} to add records.` } : { text: `DocNow cannot use your ${what}. Turn it on in Settings.`, settings: true });
-      return;
+    // Only the camera asks. The system photo picker needs no permission: the person chooses what the app gets.
+    if (source === 'camera') {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        setNotice(perm.canAskAgain ? { text: 'Allow access to your camera to add records.' } : { text: 'DocNow cannot use your camera. Turn it on in Settings.', settings: true });
+        return;
+      }
     }
     const result =
       source === 'camera'

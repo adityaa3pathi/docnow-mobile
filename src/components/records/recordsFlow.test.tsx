@@ -223,6 +223,8 @@ describe('Profile › Medical records', () => {
     await tapLabel('Add from gallery');
     await flush();
     expect(upload).toHaveBeenCalledWith('p-self', { uri: 'file:///scan.jpg', name: 'scan.jpg', mimeType: 'image/jpeg' });
+    // The system photo picker needs no permission, so none is asked for.
+    expect(ImagePicker.requestMediaLibraryPermissionsAsync).not.toHaveBeenCalled();
 
     await tapLabel('Meena, Parent');
     await settle();

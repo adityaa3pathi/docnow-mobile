@@ -11,10 +11,7 @@ const HINT = 'A clear, recent photo of your face. Patients see it when booking.'
 
 /** Opens the photo library for a square crop. Null means the person backed out. */
 export async function pickDoctorPhoto(): Promise<{ photo: PickedPhoto } | { error: string } | null> {
-  const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (!permission.granted) {
-    return { error: 'DocNow needs permission to open your photos. You can allow it in your phone settings.' };
-  }
+  // The system photo picker needs no permission: the person chooses what the app gets.
   // A square crop at this quality keeps a phone photo well under the 3 MB the server takes.
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],

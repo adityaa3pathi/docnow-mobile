@@ -237,6 +237,8 @@ describe('attach past records', () => {
     await waitFor(() => expect(draft().documents.map((d) => d.status)).toEqual(['ready', 'failed']));
 
     expect(ImagePicker.launchImageLibraryAsync).toHaveBeenCalledWith(expect.objectContaining({ allowsMultipleSelection: true, selectionLimit: 5 }));
+    // The system photo picker needs no permission, so none is asked for.
+    expect(ImagePicker.requestMediaLibraryPermissionsAsync).not.toHaveBeenCalled();
     expect(chip(1)).not.toBeNull();
     expect(chip(2)).not.toBeNull();
     expect(bookingExtras(draft()).attachmentIds).toEqual(['att-1']);
