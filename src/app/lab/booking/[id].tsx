@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -21,6 +21,8 @@ import { openSignedDocument } from '@/lib/lab/open';
 import { patientGroups } from '@/lib/lab/patients';
 import { bookingActions, effectiveBookingStatus, getJourneyBanner, getLabStatusDisplay } from '@/lib/lab/status';
 import { buildTimeline } from '@/lib/lab/timeline';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
+import { safeBack } from '@/lib/navigation';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
     return (
@@ -35,8 +37,9 @@ export default function LabBookingScreen() {
     const params = useLocalSearchParams<{ id: string }>();
     const bookingId = String(params.id ?? '');
     const queryClient = useQueryClient();
-    const { booking, isLoading, error, isRefetching, refetch } = useLabBooking(bookingId);
+    const { booking, isLoading, error, refetch } = useLabBooking(bookingId);
 
+    const pull = usePullRefresh(() => refetch());
     const [cancelOpen, setCancelOpen] = useState(false);
     const [rescheduleOpen, setRescheduleOpen] = useState(false);
     const [invoiceBusy, setInvoiceBusy] = useState(false);
@@ -123,7 +126,7 @@ export default function LabBookingScreen() {
                 style={styles.flex}
                 contentContainerStyle={styles.content}
                 refreshControl={
-                    <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={Colors.primary} />
+                    <RefreshControl {...pull} tintColor={Colors.primary} />
                 }>
                 <View style={styles.card}>
                     <View style={styles.top}>
@@ -235,7 +238,7 @@ export default function LabBookingScreen() {
                 onClose={() => setRescheduleOpen(false)}
                 onRescheduled={() => {
                     refreshAll();
-                    router.back();
+                    safeBack();
                 }}
             />
         </>

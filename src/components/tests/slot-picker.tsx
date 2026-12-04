@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Pressable,
@@ -32,6 +32,30 @@ function withTimeout<T>(promise: Promise<T>, ms = 8000): Promise<T> {
 
 // Countdown switches to the warning treatment once this many seconds remain
 const EXPIRING_SOON_SECONDS = 180;
+/** How long the lab partner holds a frozen slot. */
+const HOLD_SECONDS = 15 * 60;
+/** When a hold taken now runs out, as a clock time. */
+const holdEndsAt = () => Date.now() + HOLD_SECONDS * 1000;
+
+export type SlotPeriod = 'morning' | 'afternoon' | 'evening';
+
+/** Start hour (0–23) from `slot_time` ("17:00"), else from `display_time` ("5:00 PM - 6:00 PM"). */
+function startHour(s: Slot): number | null {
+  const h24 = /^(\d{1,2}):\d{2}/.exec(s.slot_time?.trim() ?? '');
+  if (h24) return Number(h24[1]);
+  const h12 = /^(\d{1,2})(?::\d{2})?\s*([ap])\.?m/i.exec(s.display_time?.trim() ?? '');
+  if (!h12) return null;
+  const h = Number(h12[1]) % 12;
+  return h12[2].toLowerCase() === 'p' ? h + 12 : h;
+}
+
+/** Morning before 12, afternoon 12–4 PM, evening from 4 PM, by the slot's start hour. */
+export function slotPeriod(s: Slot): SlotPeriod {
+  const h = startHour(s);
+  if (h === null) return 'afternoon';
+  if (h < 12) return 'morning';
+  return h < 16 ? 'afternoon' : 'evening';
+}
 
 interface Props {
   address: Address;
@@ -63,10 +87,15 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
   const [selectedDate, setSelectedDate] = useState(dateOptions[0].dateStr);
   const [slots, setSlots] = useState<Slot[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
-  // 15-minute slot lock countdown timer
+  // 15-minute slot lock countdown. It counts to a fixed deadline, not by ticks: intervals pause
+  // while the app is in the background (paying in a UPI app), and ticks would then fall behind.
   const [frozenSlotId, setFrozenSlotId] = useState<string | null>(null);
+  const [deadline, setDeadline] = useState<number | null>(null);
   const [secondsRemaining, setSecondsRemaining] = useState<number | null>(null);
+  const refrozen = useRef(false);
 
   // Fetch slots whenever selectedDate or address changes
   useEffect(() => {
@@ -76,6 +105,7 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
     async function loadSlots() {
       try {
         setLoading(true);
+        setLoadFailed(false);
 
         let finalLat = address.lat;
         let finalLong = address.long;
@@ -108,6 +138,7 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
       } catch {
         if (!cancelled) {
           setSlots([]);
+          setLoadFailed(true);
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -118,25 +149,23 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [selectedDate, address?.id, address?.pincode, address?.lat, address?.long]);
+  }, [selectedDate, address?.id, address?.pincode, address?.lat, address?.long, reloadKey]);
 
-  // Pure 1-second interval countdown
+  // Each tick reads the clock, so the first tick after the app returns shows the true time left.
   useEffect(() => {
-    if (!frozenSlotId) return;
-
-    const timer = setInterval(() => {
-      setSecondsRemaining((prev) => (prev !== null && prev > 0 ? prev - 1 : 0));
-    }, 1000);
-
+    if (!frozenSlotId || deadline === null) return;
+    const tick = () => setSecondsRemaining(Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
-  }, [frozenSlotId]);
+  }, [frozenSlotId, deadline]);
 
-  // Dedicated side-effect watcher for silent re-freeze at 180s and expiry
+  // Silent re-freeze once 3 minutes or less remain (once per hold, even if 180 s was skipped in
+  // the background), and release at zero.
   useEffect(() => {
     if (!frozenSlotId || secondsRemaining === null) return;
 
-    if (secondsRemaining === 180) {
-      // Silent re-freeze with partner at 3-minute remaining mark
+    if (secondsRemaining > 0 && secondsRemaining <= EXPIRING_SOON_SECONDS && !refrozen.current) {
+      refrozen.current = true;
       slotsApi.freeze(frozenSlotId).catch(() => {});
     }
 
@@ -144,6 +173,7 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
       Alert.alert('Slot Released', 'Your slot reservation has expired. Please select a slot again.');
       queueMicrotask(() => {
         setFrozenSlotId(null);
+        setDeadline(null);
         setSecondsRemaining(null);
       });
     }
@@ -153,8 +183,10 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
     try {
       // Freeze slot with partner API
       await slotsApi.freeze(s.stm_id);
+      refrozen.current = false;
       setFrozenSlotId(s.stm_id);
-      setSecondsRemaining(15 * 60); // 15 minutes
+      setDeadline(holdEndsAt());
+      setSecondsRemaining(HOLD_SECONDS);
       onSlotSelect(s, selectedDate);
       hapticImpact(ImpactFeedbackStyle.Medium);
     } catch (err: any) {
@@ -173,18 +205,10 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
     const eveningSlots: Slot[] = [];
 
     slots.forEach((s) => {
-      const timeStr = (s.display_time || s.slot_time).toLowerCase();
-      // Match hour pattern
-      const isMorning = timeStr.includes('am') || timeStr.startsWith('0') || timeStr.startsWith('10') || timeStr.startsWith('11');
-      const isEvening = timeStr.includes('pm') && (timeStr.includes('4:') || timeStr.includes('5:') || timeStr.includes('6:') || timeStr.includes('7:') || timeStr.includes('8:'));
-
-      if (isMorning) {
-        morningSlots.push(s);
-      } else if (isEvening) {
-        eveningSlots.push(s);
-      } else {
-        afternoonSlots.push(s);
-      }
+      const period = slotPeriod(s);
+      if (period === 'morning') morningSlots.push(s);
+      else if (period === 'evening') eveningSlots.push(s);
+      else afternoonSlots.push(s);
     });
 
     return { morning: morningSlots, afternoon: afternoonSlots, evening: eveningSlots };
@@ -226,6 +250,7 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
               onPress={() => {
                 setSelectedDate(opt.dateStr);
                 setFrozenSlotId(null);
+                setDeadline(null);
                 setSecondsRemaining(null);
               }}
               style={[styles.dateCard, isSelected && styles.dateCardActive]}>
@@ -242,6 +267,17 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
       {loading ? (
         <View testID="slots-loading" style={styles.slotsContainer}>
           <SlotPillsSkeleton count={6} />
+        </View>
+      ) : loadFailed ? (
+        <View testID="slots-error" style={styles.emptyBox} accessibilityLiveRegion="polite">
+          <Text style={styles.emptyText}>Couldn’t load times for this date. Check your connection and try again.</Text>
+          <Pressable
+            testID="slots-retry"
+            onPress={() => setReloadKey((k) => k + 1)}
+            style={({ pressed }) => [styles.retryBtn, pressed && { opacity: 0.8 }]}
+            accessibilityRole="button">
+            <Text style={styles.retryText}>Try again</Text>
+          </Pressable>
         </View>
       ) : slots.length === 0 ? (
         <View testID="slots-empty" style={styles.emptyBox}>
@@ -304,7 +340,7 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
           {/* Evening Slots */}
           {evening.length > 0 && (
             <View style={styles.group}>
-              <Text style={styles.groupTitle}>🌙 Evening (4:00 PM – 8:00 PM)</Text>
+              <Text style={styles.groupTitle}>🌙 Evening (from 4:00 PM)</Text>
               <View style={styles.slotGrid}>
                 {evening.map((s) => {
                   const isSelected = selectedSlot?.stm_id === s.stm_id;
@@ -460,5 +496,18 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: Colors.mutedForeground,
     textAlign: 'center',
+  },
+  retryBtn: {
+    marginTop: 12,
+    minHeight: 44,
+    paddingHorizontal: 20,
+    justifyContent: 'center',
+    borderRadius: Radius.md,
+    backgroundColor: Colors.primary,
+  },
+  retryText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '700',
   },
 });

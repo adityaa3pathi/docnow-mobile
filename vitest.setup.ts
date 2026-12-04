@@ -92,3 +92,31 @@ vi.mock('expo-updates', () => ({
   checkForUpdateAsync: vi.fn(),
   fetchUpdateAsync: vi.fn(),
 }));
+
+// The header-height context lives in expo-router's bundled react-navigation, whose sources do not
+// parse in jsdom. Screens outside a navigator read undefined from it, as here.
+vi.mock('expo-router/react-navigation', async () => {
+  const { createContext } = await import('react');
+  return { HeaderHeightContext: createContext<number | undefined>(undefined) };
+});
+
+// Reanimated needs its native runtime and Babel plugin. In jsdom its animated views are plain
+// views (entering/exiting/layout dropped) and every animation preset is an inert builder.
+vi.mock('react-native-reanimated', async () => {
+  const { createElement, forwardRef } = await import('react');
+  const RN = await import('react-native');
+  const plain = (Component: unknown) =>
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    forwardRef(({ entering, exiting, layout, itemLayoutAnimation, ...rest }: Record<string, unknown>, ref) =>
+      createElement(Component as never, { ...rest, ref } as never),
+    );
+  const builder: unknown = new Proxy(function preset() {}, {
+    get: (_t, key) => (key === 'then' ? undefined : () => builder),
+    apply: () => builder,
+  });
+  const Animated = { View: plain(RN.View), Text: plain(RN.Text), ScrollView: plain(RN.ScrollView), FlatList: plain(RN.FlatList) };
+  return new Proxy({ __esModule: true, default: Animated, ...Animated, useReducedMotion: () => false } as Record<string, unknown>, {
+    get: (target, key) => (key in target ? target[key as string] : typeof key === 'string' && /^[A-Z]/.test(key) ? builder : undefined),
+    has: () => true,
+  });
+});

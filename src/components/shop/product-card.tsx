@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AddToCart } from '@/components/shop/add-to-cart';
@@ -18,6 +17,7 @@ import {
 } from '@/lib/shop/product-text';
 import { productSlug } from '@/lib/shop/slug';
 import type { CatalogProduct } from '@/lib/shop/types';
+import { pushOnce } from '@/lib/navigation';
 
 export function ProductCard({ product }: { product: CatalogProduct }) {
   const { cart } = useCart();
@@ -34,7 +34,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
     reportLabel(summaryDetails?.reportingTime ?? product.reportTime),
   ].filter((fact): fact is string => Boolean(fact));
 
-  const open = () => router.push(`/shop/product/${productSlug(product.name, product.partnerCode)}`);
+  const open = () => pushOnce(`/shop/product/${productSlug(product.name, product.partnerCode)}`);
   const spoken = [
     product.name,
     typeLabel(product.type),

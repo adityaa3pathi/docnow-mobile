@@ -1,5 +1,4 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
@@ -9,6 +8,7 @@ import { nextFreeLabel } from '@/lib/consult/time';
 
 import { RatingBadge } from './reviews';
 import type { DoctorSummary } from '@/lib/consult/types';
+import { pushOnce } from '@/lib/navigation';
 
 export function initials(name: string) {
   return name.replace(/^dr\.?\s+/i, '').split(' ').filter(Boolean).map((n) => n[0]).join('').toUpperCase().slice(0, 2);
@@ -32,7 +32,7 @@ export function DoctorCard({ doctor }: { doctor: DoctorSummary }) {
   return (
     <Pressable
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
-      onPress={() => router.push(`/consult/doctor/${doctor.id}`)}
+      onPress={() => pushOnce(`/consult/doctor/${doctor.id}`)}
       accessibilityRole="button"
       accessibilityLabel={[doctor.displayName, doctor.onlineNow ? 'online now' : '', doctor.specialty.name, doctor.rating ? ratingA11y(doctor.rating) : '', years, nextText, `fee ${formatRupees(doctor.consultationFee)} for ${doctor.slotMinutes} minutes`, 'Book now'].filter(Boolean).join(', ')}>
       {({ pressed }) => (

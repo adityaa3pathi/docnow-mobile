@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { CityField, Field, OptionPicker, SubmitButton } from '@/components/info/form-field';
 import { Colors, Space, Type } from '@/constants/theme';
@@ -8,6 +8,7 @@ import { friendlyError } from '@/lib/consult/api';
 import { infoApi } from '@/lib/info/api';
 import { COMPANY_SIZE_OPTIONS, CORPORATE, CORPORATE_FIELD_LABELS, REQUIREMENT_TYPES } from '@/lib/info/corporate';
 import { corporateError, EMPTY_CORPORATE, type CorporateForm } from '@/lib/info/forms';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
 
 export default function CorporateScreen() {
   const [form, setForm] = useState<CorporateForm>(EMPTY_CORPORATE);
@@ -30,7 +31,7 @@ export default function CorporateScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardScreen style={styles.screen}>
       <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
         <Text style={styles.title} accessibilityRole="header">
           {CORPORATE.title}
@@ -131,7 +132,7 @@ export default function CorporateScreen() {
           </View>
         ))}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }
 

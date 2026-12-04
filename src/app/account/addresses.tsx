@@ -10,6 +10,7 @@ import { DEFAULT_BADGE, DEFAULT_NOTE, resolveDefaultId, sortByDefault } from '@/
 import { readDefaultAddressId, saveDefaultAddressId } from '@/lib/account/store';
 import { addresses as addressApi, addressLabel, type SavedAddress } from '@/lib/checkout';
 import { friendlyError } from '@/lib/consult/api';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 const ADDRESS_KEY = ['checkout', 'addresses'];
 const DEFAULT_KEY = ['account', 'default-address'];
@@ -27,6 +28,7 @@ export default function AddressesScreen() {
         void queryClient.invalidateQueries({ queryKey: DEFAULT_KEY });
     };
 
+    const pull = usePullRefresh(() => list.refetch());
     const remove = useMutation({
         mutationFn: (id: string) => addressApi.remove(id),
         onSuccess: () => {
@@ -66,11 +68,7 @@ export default function AddressesScreen() {
             style={styles.flex}
             contentContainerStyle={styles.content}
             refreshControl={
-                <RefreshControl
-                    refreshing={list.isRefetching}
-                    onRefresh={() => void list.refetch()}
-                    tintColor={Colors.primary}
-                />
+                <RefreshControl {...pull} tintColor={Colors.primary} />
             }>
             <Text style={styles.intro}>{DEFAULT_NOTE}</Text>
 

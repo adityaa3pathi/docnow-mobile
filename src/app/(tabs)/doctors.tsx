@@ -18,6 +18,7 @@ import {
   type DoctorFilterState,
 } from '@/lib/consult/doctorFilters';
 import { gated } from '@/components/feature-gate';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ONLINE_REFRESH_MS = 30_000;
@@ -62,8 +63,10 @@ function DoctorsScreen() {
   /** Pull to refresh starts again from the top: one request, not one per page scrolled. */
   const refresh = () => {
     client.setQueryData<InfiniteData<DoctorPage, number>>(queryKey, (d) => (d ? { pages: d.pages.slice(0, 1), pageParams: d.pageParams.slice(0, 1) } : d));
-    void doctors.refetch();
+    return doctors.refetch();
   };
+  // Spins for a pull only: the Online now list refetches every 30 s and must not flash the spinner.
+  const pull = usePullRefresh(() => Promise.all([specialties.refetch(), refresh()]));
   const first = doctors.data?.pages[0];
   const items = mergeDoctorPages(doctors.data?.pages ?? []);
   const stale = doctors.isPlaceholderData;
@@ -192,14 +195,7 @@ function DoctorsScreen() {
         onEndReachedThreshold={0.5}
         keyboardShouldPersistTaps="handled"
         refreshControl={
-          <RefreshControl
-            refreshing={doctors.isRefetching && !doctors.isFetchingNextPage && !stale}
-            onRefresh={() => {
-              void specialties.refetch();
-              refresh();
-            }}
-            tintColor={Colors.primary}
-          />
+          <RefreshControl {...pull} tintColor={Colors.primary} />
         }
       />
     </View>

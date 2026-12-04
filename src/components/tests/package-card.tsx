@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Check, Clock, Droplet, FlaskConical, Plus } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -9,6 +8,7 @@ import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackTy
 import { useCart } from '@/lib/tests/cart-context';
 import { packageFacts } from '@/lib/tests/package';
 import type { CatalogItem } from '@/lib/tests/types';
+import { pushOnce } from '@/lib/navigation';
 
 /** Featured health package for the Home carousel; "+ Add" goes straight into the shared cart. */
 export function PackageCard({ item }: { item: CatalogItem }) {
@@ -32,7 +32,7 @@ export function PackageCard({ item }: { item: CatalogItem }) {
     <Pressable
       testID={`package-${item.partnerCode}`}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
-      onPress={() => router.push({ pathname: '/tests/[code]', params: { code: item.partnerCode } })}
+      onPress={() => pushOnce({ pathname: '/tests/[code]', params: { code: item.partnerCode } })}
       accessibilityRole="button"
       accessibilityLabel={`${item.name}, ${formatRupees(facts.price)}${facts.offPercent ? `, ${facts.offPercent}% off` : ''}`}>
       <View style={styles.head}>

@@ -1,6 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router } from 'expo-router';
 import {
   BadgeCheck,
   Bell,
@@ -36,6 +35,9 @@ import { hapticImpact, ImpactFeedbackStyle } from '@/lib/haptics';
 import { pickInitialAddress } from '@/lib/tests/address';
 import { addressesApi, catalogApi } from '@/lib/tests/api';
 import { useCart } from '@/lib/tests/cart-context';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
+import { pushOnce } from '@/lib/navigation';
+import { PackageCardSkeleton, SpecialtyChipsSkeleton } from '@/components/tests/test-card-skeleton';
 
 const TOP_DOCTORS = 3;
 const UPCOMING = ['CONFIRMED', 'WAITING', 'IN_PROGRESS'];
@@ -48,12 +50,12 @@ const QUICK_CHIPS: Chip[] = [
   { label: 'Diabetes', search: 'Diabetes' },
 ];
 
-const openDoctors = (specialty?: string) => router.push({ pathname: '/(tabs)/doctors' as any, params: specialty ? { specialty } : {} });
+const openDoctors = (specialty?: string) => pushOnce({ pathname: '/(tabs)/doctors' as any, params: specialty ? { specialty } : {} });
 
 function runChip(chip: Chip, specialties: Specialty[] | undefined) {
   hapticImpact(ImpactFeedbackStyle.Light);
   if ('search' in chip) {
-    router.push({ pathname: '/tests/explore', params: { q: chip.search } });
+    pushOnce({ pathname: '/tests/explore', params: { q: chip.search } });
     return;
   }
   // No matching specialty in this deployment: show every doctor rather than an empty list.
@@ -84,6 +86,8 @@ function LocationPill() {
   const addresses = useQuery({ queryKey: ['profile', 'addresses'], queryFn: addressesApi.list, staleTime: 5 * 60_000 });
   const current = pickInitialAddress(addresses.data ?? [], preferredAddressId);
   const place = current ? [current.city, current.pincode].filter(Boolean).join(' ') : null;
+  // "Add address" only once we know there is none; until then a quiet placeholder holds the space.
+  const locating = addresses.isLoading;
 
   return (
     <>
@@ -91,12 +95,16 @@ function LocationPill() {
         style={({ pressed }) => [styles.location, pressed && styles.pressed]}
         onPress={() => setOpen(true)}
         accessibilityRole="button"
-        accessibilityLabel={place ? `Sample pickup at ${place}. Change address` : 'Add a sample pickup address'}>
+        accessibilityLabel={place ? `Sample pickup at ${place}. Change address` : locating ? 'Sample pickup address, loading' : 'Add a sample pickup address'}>
         <MapPin size={18} color={Colors.primary} strokeWidth={2.4} />
         <View style={styles.flexShrink}>
           <Text style={styles.locationKicker}>Sample pickup at</Text>
           <View style={styles.locationRow}>
-            <Text style={styles.locationText} numberOfLines={1}>{place ?? 'Add address'}</Text>
+            {locating ? (
+              <View style={styles.locationPlaceholder} testID="location-loading" />
+            ) : (
+              <Text style={styles.locationText} numberOfLines={1}>{place ?? 'Add address'}</Text>
+            )}
             <ChevronDown size={16} color={Colors.foreground} strokeWidth={2.4} />
           </View>
         </View>
@@ -155,15 +163,13 @@ export default function HomeScreen() {
   const first = user?.name?.trim().split(/\s+/)[0];
   const searchHint = consultOn ? 'Search for test packages, doctor consultation and more' : 'Search for tests and health packages';
 
-  const refresh = () => {
-    if (consultOn) {
-      void specialties.refetch();
-      void doctors.refetch();
-      void bookings.refetch();
-    }
-    void packages.refetch();
-    void refreshCart();
-  };
+  const pull = usePullRefresh(() =>
+    Promise.all([
+      ...(consultOn ? [specialties.refetch(), doctors.refetch(), bookings.refetch()] : []),
+      packages.refetch(),
+      refreshCart(),
+    ]),
+  );
 
   return (
     <View style={[styles.container, { paddingTop: insets.top }]}>
@@ -171,11 +177,11 @@ export default function HomeScreen() {
         <LocationPill />
         <View style={styles.topActions}>
           {consultOn ? (
-            <IconButton label={upcoming ? `My consultations, ${upcoming} upcoming` : 'My consultations'} onPress={() => router.push('/consult/my')} dot={upcoming > 0}>
+            <IconButton label={upcoming ? `My consultations, ${upcoming} upcoming` : 'My consultations'} onPress={() => pushOnce('/consult/my')} dot={upcoming > 0}>
               <Bell size={22} color={Colors.foreground} strokeWidth={2} />
             </IconButton>
           ) : null}
-          <IconButton label={cartCount ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'Cart'} onPress={() => router.push('/(tabs)/tests')} badge={cartCount}>
+          <IconButton label={cartCount ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'Cart'} onPress={() => pushOnce('/(tabs)/tests')} badge={cartCount}>
             <ShoppingCart size={22} color={Colors.foreground} strokeWidth={2} />
           </IconButton>
         </View>
@@ -185,14 +191,14 @@ export default function HomeScreen() {
         style={styles.flex}
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
-        refreshControl={<RefreshControl refreshing={consultOn ? doctors.isRefetching : packages.isRefetching} onRefresh={refresh} tintColor={Colors.primary} />}>
+        refreshControl={<RefreshControl {...pull} tintColor={Colors.primary} />}>
         <View style={styles.hero}>
           <Text style={styles.greeting}>{first ? `Hello, ${first}` : 'Hello there'}</Text>
           <Text style={styles.headline}>How can we help you today?</Text>
 
           <Pressable
             style={({ pressed }) => [styles.search, pressed && styles.pressed]}
-            onPress={() => router.push('/tests/explore')}
+            onPress={() => pushOnce('/tests/explore')}
             accessibilityRole="search"
             accessibilityLabel={searchHint}>
             <Search size={20} color={Colors.primary} strokeWidth={2.4} />
@@ -244,7 +250,7 @@ export default function HomeScreen() {
           <Pressable
             testID="service-tests"
             style={({ pressed }) => [styles.serviceWrap, pressed && styles.pressed]}
-            onPress={() => router.push({ pathname: '/tests/explore', params: { segment: 'tests' } })}
+            onPress={() => pushOnce({ pathname: '/tests/explore', params: { segment: 'tests' } })}
             accessibilityRole="button"
             accessibilityLabel="Lab tests with home sample pickup">
             <View style={[styles.service, styles.serviceLight, Shadow.card]}>
@@ -274,20 +280,25 @@ export default function HomeScreen() {
           </View>
         </View>
 
-        {consultOn && specialties.data && specialties.data.length > 0 ? (
+        {/* Sections hold their place with placeholders while loading, so nothing below jumps when they arrive. */}
+        {consultOn && (specialties.isLoading || (specialties.data && specialties.data.length > 0)) ? (
           <View style={styles.section}>
             <SectionHeader title="Find Doctors by Specialty" action="See all" onAction={() => openDoctors()} />
-            <SpecialtyChips specialties={specialties.data} value={null} onChange={(id) => openDoctors(id ?? undefined)} showAll={false} />
+            {specialties.data ? (
+              <SpecialtyChips specialties={specialties.data} value={null} onChange={(id) => openDoctors(id ?? undefined)} showAll={false} />
+            ) : (
+              <SpecialtyChipsSkeleton />
+            )}
           </View>
         ) : null}
 
-        {packages.data && packages.data.length > 0 ? (
+        {packages.isLoading || (packages.data && packages.data.length > 0) ? (
           <View style={styles.section}>
-            <SectionHeader title="Popular Health Packages" action="View all" onAction={() => router.push({ pathname: '/tests/explore', params: { segment: 'tests' } })} />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
-              {packages.data.map((p) => (
-                <PackageCard key={p.id} item={p} />
-              ))}
+            <SectionHeader title="Popular Health Packages" action="View all" onAction={() => pushOnce({ pathname: '/tests/explore', params: { segment: 'tests' } })} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel} scrollEnabled={!!packages.data}>
+              {packages.data
+                ? packages.data.map((p) => <PackageCard key={p.id} item={p} />)
+                : [0, 1].map((i) => <PackageCardSkeleton key={i} />)}
             </ScrollView>
           </View>
         ) : null}
@@ -321,6 +332,7 @@ const styles = StyleSheet.create({
   location: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minHeight: 44, paddingRight: 8 },
   locationKicker: { fontSize: 11, fontWeight: '600', color: Colors.mutedForeground },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  locationPlaceholder: { width: 96, height: 14, marginVertical: 3, borderRadius: Radius.xs, backgroundColor: Colors.muted },
   locationText: { fontSize: FontScale.body + 1, fontWeight: '800', color: Colors.foreground, flexShrink: 1 },
   topActions: { flexDirection: 'row', gap: 4 },
   iconBtn: { width: 44, height: 44, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center' },

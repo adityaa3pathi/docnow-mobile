@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ChatInput } from '@/components/support/chat-input';
 import { ChatBubble } from '@/components/support/chat-message';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import { useSupportChat } from '@/lib/support/use-support-chat';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
 
 export default function SupportChatScreen() {
   const { messages, sendMessage, resetChat, submitFeedback, loading, error } = useSupportChat();
@@ -17,7 +18,7 @@ export default function SupportChatScreen() {
   }, [messages.length, loading]);
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardScreen style={styles.screen}>
       <FlatList
         ref={listRef}
         data={messages}
@@ -49,7 +50,7 @@ export default function SupportChatScreen() {
         }
       />
       <ChatInput onSend={(text) => void sendMessage(text)} busy={loading} />
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }
 

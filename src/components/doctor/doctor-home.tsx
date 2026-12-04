@@ -11,6 +11,7 @@ import { useDoctorMe } from '@/hooks/use-doctor-me';
 import { friendlyError } from '@/lib/consult/api';
 import { lastDecision, pendingChange } from '@/lib/consult/changes';
 import type { DoctorChangeKind, DoctorMe } from '@/lib/consult/types';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 const LINKS: { label: string; hint: string; href: any; change?: DoctorChangeKind }[] = [
   { label: 'Consultations', hint: 'Upcoming and past bookings', href: '/doctor/consultations' },
@@ -35,22 +36,18 @@ export function DoctorHome() {
   const next = useDoctorConsultations('upcoming');
   const desk = useInstantDesk();
 
+  const pull = usePullRefresh(() => Promise.all([me.refetch(), next.refetch(), desk?.refresh()]));
   if (me.isLoading) return <LoadingBlock label="Loading your doctor page" />;
   if (!me.data) {
     return <View style={styles.pad}><ErrorState message={me.error ? friendlyError(me.error) : 'We could not load your doctor page.'} onRetry={() => void me.refetch()} /></View>;
   }
   const first = next.items[0];
-  const refresh = () => {
-    void me.refetch();
-    void next.refetch();
-    desk?.refresh();
-  };
 
   return (
     <ScrollView
       style={styles.flex}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={me.isRefetching || next.isRefetching} onRefresh={refresh} tintColor={Colors.primary} />}>
+      refreshControl={<RefreshControl {...pull} tintColor={Colors.primary} />}>
       <Text style={styles.title} accessibilityRole="header">Hello, {me.data.displayName}</Text>
 
       <InstantSwitch />

@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { TimeField } from '@/components/doctor/time-field';
@@ -12,6 +12,7 @@ import { validateLeave } from '@/lib/consult/availability';
 import { conflictMessage } from '@/lib/consult/leaveText';
 import { formatIstDateTime } from '@/lib/consult/time';
 import type { LeaveEntry } from '@/lib/consult/types';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
 
 const LEAVE_KEY = ['doctor', 'leave'] as const;
 
@@ -64,7 +65,7 @@ export function LeaveList() {
   const entries = [...(leave.data ?? [])].sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt));
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardScreen style={styles.flex}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Card>
           <Text style={styles.heading} accessibilityRole="header">Add leave</Text>
@@ -109,7 +110,7 @@ export function LeaveList() {
           ))
         )}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }
 

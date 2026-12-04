@@ -10,6 +10,7 @@ import { doctor, friendlyError } from '@/lib/consult/api';
 import { mergePages } from '@/lib/consult/doctorConsultations';
 import { visitLine } from '@/lib/consult/records';
 import { serverNow } from '@/lib/consult/time';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 /** People this doctor has seen or is booked to see, newest visit first, with a name search. */
 export default function DoctorPatientsScreen() {
@@ -30,6 +31,7 @@ export default function DoctorPatientsScreen() {
     staleTime: 0,
   });
   const items = mergePages(list.data?.pages ?? []);
+  const pull = usePullRefresh(() => list.refetch());
   const stale = list.isPlaceholderData;
   const now = serverNow();
 
@@ -64,7 +66,7 @@ export default function DoctorPatientsScreen() {
       ) : (
         <ScrollView
           contentContainerStyle={styles.content}
-          refreshControl={<RefreshControl refreshing={list.isRefetching && !list.isFetchingNextPage && !stale} onRefresh={() => void list.refetch()} tintColor={Colors.primary} />}>
+          refreshControl={<RefreshControl {...pull} tintColor={Colors.primary} />}>
           {stale ? (
             <View style={styles.searching} accessibilityLiveRegion="polite">
               <ActivityIndicator color={Colors.primary} />

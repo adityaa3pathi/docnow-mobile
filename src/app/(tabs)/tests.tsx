@@ -3,7 +3,6 @@ import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  FlatList,
   Pressable,
   StyleSheet,
   Text,
@@ -25,6 +24,9 @@ import {
 } from '@/lib/tests/api';
 import { useCart } from '@/lib/tests/cart-context';
 import type { CartItem, Patient } from '@/lib/tests/types';
+import Animated from 'react-native-reanimated';
+import { Motion } from '@/constants/motion';
+import { pushOnce } from '@/lib/navigation';
 
 export default function TestsCartScreen() {
   const insets = useSafeAreaInsets();
@@ -38,6 +40,8 @@ export default function TestsCartScreen() {
     clearCart,
   } = useCart();
   const [removingId, setRemovingId] = useState<string | null>(null);
+  // The list ends above the sticky checkout bar, measured: a fixed 140 px fell short on notched phones.
+  const [barHeight, setBarHeight] = useState(150);
 
   // Patient sheet state
   const [assigningItem, setAssigningItem] = useState<CartItem | null>(null);
@@ -103,7 +107,7 @@ export default function TestsCartScreen() {
   const renderItem = ({ item }: { item: CartItem }) => {
     const isRemoving = removingId === item.id;
     return (
-      <View style={styles.card}>
+      <Animated.View style={styles.card} entering={Motion.rowIn} exiting={Motion.rowOut}>
         <View style={styles.cardTop}>
           <View style={{ flex: 1 }}>
             <Text style={styles.itemName} numberOfLines={2}>
@@ -140,7 +144,7 @@ export default function TestsCartScreen() {
           </View>
           <Text style={styles.changeLink}>Change ›</Text>
         </Pressable>
-      </View>
+      </Animated.View>
     );
   };
 
@@ -174,11 +178,12 @@ export default function TestsCartScreen() {
         </View>
       ) : (
         <>
-          <FlatList
+          <Animated.FlatList
             data={items}
+            itemLayoutAnimation={Motion.rowsMove}
             keyExtractor={(i) => i.id}
             renderItem={renderItem}
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={[styles.listContent, { paddingBottom: barHeight + 16 }]}
             ListHeaderComponent={
               <View style={styles.listHeader}>
                 <View style={styles.deliveryNotice}>
@@ -228,7 +233,11 @@ export default function TestsCartScreen() {
           />
 
           {/* Sticky Bottom Bar */}
-          <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <Animated.View
+            entering={Motion.barIn}
+            exiting={Motion.barOut}
+            style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }]}
+            onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}>
             <AccreditationBanner variant="compact" style={styles.bottomTrust} />
             <View style={styles.bottomRow}>
               <View>
@@ -238,11 +247,11 @@ export default function TestsCartScreen() {
 
               <Pressable
                 style={styles.checkoutBtn}
-                onPress={() => router.push('/tests/checkout')}>
+                onPress={() => pushOnce('/tests/checkout')}>
                 <Text style={styles.checkoutBtnText}>Select Slot & Address ›</Text>
               </Pressable>
             </View>
-          </View>
+          </Animated.View>
         </>
       )}
 
@@ -298,7 +307,6 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: 16,
-    paddingBottom: 140,
   },
   listHeader: {
     marginBottom: 12,

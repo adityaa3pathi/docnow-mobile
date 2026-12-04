@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ActionButton, Notice } from '@/components/doctor/ui';
 import { Colors, Radius, Shadow, Space, Type } from '@/constants/theme';
@@ -8,6 +8,7 @@ import { formatPaise } from '@/lib/consult/format';
 import { refundDestination } from '@/lib/consult/price';
 import { formatIstDateTime } from '@/lib/consult/time';
 import type { CancelPreview, CancelResult } from '@/lib/consult/types';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 
 interface Props {
   visible: boolean;
@@ -85,79 +86,74 @@ export function CancelSheet({ visible, bookingId, unpaid, freeByPromo, onClose, 
   }
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={close}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-        <View style={styles.sheet}>
-          {result ? (
-            <>
-              <Text style={styles.title} accessibilityRole="header">Booking cancelled</Text>
-              <Text style={styles.body}>
-                {result.refundPaise > 0
-                  ? `Refund: ${refundDestination(result.refundPaise, result.walletRefundPaise, formatPaise)}.`
-                  : wasUnpaid
-                    ? 'The time was released. Nothing was charged.'
-                    : freeByPromo
-                      ? 'Nothing was paid for this booking, so there is nothing to refund.'
-                      : 'No refund applies to this cancellation.'}
-              </Text>
-              {result.refundPaise > 0 && result.refundStatus ? (
-                <Text style={styles.body} accessibilityLiveRegion="polite">{((result.walletRefundPaise ?? 0) > 0 ? REFUND_STATE_SPLIT : REFUND_STATE)[result.refundStatus]}</Text>
+    <BottomSheet visible={visible} onClose={close} style={styles.sheet}>
+      {result ? (
+        <>
+          <Text style={styles.title} accessibilityRole="header">Booking cancelled</Text>
+          <Text style={styles.body}>
+            {result.refundPaise > 0
+              ? `Refund: ${refundDestination(result.refundPaise, result.walletRefundPaise, formatPaise)}.`
+              : wasUnpaid
+                ? 'The time was released. Nothing was charged.'
+                : freeByPromo
+                  ? 'Nothing was paid for this booking, so there is nothing to refund.'
+                  : 'No refund applies to this cancellation.'}
+          </Text>
+          {result.refundPaise > 0 && result.refundStatus ? (
+            <Text style={styles.body} accessibilityLiveRegion="polite">{((result.walletRefundPaise ?? 0) > 0 ? REFUND_STATE_SPLIT : REFUND_STATE)[result.refundStatus]}</Text>
+          ) : null}
+          <ActionButton label="Done" onPress={close} />
+        </>
+      ) : (
+        <>
+          <Text style={styles.title} accessibilityRole="header">Cancel this booking?</Text>
+          <Text style={styles.body}>{unpaid ? 'You have not paid yet, so nothing will be charged.' : 'This cannot be undone.'}</Text>
+          {!unpaid ? (
+            <View style={styles.preview} accessibilityLiveRegion="polite">
+              {preview && freeByPromo ? (
+                <Text style={styles.body}>Nothing was paid for this booking (your promo code covered it), so there is nothing to refund.</Text>
               ) : null}
-              <ActionButton label="Done" onPress={close} />
-            </>
-          ) : (
-            <>
-              <Text style={styles.title} accessibilityRole="header">Cancel this booking?</Text>
-              <Text style={styles.body}>{unpaid ? 'You have not paid yet, so nothing will be charged.' : 'This cannot be undone.'}</Text>
-              {!unpaid ? (
-                <View style={styles.preview} accessibilityLiveRegion="polite">
-                  {preview && freeByPromo ? (
-                    <Text style={styles.body}>Nothing was paid for this booking (your promo code covered it), so there is nothing to refund.</Text>
-                  ) : null}
-                  {preview?.instant && !freeByPromo ? (
-                    <Text style={styles.body}>Instant consult: you get a full refund if you cancel before the doctor joins.</Text>
-                  ) : null}
-                  {preview && !freeByPromo ? (
-                    <Text style={styles.body}>
-                      About {formatPaise(preview.refundPaise)} will be refunded ({preview.percent}% of {formatPaise(preview.paidPaise)}). This is an estimate. You will see the final amount after cancelling.
-                      {(preview.walletRefundPaise ?? 0) > 0 && preview.refundPaise > 0
-                        ? ` It goes back the way you paid: ${refundDestination(preview.refundPaise, preview.walletRefundPaise, formatPaise)}.`
-                        : ''}
-                    </Text>
-                  ) : null}
-                  {preview?.refundBasisStartsAt ? (
-                    <Text style={styles.muted}>
-                      You changed the time of this booking, so the refund counts from the earliest time it had, {formatIstDateTime(preview.refundBasisStartsAt)}.
-                    </Text>
-                  ) : null}
-                  {!preview && !previewError ? <Text style={styles.body}>Checking your refund...</Text> : null}
-                  {previewError ? <Text style={styles.errorText}>{previewError}</Text> : null}
-                </View>
+              {preview?.instant && !freeByPromo ? (
+                <Text style={styles.body}>Instant consult: you get a full refund if you cancel before the doctor joins.</Text>
               ) : null}
-              <Text style={styles.label}>Reason (optional)</Text>
-              <TextInput
-                style={styles.input}
-                value={reason}
-                onChangeText={setReason}
-                maxLength={200}
-                multiline
-                accessibilityLabel="Reason for cancelling, optional"
-              />
-              {error ? <Notice tone="error">{error}</Notice> : null}
-              <ActionButton label="Cancel booking" busyLabel="Cancelling..." variant="danger" busy={busy} onPress={confirm} />
-              <Pressable style={styles.secondary} disabled={busy} onPress={close} accessibilityRole="button" accessibilityLabel="Keep booking">
-                <Text style={styles.secondaryText}>Keep booking</Text>
-              </Pressable>
-            </>
-          )}
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+              {preview && !freeByPromo ? (
+                <Text style={styles.body}>
+                  About {formatPaise(preview.refundPaise)} will be refunded ({preview.percent}% of {formatPaise(preview.paidPaise)}). This is an estimate. You will see the final amount after cancelling.
+                  {(preview.walletRefundPaise ?? 0) > 0 && preview.refundPaise > 0
+                    ? ` It goes back the way you paid: ${refundDestination(preview.refundPaise, preview.walletRefundPaise, formatPaise)}.`
+                    : ''}
+                </Text>
+              ) : null}
+              {preview?.refundBasisStartsAt ? (
+                <Text style={styles.muted}>
+                  You changed the time of this booking, so the refund counts from the earliest time it had, {formatIstDateTime(preview.refundBasisStartsAt)}.
+                </Text>
+              ) : null}
+              {!preview && !previewError ? <Text style={styles.body}>Checking your refund...</Text> : null}
+              {previewError ? <Text style={styles.errorText}>{previewError}</Text> : null}
+            </View>
+          ) : null}
+          <Text style={styles.label}>Reason (optional)</Text>
+          <TextInput
+            style={styles.input}
+            value={reason}
+            onChangeText={setReason}
+            maxLength={200}
+            multiline
+            accessibilityLabel="Reason for cancelling, optional"
+          />
+          {error ? <Notice tone="error">{error}</Notice> : null}
+          <ActionButton label="Cancel booking" busyLabel="Cancelling..." variant="danger" busy={busy} onPress={confirm} />
+          <Pressable style={styles.secondary} disabled={busy} onPress={close} accessibilityRole="button" accessibilityLabel="Keep booking">
+            <Text style={styles.secondaryText}>Keep booking</Text>
+          </Pressable>
+        </>
+      )}
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(31,26,43,0.4)' },
   sheet: { gap: Space[3], padding: Space[6], borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, backgroundColor: Colors.surface, ...Shadow.raised },
   title: { ...Type.titleSm, color: Colors.ink },
   body: { ...Type.body, color: Colors.ink },

@@ -14,6 +14,7 @@ import {
 } from '@/lib/consult/settlement';
 import { shareCsv } from '@/lib/consult/shareFile';
 import { serverNow } from '@/lib/consult/time';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 /** How far back the month stepper goes, as on the website's month list. */
 const MONTHS_BACK = 23;
@@ -32,6 +33,7 @@ export default function DoctorEarningsScreen() {
   // No placeholder: last month's numbers must never show under this month's name.
   const q = useQuery({ queryKey: ['doctor', 'earnings', month], queryFn: () => doctor.earnings(month), staleTime: 0 });
   const m = q.data && q.data.month === month ? q.data : null;
+  const pull = usePullRefresh(() => q.refetch());
   const [sharing, setSharing] = useState(false);
   const [shareError, setShareError] = useState<string | null>(null);
 
@@ -61,7 +63,7 @@ export default function DoctorEarningsScreen() {
     <ScrollView
       style={styles.flex}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={Colors.primary} />}>
+      refreshControl={<RefreshControl {...pull} tintColor={Colors.primary} />}>
       <Text style={styles.intro}>What DocNow owes you each month. Months follow Indian time.</Text>
       <MonthStepper month={month} latest={current} oldest={shiftMonth(current, -MONTHS_BACK)} onChange={changeMonth} />
 

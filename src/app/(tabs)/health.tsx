@@ -1,5 +1,5 @@
-import { router, useFocusEffect } from 'expo-router';
-import React, { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -18,6 +18,7 @@ import type { BookingView } from '@/lib/consult/types';
 import { useFeatures } from '@/lib/features';
 import { bookingsApi } from '@/lib/tests/api';
 import type { TestBooking } from '@/lib/tests/types';
+import { pushOnce } from '@/lib/navigation';
 
 export default function HealthScreen() {
   const insets = useSafeAreaInsets();
@@ -28,19 +29,25 @@ export default function HealthScreen() {
 
   const [consultations, setConsultations] = useState<BookingView[]>([]);
   const [testBookings, setTestBookings] = useState<TestBooking[]>([]);
+  // The full-screen spinner is for the first load only: returning to the tab refreshes in place,
+  // so the list and its scroll position stay put.
   const [loading, setLoading] = useState(true);
+  const loadedOnce = useRef(false);
 
   const fetchData = useCallback(async () => {
+    const first = !loadedOnce.current;
     try {
-      setLoading(true);
+      if (first) setLoading(true);
+      // A failed refresh keeps what is on screen (null = keep); only a first load falls back to empty.
       const [cons, tests] = await Promise.all([
-        consultOn ? consult.bookings().catch(() => []) : Promise.resolve([]),
-        bookingsApi.list().catch(() => []),
+        consultOn ? consult.bookings().catch(() => (first ? [] : null)) : Promise.resolve([]),
+        bookingsApi.list().catch(() => (first ? [] : null)),
       ]);
-      setConsultations(cons || []);
-      setTestBookings(tests || []);
+      if (cons) setConsultations(cons);
+      if (tests) setTestBookings(tests);
+      loadedOnce.current = true;
     } finally {
-      setLoading(false);
+      if (first) setLoading(false);
     }
   }, [consultOn]);
 
@@ -52,7 +59,7 @@ export default function HealthScreen() {
 
   // The download URL needs the sign-in header, which a browser does not send; the viewer uses a signed link.
   const handleDownloadReport = (reportId: string) => {
-    router.push({ pathname: '/records/report/[id]' as any, params: { id: reportId } });
+    pushOnce({ pathname: '/records/report/[id]' as any, params: { id: reportId } });
   };
 
   return (
@@ -99,7 +106,7 @@ export default function HealthScreen() {
             </Text>
             <Pressable
               style={styles.actionBtn}
-              onPress={() => router.push('/(tabs)')}>
+              onPress={() => pushOnce('/(tabs)')}>
               <Text style={styles.actionBtnText}>Find a Doctor</Text>
             </Pressable>
           </View>
@@ -111,7 +118,7 @@ export default function HealthScreen() {
             renderItem={({ item }) => (
               <Pressable
                 style={styles.card}
-                onPress={() => router.push({ pathname: '/consult/booking/[id]', params: { id: item.consultationId } })}>
+                onPress={() => pushOnce({ pathname: '/consult/booking/[id]', params: { id: item.consultationId } })}>
                 <View style={styles.cardTop}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.doctorName}>{item.doctorName}</Text>
@@ -152,7 +159,7 @@ export default function HealthScreen() {
           </Text>
           <Pressable
             style={styles.actionBtn}
-            onPress={() => router.push({ pathname: '/tests/explore', params: { segment: 'tests' } })}>
+            onPress={() => pushOnce({ pathname: '/tests/explore', params: { segment: 'tests' } })}>
             <Text style={styles.actionBtnText}>Explore Lab Tests</Text>
           </Pressable>
         </View>
@@ -198,7 +205,7 @@ export default function HealthScreen() {
 
               <View style={styles.cardBottom}>
                 <Text style={styles.feeText}>{formatRupees(item.finalAmount)}</Text>
-                <Pressable onPress={() => router.push('/tests/bookings')}>
+                <Pressable onPress={() => pushOnce('/tests/bookings')}>
                   <Text style={styles.viewLink}>Track Order ›</Text>
                 </Pressable>
               </View>

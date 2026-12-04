@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ConsentCheck } from '@/components/account/consent-check';
@@ -29,6 +29,7 @@ import {
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/consult/api';
 import { SIGNUP_CONSENT_TEXT } from '@/lib/consult/consent';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
 
 const MOBILE_LABEL = 'Enter your WhatsApp number';
 const SIGNUP_MOBILE_LABEL = 'WhatsApp mobile number';
@@ -53,6 +54,8 @@ export default function Login() {
   const [reset, setReset] = useState({ otp: '', newPassword: '', confirmNewPassword: '' });
 
   const [busy, setBusy] = useState(false);
+  // Resending has its own flag: it must not turn Verify into "Checking...".
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState('');
 
   const field = <K extends keyof SignupForm>(key: K) => (value: SignupForm[K]) =>
@@ -167,27 +170,35 @@ export default function Login() {
       setForgotStep('done');
     });
 
-  const resendFor = (send: () => Promise<void>) => () => {
-    if (resend.seconds > 0) return;
-    void run(async () => {
+  const resendFor = (send: () => Promise<void>) => async () => {
+    // One resend at a time: taps while one is on its way do nothing.
+    if (resend.seconds > 0 || resending || busy) return;
+    setResending(true);
+    setError('');
+    try {
       await send();
       resend.start();
-    });
+    } catch (e) {
+      setError(friendlyError(e));
+    } finally {
+      setResending(false);
+    }
   };
+
+  // The error sits right above the button that was tapped, not at the top of a scrolled form.
+  const errorNote = error ? <Notice tone="error">{error}</Notice> : null;
 
   const title =
     screen === 'login' ? 'Welcome Back' : screen === 'signup' ? 'Create Account' : 'Reset your password';
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+      <KeyboardScreen style={styles.flex}>
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <Text style={styles.brand}>DocNow</Text>
           <Text style={styles.title} accessibilityRole="header">
             {title}
           </Text>
-
-          {error ? <Notice tone="error">{error}</Notice> : null}
 
           {screen === 'login' ? (
             <View style={styles.form}>
@@ -238,6 +249,7 @@ export default function Login() {
                     style={styles.linkRow}>
                     <Text style={styles.link}>Forgot your password?</Text>
                   </Pressable>
+                  {errorNote}
                   <ActionButton label="Log in" busyLabel="Logging in..." busy={busy} onPress={loginByPassword} />
                 </>
               ) : loginStep === 'input' ? (
@@ -251,6 +263,7 @@ export default function Login() {
                     placeholder="10-digit WhatsApp number"
                     textContentType="telephoneNumber"
                   />
+                  {errorNote}
                   <ActionButton label="Get OTP" busyLabel="Sending..." busy={busy} onPress={sendLoginOtp} />
                 </>
               ) : (
@@ -268,7 +281,8 @@ export default function Login() {
                     autoFocus
                     textContentType="oneTimeCode"
                   />
-                  <ResendOtp seconds={resend.seconds} onResend={resendFor(() => auth.sendOtp(mobile.trim()))} />
+                  <ResendOtp seconds={resend.seconds} sending={resending} onResend={resendFor(() => auth.sendOtp(mobile.trim()))} />
+                  {errorNote}
                   <ActionButton
                     label="Verify and log in"
                     busyLabel="Checking..."
@@ -368,6 +382,7 @@ export default function Login() {
                 onChange={field('telemedicineConsent')}
                 label={SIGNUP_CONSENT_TEXT}
               />
+              {errorNote}
               <ActionButton label="Send OTP" busyLabel="Sending..." busy={busy} onPress={sendSignupOtp} />
               <Pressable
                 onPress={() => goTo('login')}
@@ -398,10 +413,12 @@ export default function Login() {
               />
               <ResendOtp
                 seconds={resend.seconds}
+                sending={resending}
                 onResend={resendFor(() =>
                   auth.sendSignupOtp(signup.mobile.trim(), signup.email.trim() || undefined),
                 )}
               />
+              {errorNote}
               <ActionButton
                 label="Verify and create account"
                 busyLabel="Creating..."
@@ -434,6 +451,7 @@ export default function Login() {
                 placeholder="10-digit WhatsApp number"
                 textContentType="telephoneNumber"
               />
+              {errorNote}
               <ActionButton label="Send reset code" busyLabel="Sending..." busy={busy} onPress={sendResetOtp} />
               <Pressable
                 onPress={() => goTo('login')}
@@ -460,7 +478,7 @@ export default function Login() {
                 autoFocus
                 textContentType="oneTimeCode"
               />
-              <ResendOtp seconds={resend.seconds} onResend={resendFor(() => auth.sendResetOtp(mobile.trim()))} />
+              <ResendOtp seconds={resend.seconds} sending={resending} onResend={resendFor(() => auth.sendResetOtp(mobile.trim()))} />
               <PasswordField
                 label="New password"
                 value={reset.newPassword}
@@ -476,6 +494,7 @@ export default function Login() {
                 placeholder="Type the new password again"
                 textContentType="newPassword"
               />
+              {errorNote}
               <ActionButton label="Reset password" busyLabel="Saving..." busy={busy} onPress={resetPassword} />
               <Pressable
                 onPress={() => goTo('login')}
@@ -501,7 +520,7 @@ export default function Login() {
             </View>
           ) : null}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardScreen>
     </SafeAreaView>
   );
 }

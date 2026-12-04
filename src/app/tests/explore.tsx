@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -26,8 +26,11 @@ import { formatRupees } from '@/lib/consult/format';
 import { hapticImpact, ImpactFeedbackStyle } from '@/lib/haptics';
 import { catalogApi } from '@/lib/tests/api';
 import { useFeatures } from '@/lib/features';
+import { pushOnce, safeBack } from '@/lib/navigation';
 import { useCart } from '@/lib/tests/cart-context';
 import type { CatalogCategory, CatalogItem } from '@/lib/tests/types';
+import Animated from 'react-native-reanimated';
+import { Motion } from '@/constants/motion';
 
 type Segment = 'all' | 'doctors' | 'tests';
 const SEGMENTS: { label: string; value: Segment }[] = [
@@ -61,11 +64,19 @@ export default function ExploreTestsScreen() {
   const [selectedCategory, setSelectedCategory] = useState('');
 
   const [categories, setCategories] = useState<CatalogCategory[]>([]);
+  const [categoriesFailed, setCategoriesFailed] = useState(false);
+  const [categoriesKey, setCategoriesKey] = useState(0);
   const [products, setProducts] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [addingCode, setAddingCode] = useState<string | null>(null);
+  // The test whose last add failed; its card says so until the next tap.
+  const [addFailedCode, setAddFailedCode] = useState<string | null>(null);
+  // Bottom padding clears the floating cart bar, measured, so the last card is never under it.
+  const [cartBarHeight, setCartBarHeight] = useState(64);
+  const cartBarBottom = Math.max(insets.bottom, 16);
+  const listBottom = cartCount > 0 ? cartBarBottom + cartBarHeight + 16 : Math.max(insets.bottom, 16) + 8;
 
   const doctors = useQuery({ queryKey: ['consult', 'doctors', null], queryFn: () => consult.doctors(), enabled: consultOn });
   const specialties = useQuery({ queryKey: ['consult', 'specialties'], queryFn: consult.specialties, enabled: consultOn });
@@ -75,10 +86,23 @@ export default function ExploreTestsScreen() {
   const productType = segment === 'tests' ? selectedType : '';
   const productCategory = segment === 'tests' ? selectedCategory : '';
 
-  // Load categories
+  // Load categories; a failure says so with a retry instead of leaving the row out.
   useEffect(() => {
-    catalogApi.categories().then(setCategories).catch(() => {});
-  }, []);
+    let cancelled = false;
+    catalogApi
+      .categories()
+      .then((list) => {
+        if (cancelled) return;
+        setCategories(list);
+        setCategoriesFailed(false);
+      })
+      .catch(() => {
+        if (!cancelled) setCategoriesFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [categoriesKey]);
 
   // Fetch products with search/type/category filter
   useEffect(() => {
@@ -114,11 +138,13 @@ export default function ExploreTestsScreen() {
 
   const handleAddToCart = async (item: CatalogItem) => {
     hapticImpact(ImpactFeedbackStyle.Medium);
+    setAddFailedCode(null);
     try {
       setAddingCode(item.partnerCode);
-      await addToCart(item.partnerCode);
+      const ok = await addToCart(item.partnerCode);
+      if (!ok) setAddFailedCode(item.partnerCode);
     } catch {
-      // Handled
+      setAddFailedCode(item.partnerCode);
     } finally {
       setAddingCode(null);
     }
@@ -135,7 +161,7 @@ export default function ExploreTestsScreen() {
         key={item.id}
         testID={`product-${item.partnerCode}`}
         style={styles.card}
-        onPress={() => router.push({ pathname: '/tests/[code]', params: { code: item.partnerCode } })}>
+        onPress={() => pushOnce({ pathname: '/tests/[code]', params: { code: item.partnerCode } })}>
         <View style={styles.cardHeader}>
           <View style={styles.typeBadge}>
             <Text style={styles.typeBadgeText}>{item.type}</Text>
@@ -206,6 +232,11 @@ export default function ExploreTestsScreen() {
             </Pressable>
           )}
         </View>
+        {addFailedCode === item.partnerCode && addingCode !== item.partnerCode ? (
+          <Text style={styles.addError} accessibilityLiveRegion="polite" testID={`product-add-error-${item.partnerCode}`}>
+            Couldn’t add this test. Check your connection and tap Add again.
+          </Text>
+        ) : null}
       </Pressable>
     );
   };
@@ -214,12 +245,12 @@ export default function ExploreTestsScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Top Header */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={10} style={styles.backBtn}>
+        <Pressable onPress={() => safeBack()} hitSlop={10} style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Go back">
           <Text style={styles.backBtnText}>‹</Text>
         </Pressable>
         <Text style={styles.headerTitle}>Search</Text>
         <Pressable
-          onPress={() => router.push('/(tabs)/tests')}
+          onPress={() => pushOnce('/(tabs)/tests')}
           hitSlop={10}
           style={styles.cartIconBox}>
           <Text style={styles.cartIconText}>🛒</Text>
@@ -281,6 +312,16 @@ export default function ExploreTestsScreen() {
         </View>
 
         {/* Category Horizontal Filter */}
+        {categoriesFailed && categories.length === 0 ? (
+          <Pressable
+            testID="categories-retry"
+            style={styles.catWrap}
+            onPress={() => setCategoriesKey((k) => k + 1)}
+            accessibilityRole="button"
+            accessibilityLabel="Categories did not load. Try again">
+            <Text style={styles.catError}>Categories didn’t load. <Text style={styles.catRetry}>Try again</Text></Text>
+          </Pressable>
+        ) : null}
         {categories.length > 0 && (
           <View style={styles.catWrap}>
             <FlatList
@@ -307,7 +348,7 @@ export default function ExploreTestsScreen() {
         <AccreditationBanner />
 
         {/* Product List */}
-        {loading ? (
+        {loading && products.length === 0 ? (
           <View style={styles.listContent}>
             {[0, 1, 2, 3].map((i) => (
               <TestCardSkeleton key={i} />
@@ -335,7 +376,11 @@ export default function ExploreTestsScreen() {
             data={products}
             keyExtractor={(item) => item.id}
             renderItem={renderProduct}
-            contentContainerStyle={styles.listContent}
+            style={loading && styles.stale}
+            contentContainerStyle={[styles.listContent, { paddingBottom: listBottom }]}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            accessibilityState={{ busy: loading }}
           />
         )}
         </>
@@ -343,7 +388,9 @@ export default function ExploreTestsScreen() {
         <FlatList
           data={doctors.isLoading || doctors.error ? [] : matchedDoctors}
           keyExtractor={(d) => d.id}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[styles.listContent, { paddingBottom: listBottom }]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           ListHeaderComponent={
             <View style={styles.doctorsHead}>
               {specialties.data && specialties.data.length > 0 ? (
@@ -378,7 +425,10 @@ export default function ExploreTestsScreen() {
           }
         />
       ) : (
-        <ScrollView contentContainerStyle={styles.listContent} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[styles.listContent, { paddingBottom: listBottom }]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag">
           {matchedDoctors.length > 0 ? (
             <View style={styles.section}>
               <View style={styles.sectionHead}>
@@ -397,14 +447,14 @@ export default function ExploreTestsScreen() {
             </View>
           ) : null}
 
-          {loading ? (
+          {loading && products.length === 0 ? (
             <View style={styles.section}>
               {[0, 1].map((i) => (
                 <TestCardSkeleton key={i} />
               ))}
             </View>
           ) : products.length > 0 ? (
-            <View style={styles.section}>
+            <View style={[styles.section, loading && styles.stale]}>
               <View style={styles.sectionHead}>
                 <Text style={styles.sectionTitle} testID="section-tests">Lab Tests & Packages ({products.length})</Text>
                 <Pressable testID="view-all-tests" onPress={() => setSegment('tests')} hitSlop={8} accessibilityRole="button">
@@ -433,17 +483,21 @@ export default function ExploreTestsScreen() {
 
       {/* Floating Bottom Cart Bar */}
       {cartCount > 0 && (
-        <View style={[styles.floatingCart, { bottom: Math.max(insets.bottom, 16) }]}>
+        <Animated.View
+          entering={Motion.barIn}
+          exiting={Motion.barOut}
+          style={[styles.floatingCart, { bottom: cartBarBottom }]}
+          onLayout={(e) => setCartBarHeight(e.nativeEvent.layout.height)}>
           <View>
             <Text style={styles.floatingCount}>{cartCount} {cartCount === 1 ? 'item' : 'items'} in cart</Text>
             <Text style={styles.floatingSub}>Sample collection at home</Text>
           </View>
           <Pressable
             style={styles.floatingBtn}
-            onPress={() => router.push('/(tabs)/tests')}>
+            onPress={() => pushOnce('/(tabs)/tests')}>
             <Text style={styles.floatingBtnText}>View Cart ›</Text>
           </Pressable>
-        </View>
+        </Animated.View>
       )}
     </View>
   );
@@ -626,6 +680,15 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.primary,
   },
+  catError: {
+    fontSize: 12,
+    color: Colors.mutedForeground,
+    paddingVertical: 6,
+  },
+  catRetry: {
+    color: Colors.primary,
+    fontWeight: '700',
+  },
   catPillText: {
     fontSize: 12,
     fontWeight: '500',
@@ -637,7 +700,14 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: 16,
-    paddingBottom: 90,
+  },
+  stale: {
+    opacity: 0.55,
+  },
+  addError: {
+    marginTop: 8,
+    fontSize: 12,
+    color: Colors.destructive,
   },
   card: {
     backgroundColor: Colors.card,

@@ -16,6 +16,7 @@ import { formatIstDay } from '@/lib/consult/time';
 import type { PatientDocument } from '@/lib/consult/types';
 import { isSelfPerson } from '@/lib/health';
 import { gated } from '@/components/feature-gate';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 const PEOPLE_KEY = ['account', 'records-people'] as const;
 const docsKey = (personId: string) => ['account', 'records', personId] as const;
@@ -46,6 +47,7 @@ function MedicalRecordsScreen() {
   const [uploading, setUploading] = useState<{ done: number; of: number } | null>(null);
   const [notice, setNotice] = useState<{ text: string; settings?: boolean } | null>(null);
 
+  const pull = usePullRefresh(() => docs.refetch());
   if (list.isLoading) return <LoadingBlock label="Loading medical records" />;
   if (!list.data) {
     return (
@@ -151,7 +153,7 @@ function MedicalRecordsScreen() {
     <ScrollView
       style={styles.flex}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={docs.isRefetching && !docs.isLoading} onRefresh={() => void docs.refetch()} tintColor={Colors.primary} />}>
+      refreshControl={<RefreshControl {...pull} tintColor={Colors.primary} />}>
       <Text style={styles.intro}>
         Keep old prescriptions, discharge summaries and outside lab reports here. A doctor sees them only when you tick “Share health record” for a
         consultation, and only until {RECORD_ACCESS_DAYS} days after it.

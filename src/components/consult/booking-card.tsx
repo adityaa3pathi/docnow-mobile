@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Badge } from '@/components/consult/badge';
@@ -10,6 +9,7 @@ import { bookingTotalPaise } from '@/lib/consult/price';
 import { statusInfo } from '@/lib/consult/status';
 import { formatIstDateTime } from '@/lib/consult/time';
 import type { BookingView } from '@/lib/consult/types';
+import { pushOnce } from '@/lib/navigation';
 
 const REFUND_SHORT = { PENDING: 'Refund on its way', PROCESSED: 'Refund sent', FAILED: 'Refund with our team' } as const;
 
@@ -22,7 +22,7 @@ export function BookingCard({ booking, holdLive }: { booking: BookingView; holdL
   // A second button under the card's, not inside it (nested buttons confuse screen readers).
   const canChange = canChangeTime(booking);
   const open = (change: boolean) =>
-    router.push({ pathname: '/consult/booking/[id]', params: change ? { id: booking.consultationId, change: '1' } : { id: booking.consultationId } });
+    pushOnce({ pathname: '/consult/booking/[id]', params: change ? { id: booking.consultationId, change: '1' } : { id: booking.consultationId } });
   return (
     <View style={styles.card}>
       <Pressable style={styles.main} onPress={() => open(false)} accessibilityRole="button" accessibilityLabel={label}>

@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { ChipGroup, Field, LockedField } from '@/components/account/ui';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
@@ -20,6 +19,8 @@ import {
 import type { AccountProfile } from '@/lib/account/types';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/consult/api';
+import { safeBack } from '@/lib/navigation';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
 
 const PROFILE_KEY = ['account', 'profile'];
 
@@ -52,7 +53,7 @@ function ProfileForm({ profile }: { profile: AccountProfile }) {
             setProblem('');
             void queryClient.invalidateQueries({ queryKey: PROFILE_KEY });
             await reloadUser().catch(() => undefined);
-            router.back();
+            safeBack();
         },
         onError: (error) => setProblem(friendlyError(error, 'Could not save your profile. Please try again.')),
     });
@@ -71,10 +72,8 @@ function ProfileForm({ profile }: { profile: AccountProfile }) {
         setForm((current) => ({ ...current, [key]: value }));
 
     return (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+        <KeyboardScreen style={styles.flex}>
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-                {problem ? <Notice tone="error">{problem}</Notice> : null}
-
                 <Field
                     label="Full name"
                     value={form.name}
@@ -106,6 +105,8 @@ function ProfileForm({ profile }: { profile: AccountProfile }) {
                     note="This is the number you sign in with. Contact support to change it."
                 />
 
+                {/* Next to Save, where the tap was; the form above can be scrolled out of view. */}
+                {problem ? <Notice tone="error">{problem}</Notice> : null}
                 <ActionButton
                     label="Save changes"
                     busyLabel="Saving..."
@@ -114,7 +115,7 @@ function ProfileForm({ profile }: { profile: AccountProfile }) {
                     onPress={submit}
                 />
             </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardScreen>
     );
 }
 

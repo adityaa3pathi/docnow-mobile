@@ -8,6 +8,7 @@ import { offers } from '@/lib/checkout/api';
 import { liveOffers, offerLines } from '@/lib/checkout/offer-text';
 import { friendlyError } from '@/lib/consult/api';
 import { gated } from '@/components/feature-gate';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 /**
  * Offers (P14): where an offers push with the `docnow://offers` link lands. Lists the lab-test
@@ -16,6 +17,7 @@ import { gated } from '@/components/feature-gate';
 function OffersScreen() {
     const promos = useQuery({ queryKey: ['checkout', 'promos'], queryFn: offers.available, staleTime: 60_000 });
 
+    const pull = usePullRefresh(() => promos.refetch());
     if (promos.isLoading) return <LoadingBlock label="Loading offers" />;
     if (promos.error) {
         return (
@@ -30,7 +32,7 @@ function OffersScreen() {
     return (
         <ScrollView
             contentContainerStyle={styles.pad}
-            refreshControl={<RefreshControl refreshing={promos.isRefetching} onRefresh={() => void promos.refetch()} tintColor={Colors.primary} />}>
+            refreshControl={<RefreshControl {...pull} tintColor={Colors.primary} />}>
             {list.length === 0 ? (
                 <EmptyState title="No offers right now" body="New offers show up here. Lab test prices are already discounted on the app." />
             ) : (

@@ -8,6 +8,7 @@ import { ActionButton, Notice } from '@/components/doctor/ui';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import { friendlyError, people, type Person } from '@/lib/consult/api';
 import { sortPeople } from '@/lib/consult/people';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 const FAMILY_KEY = ['account', 'family'];
 
@@ -21,6 +22,7 @@ export default function FamilyScreen() {
         queryFn: async () => sortPeople(await people.list()),
     });
 
+    const pull = usePullRefresh(() => list.refetch());
     const remove = useMutation({
         mutationFn: (id: string) => people.remove(id),
         onSuccess: () => {
@@ -55,11 +57,7 @@ export default function FamilyScreen() {
             style={styles.flex}
             contentContainerStyle={styles.content}
             refreshControl={
-                <RefreshControl
-                    refreshing={list.isRefetching}
-                    onRefresh={() => void list.refetch()}
-                    tintColor={Colors.primary}
-                />
+                <RefreshControl {...pull} tintColor={Colors.primary} />
             }>
             <Text style={styles.intro}>
                 Anyone you add here can be picked when you book a test or a consultation.
