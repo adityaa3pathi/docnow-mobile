@@ -34,6 +34,7 @@ import {
 import { pickInitialAddress } from '@/lib/tests/address';
 import { useCart } from '@/lib/tests/cart-context';
 import type { Address, Cart, PromoValidationResult, Slot } from '@/lib/tests/types';
+import { safeBack } from '@/lib/navigation';
 
 export default function TestCheckoutScreen() {
   const insets = useSafeAreaInsets();
@@ -147,7 +148,7 @@ export default function TestCheckoutScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Top Bar */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={10} style={styles.backBtn}>
+        <Pressable onPress={() => safeBack('/(tabs)/tests')} hitSlop={10} style={styles.backBtn}>
           <Text style={styles.backBtnText}>‹</Text>
         </Pressable>
         <Text style={styles.headerTitle}>Review & Schedule Pickup</Text>

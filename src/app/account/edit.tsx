@@ -1,5 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 
@@ -20,6 +19,7 @@ import {
 import type { AccountProfile } from '@/lib/account/types';
 import { useAuth } from '@/lib/auth';
 import { friendlyError } from '@/lib/consult/api';
+import { safeBack } from '@/lib/navigation';
 
 const PROFILE_KEY = ['account', 'profile'];
 
@@ -52,7 +52,7 @@ function ProfileForm({ profile }: { profile: AccountProfile }) {
             setProblem('');
             void queryClient.invalidateQueries({ queryKey: PROFILE_KEY });
             await reloadUser().catch(() => undefined);
-            router.back();
+            safeBack();
         },
         onError: (error) => setProblem(friendlyError(error, 'Could not save your profile. Please try again.')),
     });

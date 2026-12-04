@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
 import { Trash } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
@@ -23,6 +22,7 @@ import { account } from '@/lib/account/api';
 import { walletBalanceText } from '@/lib/account/wallet';
 import { useAuth } from '@/lib/auth';
 import { hapticNotify, NotificationFeedbackType } from '@/lib/haptics';
+import { pushOnce } from '@/lib/navigation';
 
 function MenuRow({ icon, title, sub, value, onPress }: { icon: string; title: string; sub?: string; value?: string; onPress: () => void }) {
   return (
@@ -135,29 +135,29 @@ export default function ProfileScreen() {
         <Text style={styles.sectionHeading}>YOUR HEALTH ACTIVITY</Text>
         <View style={styles.menuGroup}>
           {consult ? (
-            <MenuRow icon="🩺" title="Doctor Consultations" sub="Upcoming appointments & video rooms" onPress={() => router.push('/consult/my')} />
+            <MenuRow icon="🩺" title="Doctor Consultations" sub="Upcoming appointments & video rooms" onPress={() => pushOnce('/consult/my')} />
           ) : null}
-          <MenuRow icon="🧪" title="Diagnostic Test Bookings" sub="Phlebotomist tracking & lab reports" onPress={() => router.push('/tests/bookings')} />
-          <MenuRow icon="📄" title="Lab Reports" sub="Every report, ready to open or share" onPress={() => router.push('/lab/reports')} />
+          <MenuRow icon="🧪" title="Diagnostic Test Bookings" sub="Phlebotomist tracking & lab reports" onPress={() => pushOnce('/tests/bookings')} />
+          <MenuRow icon="📄" title="Lab Reports" sub="Every report, ready to open or share" onPress={() => pushOnce('/lab/reports')} />
         </View>
 
         {/* Section 2: Family, addresses and account */}
         <Text style={styles.sectionHeading}>FAMILY & PREFERENCES</Text>
         <View style={styles.menuGroup}>
-          <MenuRow icon="👨‍👩‍👧‍👦" title="Family Members" sub="Add, edit, or remove patient profiles" onPress={() => router.push('/account/family')} />
+          <MenuRow icon="👨‍👩‍👧‍👦" title="Family Members" sub="Add, edit, or remove patient profiles" onPress={() => pushOnce('/account/family')} />
           {consult ? (
             <>
-              <MenuRow icon="❤️" title="Health Details" sub="Allergies, conditions, medicines, blood group" onPress={() => router.push('/account/health')} />
-              <MenuRow icon="🗂️" title="Medical Records" sub="Old prescriptions and reports, shared only when you choose" onPress={() => router.push('/account/records')} />
-              <MenuRow icon="📈" title="Vitals" sub="Blood pressure, sugar and periods" onPress={() => router.push('/account/vitals')} />
+              <MenuRow icon="❤️" title="Health Details" sub="Allergies, conditions, medicines, blood group" onPress={() => pushOnce('/account/health')} />
+              <MenuRow icon="🗂️" title="Medical Records" sub="Old prescriptions and reports, shared only when you choose" onPress={() => pushOnce('/account/records')} />
+              <MenuRow icon="📈" title="Vitals" sub="Blood pressure, sugar and periods" onPress={() => pushOnce('/account/vitals')} />
             </>
           ) : null}
           {consult || push_campaigns ? (
-            <MenuRow icon="🔔" title="Notifications" sub={notificationsSub} onPress={() => router.push('/account/notifications')} />
+            <MenuRow icon="🔔" title="Notifications" sub={notificationsSub} onPress={() => pushOnce('/account/notifications')} />
           ) : null}
-          <MenuRow icon="📍" title="Saved Addresses" sub="Where the sample collector comes" onPress={() => router.push('/account/addresses')} />
-          <MenuRow icon="✏️" title="Edit Profile" sub="Name, email, age and gender" onPress={() => router.push('/account/edit')} />
-          <MenuRow icon="🔑" title="Change Password" onPress={() => router.push('/account/password')} />
+          <MenuRow icon="📍" title="Saved Addresses" sub="Where the sample collector comes" onPress={() => pushOnce('/account/addresses')} />
+          <MenuRow icon="✏️" title="Edit Profile" sub="Name, email, age and gender" onPress={() => pushOnce('/account/edit')} />
+          <MenuRow icon="🔑" title="Change Password" onPress={() => pushOnce('/account/password')} />
         </View>
 
         {/* Section 3: Money and rewards */}
@@ -168,9 +168,9 @@ export default function ProfileScreen() {
             title="Wallet"
             sub="Balance and history"
             value={balance === undefined ? undefined : walletBalanceText(balance)}
-            onPress={() => router.push('/account/wallet')}
+            onPress={() => pushOnce('/account/wallet')}
           />
-          <MenuRow icon="🎁" title="Refer and Earn" sub="Share your code with friends" onPress={() => router.push('/account/referrals')} />
+          <MenuRow icon="🎁" title="Refer and Earn" sub="Share your code with friends" onPress={() => pushOnce('/account/referrals')} />
         </View>
 
         {/* Section 3: For Practitioners. While consult is off a doctor gets a note, not a dead link. */}
@@ -178,7 +178,7 @@ export default function ProfileScreen() {
           <>
             <Text style={styles.sectionHeading}>FOR PRACTITIONERS</Text>
             <View style={styles.menuGroup}>
-              <MenuRow icon="👨‍⚕️" title={doctorLabel} sub="Manage practice hours, leaves & consultations" onPress={() => router.push('/doctor' as any)} />
+              <MenuRow icon="👨‍⚕️" title={doctorLabel} sub="Manage practice hours, leaves & consultations" onPress={() => pushOnce('/doctor' as any)} />
             </View>
           </>
         ) : user?.role === 'DOCTOR' ? (
@@ -192,9 +192,9 @@ export default function ProfileScreen() {
 
         <Text style={styles.sectionHeading}>HELP</Text>
         <View style={styles.menuGroup}>
-          <MenuRow icon="💬" title="Help and Support" sub="Chat, call or write to us" onPress={() => router.push('/info/help')} />
-          {consult ? <MenuRow icon="⭐" title="Rate DocNow" sub="Tell us how we are doing" onPress={() => router.push('/account/rate')} /> : null}
-          <MenuRow icon="ℹ️" title="About DocNow" onPress={() => router.push('/info/about')} />
+          <MenuRow icon="💬" title="Help and Support" sub="Chat, call or write to us" onPress={() => pushOnce('/info/help')} />
+          {consult ? <MenuRow icon="⭐" title="Rate DocNow" sub="Tell us how we are doing" onPress={() => pushOnce('/account/rate')} /> : null}
+          <MenuRow icon="ℹ️" title="About DocNow" onPress={() => pushOnce('/info/about')} />
         </View>
 
         {/* Section 4: Trust & Compliance */}

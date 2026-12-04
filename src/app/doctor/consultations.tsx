@@ -10,6 +10,7 @@ import { useDoctorConsultations } from '@/hooks/use-doctor-consultations';
 import { friendlyError } from '@/lib/consult/api';
 import { groupByIstDay } from '@/lib/consult/doctorConsultations';
 import { badRange, isFiltered, PRESETS, presetRange, type HistoryFilters, type RangePreset } from '@/lib/consult/historyFilters';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 type Scope = 'upcoming' | 'past';
 
@@ -17,6 +18,7 @@ function List({ scope, filters }: { scope: Scope; filters: HistoryFilters }) {
   const upsideDown = badRange(filters);
   const q = useDoctorConsultations(scope, filters, !upsideDown);
 
+  const pull = usePullRefresh(() => q.refetch());
   if (upsideDown) {
     return <View style={styles.pad}><Notice tone="error">The From date must be on or before the To date.</Notice></View>;
   }
@@ -24,7 +26,7 @@ function List({ scope, filters }: { scope: Scope; filters: HistoryFilters }) {
   if (q.error && q.items.length === 0) {
     return <View style={styles.pad}><ErrorState message={friendlyError(q.error)} onRetry={() => void q.refetch()} /></View>;
   }
-  const refresh = <RefreshControl refreshing={q.isRefetching && !q.isFetchingNextPage} onRefresh={() => void q.refetch()} tintColor={Colors.primary} />;
+  const refresh = <RefreshControl {...pull} tintColor={Colors.primary} />;
   if (q.items.length === 0) {
     return (
       <ScrollView contentContainerStyle={styles.pad} refreshControl={refresh}>

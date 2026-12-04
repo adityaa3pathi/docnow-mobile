@@ -12,6 +12,7 @@ import { errorStatus, friendlyError } from '@/lib/consult/api';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';
 import { reportsApi } from '@/lib/tests/api';
 import { formatFileSize, reportDateLabel, reportFileName, reportTitle } from '@/lib/tests/reports';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 type Busy = 'view' | 'download' | 'share' | null;
 
@@ -45,6 +46,7 @@ export default function ReportScreen() {
     }
   }
 
+  const pull = usePullRefresh(() => query.refetch());
   if (query.isLoading) return <LoadingBlock label="Loading your report" />;
   if (!report) {
     const missing = errorStatus(query.error) === 404;
@@ -86,7 +88,7 @@ export default function ReportScreen() {
     <ScrollView
       style={styles.flex}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={query.isRefetching} onRefresh={() => void query.refetch()} tintColor={Colors.primary} />}>
+      refreshControl={<RefreshControl {...pull} tintColor={Colors.primary} />}>
       <Stack.Screen options={{ title: 'Lab Report' }} />
 
       <View style={styles.hero}>

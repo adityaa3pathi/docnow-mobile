@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
@@ -7,10 +6,13 @@ import { Colors, Radius, Space, Type } from '@/constants/theme';
 import { useLabBookings } from '@/hooks/use-lab-bookings';
 import { friendlyError } from '@/lib/consult/api';
 import { bookingsWithReports, formatSlotDate } from '@/lib/lab/bookings';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
+import { pushOnce } from '@/lib/navigation';
 
 export default function LabReportsScreen() {
-    const { data, error, isLoading, isRefetching, refetch } = useLabBookings();
+    const { data, error, isLoading, refetch } = useLabBookings();
 
+    const pull = usePullRefresh(() => refetch());
     if (isLoading) return <LoadingBlock label="Loading your reports" />;
     if (error) {
         return (
@@ -27,7 +29,7 @@ export default function LabReportsScreen() {
             style={styles.flex}
             contentContainerStyle={styles.content}
             refreshControl={
-                <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={Colors.primary} />
+                <RefreshControl {...pull} tintColor={Colors.primary} />
             }>
             {bookings.length === 0 ? (
                 <EmptyState
@@ -39,7 +41,7 @@ export default function LabReportsScreen() {
                 <View key={booking.id} style={styles.card}>
                     <Pressable
                         style={styles.header}
-                        onPress={() => router.push({ pathname: '/lab/booking/[id]', params: { id: booking.id } })}
+                        onPress={() => pushOnce({ pathname: '/lab/booking/[id]', params: { id: booking.id } })}
                         accessibilityRole="button"
                         accessibilityLabel={`Open the booking for ${booking.items.join(', ')}, ${formatSlotDate(booking.slotDate)}`}>
                         <Text style={styles.tests}>{booking.items.length > 0 ? booking.items.join(', ') : 'Lab tests'}</Text>

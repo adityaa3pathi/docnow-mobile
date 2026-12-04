@@ -30,6 +30,7 @@ import { formatIstDay, formatIstTime, serverNow } from '@/lib/consult/time';
 import { reportsApi } from '@/lib/tests/api';
 import type { DoctorConsultationRecord, JoinResponse } from '@/lib/consult/types';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 type Note = { tone: 'info' | 'success' | 'warning' | 'error'; text: string };
 
@@ -144,6 +145,7 @@ export default function DoctorConsultationScreen() {
   });
   const record = query.data;
   const { refetch } = query;
+  const pull = usePullRefresh(() => refetch());
 
   useAppActive(() => void refetch());
 
@@ -252,7 +254,7 @@ export default function DoctorConsultationScreen() {
       style={styles.flex}
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
-      refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isLoading} onRefresh={() => void refetch()} tintColor={Colors.primary} />}>
+      refreshControl={<RefreshControl {...pull} tintColor={Colors.primary} />}>
       {screen}
 
       <View style={styles.header}>

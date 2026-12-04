@@ -1,5 +1,4 @@
 import { useMutation } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native';
 
@@ -10,6 +9,7 @@ import { account } from '@/lib/account/api';
 import { PASSWORD_HINT } from '@/lib/account/auth-forms';
 import { validatePasswordChange, type PasswordForm } from '@/lib/account/profile-forms';
 import { friendlyError } from '@/lib/consult/api';
+import { safeBack } from '@/lib/navigation';
 
 const empty: PasswordForm = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
@@ -80,7 +80,7 @@ export default function ChangePasswordScreen() {
                     busy={change.isPending}
                     onPress={submit}
                 />
-                {done ? <ActionButton label="Done" variant="soft" onPress={() => router.back()} /> : null}
+                {done ? <ActionButton label="Done" variant="soft" onPress={() => safeBack()} /> : null}
             </ScrollView>
         </KeyboardAvoidingView>
     );

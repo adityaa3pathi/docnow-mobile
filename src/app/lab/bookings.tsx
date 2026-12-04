@@ -7,6 +7,7 @@ import { useLabBookings } from '@/hooks/use-lab-bookings';
 import { friendlyError } from '@/lib/consult/api';
 import { groupLabBookings } from '@/lib/lab/bookings';
 import type { LabBooking } from '@/lib/lab/types';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 function Group({ title, items }: { title: string; items: LabBooking[] }) {
     if (items.length === 0) return null;
@@ -19,8 +20,9 @@ function Group({ title, items }: { title: string; items: LabBooking[] }) {
 }
 
 export default function LabBookingsScreen() {
-    const { data, error, isLoading, isRefetching, refetch } = useLabBookings();
+    const { data, error, isLoading, refetch } = useLabBookings();
 
+    const pull = usePullRefresh(() => refetch());
     if (isLoading) return <LoadingBlock label="Loading your lab bookings" />;
     if (error) {
         return (
@@ -38,7 +40,7 @@ export default function LabBookingsScreen() {
             style={styles.flex}
             contentContainerStyle={styles.content}
             refreshControl={
-                <RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={Colors.primary} />
+                <RefreshControl {...pull} tintColor={Colors.primary} />
             }>
             {empty ? (
                 <EmptyState title="No lab bookings yet" body="When you book a lab test, it will show up here." />

@@ -19,6 +19,7 @@ import { hapticNotify, NotificationFeedbackType } from '@/lib/haptics';
 import { catalogApi } from '@/lib/tests/api';
 import { useCart } from '@/lib/tests/cart-context';
 import type { CatalogItem } from '@/lib/tests/types';
+import { safeBack } from '@/lib/navigation';
 
 export default function TestDetailScreen() {
   const insets = useSafeAreaInsets();
@@ -90,7 +91,7 @@ export default function TestDetailScreen() {
             actionLabel="Browse All Tests"
             onAction={() => router.replace({ pathname: '/tests/explore', params: { segment: 'tests' } })}
             secondaryLabel="Go Back"
-            onSecondaryAction={() => router.back()}
+            onSecondaryAction={() => safeBack()}
           />
         )}
       </View>
@@ -108,7 +109,7 @@ export default function TestDetailScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Top Bar */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={10} style={styles.backBtn}>
+        <Pressable onPress={() => safeBack()} hitSlop={10} style={styles.backBtn}>
           <Text style={styles.backBtnText}>‹</Text>
         </Pressable>
         <Text style={styles.headerTitle} numberOfLines={1}>

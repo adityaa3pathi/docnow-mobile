@@ -10,6 +10,7 @@ import { consult, friendlyError } from '@/lib/consult/api';
 import { groupBookings } from '@/lib/consult/bookingFlow';
 import { serverNow } from '@/lib/consult/time';
 import type { BookingView } from '@/lib/consult/types';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 function Group({ title, items, holdLive }: { title: string; items: BookingView[]; holdLive?: boolean }) {
   if (items.length === 0) return null;
@@ -22,13 +23,14 @@ function Group({ title, items, holdLive }: { title: string; items: BookingView[]
 }
 
 export default function MyConsultations() {
-  const { data, error, isLoading, isRefetching, refetch } = useQuery({
+  const { data, error, isLoading, refetch } = useQuery({
     queryKey: ['consult', 'bookings'],
     queryFn: consult.bookings,
     // A booking changed on another screen should not show stale here.
     staleTime: 0,
   });
 
+  const pull = usePullRefresh(() => refetch());
   if (isLoading) return <LoadingBlock label="Loading your consultations" />;
   if (error) {
     return (
@@ -53,7 +55,7 @@ export default function MyConsultations() {
     <ScrollView
       style={styles.flex}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={isRefetching} onRefresh={() => void refetch()} tintColor={Colors.primary} />}>
+      refreshControl={<RefreshControl {...pull} tintColor={Colors.primary} />}>
       <Group title="Upcoming" items={groups.upcoming} />
       <Group title="Waiting for payment" items={groups.unpaid} holdLive />
       <Group title="Past" items={groups.past} />

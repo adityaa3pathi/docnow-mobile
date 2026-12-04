@@ -1,4 +1,4 @@
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
@@ -7,6 +7,7 @@ import { Colors } from '@/constants/theme';
 import { useDoctorMe } from '@/hooks/use-doctor-me';
 import { friendlyError } from '@/lib/consult/api';
 import { doctorScreen } from '@/lib/consult/doctorStatus';
+import { safeBack } from '@/lib/navigation';
 
 /** The doctor area is part of consult: off for this person, a deep link lands on Not available. */
 const consultGate = gateScreens('consult');
@@ -19,7 +20,7 @@ export default function DoctorLayout() {
     return (
       <View style={styles.pad}>
         <ErrorState message={friendlyError(error)} onRetry={() => void refetch()} />
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
+        <Pressable onPress={() => safeBack('/(tabs)/profile')} accessibilityRole="button" accessibilityLabel="Go back" style={styles.back}>
           <Text style={styles.backText}>Go back</Text>
         </Pressable>
       </View>

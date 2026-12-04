@@ -9,6 +9,7 @@ import { doctor, friendlyError } from '@/lib/consult/api';
 import { doctorStatusLabel } from '@/lib/consult/doctorConsultations';
 import { formatIstDateTime } from '@/lib/consult/time';
 import { followUpLine } from '@/lib/consult/followUp';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 const TYPE_LABEL = { VIDEO: 'Video', AUDIO: 'Audio', CHAT: 'Chat' } as const;
 
@@ -17,6 +18,7 @@ export default function DoctorPatientScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const q = useQuery({ queryKey: ['doctor', 'patient', id], queryFn: () => doctor.patient(id!), enabled: !!id });
 
+  const pull = usePullRefresh(() => q.refetch());
   if (q.isLoading) return <LoadingBlock label="Loading patient" />;
   if (!q.data) {
     return (
@@ -30,7 +32,7 @@ export default function DoctorPatientScreen() {
     <ScrollView
       style={styles.flex}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={Colors.primary} />}>
+      refreshControl={<RefreshControl {...pull} tintColor={Colors.primary} />}>
       <View style={styles.card}>
         <Text style={styles.title} accessibilityRole="header">{patient.name}</Text>
         <Text style={styles.small}>{patient.age} years · {patient.gender}</Text>

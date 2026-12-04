@@ -1,4 +1,3 @@
-import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -6,6 +5,7 @@ import { CityLandmarkIcon, landmarkTitle } from '@/components/location/city-land
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import { filterCities, showsTopCities, TOP_CITIES } from '@/lib/location/cities';
 import { useLocationCity } from '@/lib/location/context';
+import { safeBack } from '@/lib/navigation';
 
 export default function CityScreen() {
   const { selectedCity, updateCity } = useLocationCity();
@@ -16,7 +16,7 @@ export default function CityScreen() {
 
   const choose = (city: string) => {
     updateCity(city);
-    router.back();
+    safeBack();
   };
 
   return (

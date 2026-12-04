@@ -18,6 +18,7 @@ import { errorMessage } from '@/lib/api';
 import { formatRupees } from '@/lib/consult/format';
 import { bookingsApi, invoicesApi } from '@/lib/tests/api';
 import type { TestBooking } from '@/lib/tests/types';
+import { safeBack } from '@/lib/navigation';
 
 export default function TestBookingsScreen() {
   const insets = useSafeAreaInsets();
@@ -231,7 +232,7 @@ export default function TestBookingsScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={10} style={styles.backBtn}>
+        <Pressable onPress={() => safeBack('/(tabs)/profile')} hitSlop={10} style={styles.backBtn}>
           <Text style={styles.backBtnText}>‹</Text>
         </Pressable>
         <Text style={styles.headerTitle}>My Diagnostic Bookings</Text>

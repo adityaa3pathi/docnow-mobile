@@ -3,6 +3,7 @@ import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native
 import { ReviewList, Stars, useReviewPages } from '@/components/consult/reviews';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import { doctor } from '@/lib/consult/api';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 /** The doctor's own reviews, read-only (P11): no patient names, and nothing here can change them. */
 export default function DoctorReviewsScreen() {
@@ -11,12 +12,13 @@ export default function DoctorReviewsScreen() {
   // page matches the count the list pages against.
   const summary = reviews.query.data?.pages.at(-1);
   const { query } = reviews;
+  const pull = usePullRefresh(() => query.refetch());
 
   return (
     <ScrollView
       style={styles.flex}
       contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={query.isRefetching && !query.isFetchingNextPage} onRefresh={() => void query.refetch()} tintColor={Colors.primary} />}>
+      refreshControl={<RefreshControl {...pull} tintColor={Colors.primary} />}>
       <Text style={styles.intro}>What patients said after their consultation. Reviews are anonymous and cannot be edited or removed from here.</Text>
       {summary && summary.total > 0 && summary.average !== null ? (
         <View

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { router } from 'expo-router';
 
 import { cleanup, flush, render } from '@/test-utils/render';
+import { resetNavGuard } from '@/lib/navigation';
 import ProfileScreen from '@/app/(tabs)/profile';
 
 // The server call and the cleanup after it live in lib/auth (deleteAccount, tested in auth.cleanup.test).
@@ -101,6 +102,7 @@ describe('Profile: account screens', () => {
     for (const [title, path] of rows) {
       const row = document.querySelector<HTMLElement>(`[aria-label^="${title}"]`);
       if (!row) throw new Error(`No row "${title}"`);
+      resetNavGuard(); // each row is its own tap, not a double tap
       await act(async () => row.click());
       expect(router.push).toHaveBeenLastCalledWith(path);
     }

@@ -13,9 +13,11 @@ import {
     walletEntryView,
 } from '@/lib/account/wallet';
 import { friendlyError } from '@/lib/consult/api';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 export default function WalletScreen() {
     const wallet = useQuery({ queryKey: ['account', 'wallet'], queryFn: account.wallet });
+    const pull = usePullRefresh(() => wallet.refetch());
 
     if (wallet.isLoading) return <LoadingBlock label="Loading your wallet" />;
     if (wallet.error) {
@@ -34,11 +36,7 @@ export default function WalletScreen() {
             style={styles.flex}
             contentContainerStyle={styles.content}
             refreshControl={
-                <RefreshControl
-                    refreshing={wallet.isRefetching}
-                    onRefresh={() => void wallet.refetch()}
-                    tintColor={Colors.primary}
-                />
+                <RefreshControl {...pull} tintColor={Colors.primary} />
             }>
             <View style={styles.balanceCard}>
                 <Text style={styles.balanceLabel}>Wallet balance</Text>

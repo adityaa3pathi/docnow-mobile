@@ -20,9 +20,11 @@ import {
     rewardView,
 } from '@/lib/account/referral';
 import { friendlyError } from '@/lib/consult/api';
+import { usePullRefresh } from '@/hooks/use-pull-refresh';
 
 export default function ReferralsScreen() {
     const centre = useQuery({ queryKey: ['account', 'referrals'], queryFn: account.referrals });
+    const pull = usePullRefresh(() => centre.refetch());
 
     if (centre.isLoading) return <LoadingBlock label="Loading your referral code" />;
     if (centre.error || !centre.data) {
@@ -46,11 +48,7 @@ export default function ReferralsScreen() {
             style={styles.flex}
             contentContainerStyle={styles.content}
             refreshControl={
-                <RefreshControl
-                    refreshing={centre.isRefetching}
-                    onRefresh={() => void centre.refetch()}
-                    tintColor={Colors.primary}
-                />
+                <RefreshControl {...pull} tintColor={Colors.primary} />
             }>
             <Text style={styles.intro}>{REFERRAL_INTRO}</Text>
 
