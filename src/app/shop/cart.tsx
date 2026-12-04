@@ -48,6 +48,7 @@ import { friendlyError, people as peopleApi } from '@/lib/consult/api';
 import { sortPeople } from '@/lib/consult/people';
 import { istDayKey, istDayKeyPlus } from '@/lib/lab/bookings';
 import { openCheckout } from '@/lib/razorpay';
+import { reportError } from '@/lib/report';
 
 const DAYS_AHEAD = 7;
 
@@ -221,7 +222,8 @@ export default function CartScreen() {
             try {
                 const reply = await payments.verify({ bookingId: step.bookingId, ...outcome.payment });
                 verified = verifiedOutcome(reply.status);
-            } catch {
+            } catch (e) {
+                reportError(e, { area: 'payment', tags: { flow: 'shop', stage: 'verify' } });
                 // A failed verify says nothing about the payment; the result screen asks the server.
             }
             await settle(step.bookingId, slotId, { verified });

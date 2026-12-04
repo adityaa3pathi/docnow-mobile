@@ -12,6 +12,7 @@ import { clearActiveBooking, forgetKeys, loadActiveBooking, loadCheckoutOpened, 
 import { secondsUntil, serverNow } from '@/lib/consult/time';
 import type { BookingView, VerifyOutcome } from '@/lib/consult/types';
 import { openCheckout, type PaymentResult } from '@/lib/razorpay';
+import { reportError } from '@/lib/report';
 import { useAppActive } from './use-app-active';
 
 const DISMISS_RECHECK_MS = [3000, 4000];
@@ -182,6 +183,7 @@ export function useBookingFlow(id: string, enabled: boolean) {
         const out = await consult.verify(id, res);
         if (alive.current) setHint(out.outcome);
       } catch (e) {
+        reportError(e, { area: 'payment', tags: { flow: 'consult', stage: 'verify' } });
         // A 5xx or timeout says nothing, so the poll decides. A 4xx is the server's answer: this
         // payment will never confirm, so say why instead of "confirming" for ten minutes.
         const status = errorStatus(e);

@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
 import { openCheckout } from '@/lib/razorpay';
+import { reportError } from '@/lib/report';
 import { cartApi, paymentsApi } from '@/lib/tests/api';
 import type { Address, PromoValidationResult, Slot } from '@/lib/tests/types';
 
@@ -86,12 +87,17 @@ export function useTestCheckout() {
       }
 
       // 5. Verify payment signature with server
-      await paymentsApi.verify({
-        bookingId: initRes.bookingId,
-        razorpay_payment_id: outcome.payment.razorpay_payment_id,
-        razorpay_order_id: outcome.payment.razorpay_order_id,
-        razorpay_signature: outcome.payment.razorpay_signature,
-      });
+      try {
+        await paymentsApi.verify({
+          bookingId: initRes.bookingId,
+          razorpay_payment_id: outcome.payment.razorpay_payment_id,
+          razorpay_order_id: outcome.payment.razorpay_order_id,
+          razorpay_signature: outcome.payment.razorpay_signature,
+        });
+      } catch (verifyError) {
+        reportError(verifyError, { area: 'payment', tags: { flow: 'tests', stage: 'verify' } });
+        throw verifyError;
+      }
 
       // 6. Clear cart upon confirmed verification
       await cartApi.clear().catch(() => {});

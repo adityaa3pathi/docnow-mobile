@@ -27,6 +27,7 @@ import {
     unregisterPushToken,
 } from './notifications';
 import { clearPushRegistration } from './push-registration';
+import { reportError, reportIssue } from './report';
 
 const platform = vi.hoisted(() => ({ OS: 'android' as 'android' | 'ios' | 'web' }));
 const store = vi.hoisted(() => new Map<string, string>());
@@ -46,6 +47,8 @@ vi.mock('expo-constants', () => ({
 }));
 
 vi.mock('@/lib/api', () => ({ api: { post: vi.fn(), delete: vi.fn() } }));
+
+vi.mock('@/lib/report', () => ({ reportError: vi.fn(), reportIssue: vi.fn() }));
 
 vi.mock('expo-notifications', () => ({
     AndroidImportance: { DEFAULT: 5, HIGH: 6, MAX: 7 },
@@ -368,6 +371,51 @@ describe('push token registration', () => {
         expect(await registerPushToken('user-1')).toBe('failed');
         expect(store.size).toBe(0);
         expect(await registerPushToken('user-1')).toBe('registered');
+    });
+});
+
+describe('reporting registrations that did not go through', () => {
+    beforeEach(() => {
+        vi.mocked(reportError).mockClear();
+        vi.mocked(reportIssue).mockClear();
+    });
+
+    it("reports 'unavailable' without permission as a note, once per run, without changing the result", async () => {
+        vi.mocked(Notifications.getPermissionsAsync).mockResolvedValue(notGranted(false));
+        expect(await registerPushToken('user-1')).toBe('unavailable');
+        expect(reportIssue).toHaveBeenCalledWith(expect.any(String), {
+            area: 'push',
+            level: 'info',
+            tags: { push_result: 'unavailable', push_reason: 'permission_denied' },
+            once: 'push-unavailable-denied',
+        });
+    });
+
+    it("reports 'failed' when the server refuses the token", async () => {
+        const error = new Error('Request failed with status code 500');
+        vi.mocked(api.post).mockRejectedValueOnce(error);
+        expect(await registerPushToken('user-1')).toBe('failed');
+        expect(reportError).toHaveBeenCalledWith(error, expect.objectContaining({ area: 'push', tags: { push_result: 'failed', push_reason: 'server' } }));
+    });
+
+    it("reports 'failed' when Expo will not issue a token", async () => {
+        vi.mocked(Notifications.getExpoPushTokenAsync).mockRejectedValueOnce(new Error('no FCM'));
+        expect(await registerPushToken('user-1')).toBe('failed');
+        expect(reportError).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ tags: { push_result: 'failed', push_reason: 'expo_token' } }));
+    });
+
+    it('reports nothing when registration works or nothing changed', async () => {
+        expect(await registerPushToken('user-1')).toBe('registered');
+        expect(await registerPushToken('user-1')).toBe('unchanged');
+        expect(reportError).not.toHaveBeenCalled();
+        expect(reportIssue).not.toHaveBeenCalled();
+    });
+
+    it('reports a sign-out that could not unregister, and sign-out still completes', async () => {
+        await registerPushToken('user-1');
+        vi.mocked(api.delete).mockRejectedValue(new Error('Network Error'));
+        expect(await unregisterPushToken()).toBe('failed');
+        expect(reportError).toHaveBeenCalledWith(expect.any(Error), expect.objectContaining({ tags: { push_result: 'failed', push_reason: 'unregister' } }));
     });
 });
 

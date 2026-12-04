@@ -5,6 +5,7 @@
 import * as SecureStore from 'expo-secure-store';
 
 import { api } from '@/lib/api';
+import { reportError } from '@/lib/report';
 
 const REGISTRATION_KEY = 'docnow_push_registration';
 const UNREGISTER_TIMEOUT_MS = 5_000;
@@ -73,7 +74,9 @@ export async function unregisterPushToken(): Promise<'removed' | 'none' | 'faile
     try {
         await api.delete('/api/profile/push-token', { data: { token: reg.token }, timeout: UNREGISTER_TIMEOUT_MS });
         return 'removed';
-    } catch {
+    } catch (e) {
+        // Sign-out goes on; the server may keep notifying this phone until the next account registers.
+        reportError(e, { area: 'push', level: 'warning', tags: { push_result: 'failed', push_reason: 'unregister' } });
         return 'failed';
     } finally {
         await clearPushRegistration();

@@ -15,6 +15,11 @@ export interface Props {
   consultationId?: string;
   otherPartyName?: string;
   onLeave: () => void;
+  /**
+   * Closes the call screen after a crash inside the call. Unlike onLeave it must not end the
+   * consultation (the doctor's leave can mark the visit complete). Defaults to onLeave.
+   */
+  onClose?: () => void;
   /** Doctor tools shown in a collapsible sheet during the call (e.g. the prescription pad). */
   renderTools?: (tools: RoomTools) => React.ReactNode;
   toolsLabel?: string;

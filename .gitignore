@@ -43,3 +43,6 @@ example
 /android
 
 .env
+
+# Sentry (the auth token is an EAS secret; locally it may live here, never in git)
+.env.sentry-build-plugin
