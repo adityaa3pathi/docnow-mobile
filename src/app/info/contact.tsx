@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ContactRow } from '@/components/info/info-blocks';
 import { CityField, Field, SubmitButton } from '@/components/info/form-field';
@@ -16,6 +16,7 @@ import {
   SUPPORT_PHONE_LINK,
 } from '@/lib/info/support-config';
 import { friendlyError } from '@/lib/consult/api';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
 
 export default function ContactScreen() {
   const [form, setForm] = useState<CallbackForm>(EMPTY_CALLBACK);
@@ -38,7 +39,7 @@ export default function ContactScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardScreen style={styles.screen}>
       <ScrollView contentContainerStyle={styles.wrap} keyboardShouldPersistTaps="handled">
         <Text style={styles.title} accessibilityRole="header">
           {CONTACT_TITLE}
@@ -85,7 +86,7 @@ export default function ContactScreen() {
           <SubmitButton label="Request a callback" busy={request.isPending} onPress={submit} />
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }
 

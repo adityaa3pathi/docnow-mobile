@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
 
 import { PasswordField } from '@/components/account/ui';
 import { ActionButton, Notice } from '@/components/doctor/ui';
@@ -10,6 +10,7 @@ import { PASSWORD_HINT } from '@/lib/account/auth-forms';
 import { validatePasswordChange, type PasswordForm } from '@/lib/account/profile-forms';
 import { friendlyError } from '@/lib/consult/api';
 import { safeBack } from '@/lib/navigation';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
 
 const empty: PasswordForm = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
@@ -42,7 +43,7 @@ export default function ChangePasswordScreen() {
     const field = (key: keyof PasswordForm) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
 
     return (
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
+        <KeyboardScreen style={styles.flex}>
             <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
                 <Text style={styles.intro}>
                     Your other devices stay signed in. Use log out of all devices if you want them signed out.
@@ -82,7 +83,7 @@ export default function ChangePasswordScreen() {
                 />
                 {done ? <ActionButton label="Done" variant="soft" onPress={() => safeBack()} /> : null}
             </ScrollView>
-        </KeyboardAvoidingView>
+        </KeyboardScreen>
     );
 }
 

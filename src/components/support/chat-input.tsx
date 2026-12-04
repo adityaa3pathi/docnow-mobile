@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Keyboard, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 
@@ -7,6 +8,17 @@ export const MAX_CHARS = 2000;
 
 export function ChatInput({ onSend, busy }: { onSend: (text: string) => void; busy: boolean }) {
   const [text, setText] = useState('');
+  // Clear of the home indicator when the keyboard is down; when it is up the keyboard covers that area.
+  const insets = useSafeAreaInsets();
+  const [keyboardUp, setKeyboardUp] = useState(false);
+  useEffect(() => {
+    const show = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow', () => setKeyboardUp(true));
+    const hide = Keyboard.addListener(Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide', () => setKeyboardUp(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
   const over = text.length > MAX_CHARS;
   const ready = text.trim().length > 0 && !busy && !over;
 
@@ -17,7 +29,7 @@ export function ChatInput({ onSend, busy }: { onSend: (text: string) => void; bu
   };
 
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, !keyboardUp && { paddingBottom: Math.max(insets.bottom, Space[3]) }]}>
       <View style={styles.row}>
         <TextInput
           value={text}
@@ -26,7 +38,8 @@ export function ChatInput({ onSend, busy }: { onSend: (text: string) => void; bu
           placeholderTextColor={Colors.inkSubtle}
           style={styles.input}
           multiline
-          editable={!busy}
+          // Stays editable while a reply is on its way, so the keyboard stays up between messages;
+          // Send is what waits.
           accessibilityLabel="Your message"
           accessibilityHint="Type a question for the support assistant"
         />

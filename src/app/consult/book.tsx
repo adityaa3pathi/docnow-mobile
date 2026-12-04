@@ -25,6 +25,7 @@ import { forgetKey, keyFor, loadActiveBooking, saveActiveBooking } from '@/lib/c
 import { serverNow } from '@/lib/consult/time';
 import type { ConsultPromoQuote, DoctorPublicProfile, Slot } from '@/lib/consult/types';
 import { allergyState, isSelfPerson } from '@/lib/health';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
 
 export default function BookScreen() {
   // A follow-up (P12) is booked for the same person as the visit it follows.
@@ -261,111 +262,114 @@ export default function BookScreen() {
     ? 'Your time is held for a few minutes while you pay.'
     : fromWallet ? 'Paid from your DocNow wallet. Confirmed at once.' : 'Covered by your promo code. Confirmed at once.';
   return (
-    <ScrollView contentContainerStyle={styles.content} style={styles.flex}>
-      <Text style={styles.h1} accessibilityRole="header">Review and pay</Text>
-      <BookingSummary
-        doctorName={doctor.displayName}
-        specialty={doctor.specialty.name}
-        startsAt={slot.startsAt}
-        endsAt={slot.endsAt}
-        lines={priceLines(price, formatPaise, promo?.code)}
-        amountLabel={reduced ? 'To pay now' : 'Fee'}
-        amount={formatPaise(price.payPaise)}
-      />
-
-      <PromoBox
-        doctorId={doctor.id}
-        slotId={slot.id}
-        applied={promo}
-        onChange={setPromo}
-        disabled={busy || walletLocked}
-        onCheckingChange={setPromoChecking}
-        refreshKey={offersVersion}
-      />
-
-      {walletUsable ? (
-        <View style={styles.wallet}>
-          <WalletToggle balancePaise={walletBalancePaise ?? 0} checked={useWallet} onChange={setUseWallet} price={price} disabled={busy || walletLocked} />
-        </View>
-      ) : null}
-      {walletLocked ? <Text style={styles.sub}>Your last try may still be going through, so try again with the same choice.</Text> : null}
-
-      <View style={styles.card}>
-        <PersonPicker people={people} value={personId} onChange={setPersonId} onAdd={() => setAddOpen(true)} />
-      </View>
-
-      {askAllergies && person ? (
-        <View style={styles.card} testID="book-allergies">
-          <Text style={styles.h2} accessibilityRole="header">Do you have any allergies?</Text>
-          <Text style={styles.sub}>The doctor checks this before prescribing.</Text>
-          <HealthDetailsForm
-            key={person.id}
-            person={person}
-            mode="allergies"
-            saveLabel="Save allergies"
-            onSkip={() => {
-              setAllergyDraft(false);
-              setSkippedAllergies((cur) => [...cur, person.id]);
-            }}
-            onDirtyChange={setAllergyDraft}
-            onSaved={(saved) => {
-              setAllergyDraft(false);
-              setPeople((cur) => (cur ? cur.map((p) => (p.id === saved.id ? { ...p, ...saved } : p)) : cur));
-            }}
-          />
-        </View>
-      ) : null}
-
-      {forFamily && person && intake ? (
-        <FamilyIntakeSheet
-          person={person}
-          value={intake}
-          onChange={(update) => setIntakes((cur) => ({ ...cur, [person.id]: update(cur[person.id] ?? intakeFromPerson(person)) }))}
-        />
-      ) : null}
-
-      {person ? (
-        <ShareRecordToggle
+    // Promo code and notes sit low on this page: keep them above the keyboard.
+    <KeyboardScreen style={styles.flex}>
+      <ScrollView contentContainerStyle={styles.content} style={styles.flex} keyboardShouldPersistTaps="handled">
+        <Text style={styles.h1} accessibilityRole="header">Review and pay</Text>
+        <BookingSummary
           doctorName={doctor.displayName}
-          forName={isSelfPerson(person) ? undefined : person.name}
-          checked={shareRecord}
-          onChange={(on) => setSharedFor((cur) => ({ ...cur, [person.id]: on }))}
-          // A retry replays the unsettled try with the answer it was sent with: no change till then.
-          disabled={busy || lockedFor === person.id || shareHeldFor === person.id}
+          specialty={doctor.specialty.name}
+          startsAt={slot.startsAt}
+          endsAt={slot.endsAt}
+          lines={priceLines(price, formatPaise, promo?.code)}
+          amountLabel={reduced ? 'To pay now' : 'Fee'}
+          amount={formatPaise(price.payPaise)}
         />
-      ) : null}
 
-      {problem ? (
-        <View style={styles.problem} accessibilityRole="alert">
-          <Text style={styles.problemText}>{problem.message}</Text>
-          {problem.myLink ? (
-            <Pressable onPress={() => router.push('/consult/my')} accessibilityRole="link" accessibilityLabel="Go to My consultations">
-              <Text style={styles.problemLink}>Go to My consultations</Text>
-            </Pressable>
-          ) : null}
+        <PromoBox
+          doctorId={doctor.id}
+          slotId={slot.id}
+          applied={promo}
+          onChange={setPromo}
+          disabled={busy || walletLocked}
+          onCheckingChange={setPromoChecking}
+          refreshKey={offersVersion}
+        />
+
+        {walletUsable ? (
+          <View style={styles.wallet}>
+            <WalletToggle balancePaise={walletBalancePaise ?? 0} checked={useWallet} onChange={setUseWallet} price={price} disabled={busy || walletLocked} />
+          </View>
+        ) : null}
+        {walletLocked ? <Text style={styles.sub}>Your last try may still be going through, so try again with the same choice.</Text> : null}
+
+        <View style={styles.card}>
+          <PersonPicker people={people} value={personId} onChange={setPersonId} onAdd={() => setAddOpen(true)} />
         </View>
-      ) : null}
 
-      <Pressable
-        style={[styles.button, payBlocked && styles.disabled]}
-        disabled={payBlocked}
-        onPress={pay}
-        accessibilityRole="button"
-        accessibilityLabel={busy ? busyLabel : payLabel}
-        accessibilityState={{ disabled: payBlocked, busy }}>
-        {busy ? <ActivityIndicator color={Colors.primaryForeground} /> : <Text style={styles.buttonText}>{payLabel}</Text>}
-      </Pressable>
-      <Text style={styles.note}>{note}</Text>
+        {askAllergies && person ? (
+          <View style={styles.card} testID="book-allergies">
+            <Text style={styles.h2} accessibilityRole="header">Do you have any allergies?</Text>
+            <Text style={styles.sub}>The doctor checks this before prescribing.</Text>
+            <HealthDetailsForm
+              key={person.id}
+              person={person}
+              mode="allergies"
+              saveLabel="Save allergies"
+              onSkip={() => {
+                setAllergyDraft(false);
+                setSkippedAllergies((cur) => [...cur, person.id]);
+              }}
+              onDirtyChange={setAllergyDraft}
+              onSaved={(saved) => {
+                setAllergyDraft(false);
+                setPeople((cur) => (cur ? cur.map((p) => (p.id === saved.id ? { ...p, ...saved } : p)) : cur));
+              }}
+            />
+          </View>
+        ) : null}
 
-      <AddPersonSheet
-        visible={addOpen}
-        onClose={() => setAddOpen(false)}
-        onAdded={(p) => {
-          setPeople((cur) => sortPeople([...(cur ?? []), p]));
-          setPersonId(p.id);
-        }}
-      />
-    </ScrollView>
+        {forFamily && person && intake ? (
+          <FamilyIntakeSheet
+            person={person}
+            value={intake}
+            onChange={(update) => setIntakes((cur) => ({ ...cur, [person.id]: update(cur[person.id] ?? intakeFromPerson(person)) }))}
+          />
+        ) : null}
+
+        {person ? (
+          <ShareRecordToggle
+            doctorName={doctor.displayName}
+            forName={isSelfPerson(person) ? undefined : person.name}
+            checked={shareRecord}
+            onChange={(on) => setSharedFor((cur) => ({ ...cur, [person.id]: on }))}
+            // A retry replays the unsettled try with the answer it was sent with: no change till then.
+            disabled={busy || lockedFor === person.id || shareHeldFor === person.id}
+          />
+        ) : null}
+
+        {problem ? (
+          <View style={styles.problem} accessibilityRole="alert">
+            <Text style={styles.problemText}>{problem.message}</Text>
+            {problem.myLink ? (
+              <Pressable onPress={() => router.push('/consult/my')} accessibilityRole="link" accessibilityLabel="Go to My consultations">
+                <Text style={styles.problemLink}>Go to My consultations</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
+        <Pressable
+          style={[styles.button, payBlocked && styles.disabled]}
+          disabled={payBlocked}
+          onPress={pay}
+          accessibilityRole="button"
+          accessibilityLabel={busy ? busyLabel : payLabel}
+          accessibilityState={{ disabled: payBlocked, busy }}>
+          {busy ? <ActivityIndicator color={Colors.primaryForeground} /> : <Text style={styles.buttonText}>{payLabel}</Text>}
+        </Pressable>
+        <Text style={styles.note}>{note}</Text>
+
+        <AddPersonSheet
+          visible={addOpen}
+          onClose={() => setAddOpen(false)}
+          onAdded={(p) => {
+            setPeople((cur) => sortPeople([...(cur ?? []), p]));
+            setPersonId(p.id);
+          }}
+        />
+      </ScrollView>
+    </KeyboardScreen>
   );
 }
 

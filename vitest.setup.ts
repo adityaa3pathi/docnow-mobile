@@ -92,3 +92,10 @@ vi.mock('expo-updates', () => ({
   checkForUpdateAsync: vi.fn(),
   fetchUpdateAsync: vi.fn(),
 }));
+
+// The header-height context lives in expo-router's bundled react-navigation, whose sources do not
+// parse in jsdom. Screens outside a navigator read undefined from it, as here.
+vi.mock('expo-router/react-navigation', async () => {
+  const { createContext } = await import('react');
+  return { HeaderHeightContext: createContext<number | undefined>(undefined) };
+});

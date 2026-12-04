@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Notice } from '@/components/doctor/ui';
@@ -14,6 +14,7 @@ import { sortPeople } from '@/lib/consult/people';
 import { isSelfPerson } from '@/lib/health';
 import { tracksPeriods, type VitalKind } from '@/lib/vitals';
 import { gated } from '@/components/feature-gate';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
 
 type Shown = VitalKind | 'PERIODS';
 const PEOPLE_KEY = ['account', 'vitals-people'] as const;
@@ -63,7 +64,7 @@ function VitalsScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardScreen style={styles.flex}>
       <ScrollView
         style={styles.flex}
         contentContainerStyle={styles.content}
@@ -112,7 +113,7 @@ function VitalsScreen() {
           <ReadingsPanel key={`${person.id}-${shown}`} kind={shown} personId={person.id} forName={forName} />
         )}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }
 

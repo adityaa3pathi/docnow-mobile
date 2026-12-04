@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Card, Notice } from '@/components/doctor/ui';
@@ -10,6 +10,7 @@ import { friendlyError, people, type Person } from '@/lib/consult/api';
 import { sortPeople } from '@/lib/consult/people';
 import { allergyState, isSelfPerson } from '@/lib/health';
 import { gated } from '@/components/feature-gate';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
 
 const PEOPLE_KEY = ['account', 'health-people'] as const;
 
@@ -47,7 +48,7 @@ function HealthDetailsScreen() {
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardScreen style={styles.flex}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Text style={styles.intro}>Doctors see these before they prescribe. Keep them up to date for everyone you book for.</Text>
         {list.data.length > 1 ? (
@@ -77,7 +78,7 @@ function HealthDetailsScreen() {
           {savedFor === person.id ? <Notice tone="success">Saved. Doctors will see this at the next consultation.</Notice> : null}
         </Card>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }
 

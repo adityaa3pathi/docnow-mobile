@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Field } from '@/components/doctor/application-form';
 import { ChangeNotice } from '@/components/doctor/change-notice';
@@ -16,6 +16,7 @@ import {
 } from '@/lib/consult/changes';
 import { DOCTOR_GENDERS } from '@/lib/consult/doctorForm';
 import type { DoctorGender, DoctorMe } from '@/lib/consult/types';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
 
 const SEND_TEXT = {
   sent: 'Sent for approval. Patients see the new details once a DocNow admin approves them.',
@@ -87,7 +88,7 @@ function ProfileEditor({ me, news, setNews }: { me: DoctorMe; news: SendOutcome 
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardScreen style={styles.flex}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" pointerEvents={send.isPending ? 'none' : 'auto'}>
         <Card>
           <Text style={styles.heading} accessibilityRole="header">Photo</Text>
@@ -156,7 +157,7 @@ function ProfileEditor({ me, news, setNews }: { me: DoctorMe; news: SendOutcome 
           <ActionButton label="Send for approval" busyLabel="Sending..." busy={send.isPending} disabled={!dirty} onPress={submit} />
         </Card>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }
 

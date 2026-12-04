@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { PhotoPickerField } from '@/components/doctor/photo-upload';
@@ -13,6 +13,7 @@ import { consult, doctor as doctorApi, errorStatus, friendlyError } from '@/lib/
 import { DOCTOR_GENDERS, validateDoctorForm, type DoctorFormErrors, type DoctorFormValues } from '@/lib/consult/doctorForm';
 import { toPhotoUpload, type PickedPhoto } from '@/lib/consult/doctorPhoto';
 import type { DoctorMe, DoctorProfileInput } from '@/lib/consult/types';
+import { KeyboardScreen } from '@/components/ui/keyboard-screen';
 
 function fromExisting(d?: DoctorMe): DoctorFormValues {
   return {
@@ -102,7 +103,7 @@ export function ApplicationForm({ existing }: { existing?: DoctorMe }) {
   const list = (specialties.data ?? []).filter((s) => s.isActive);
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardScreen style={styles.flex}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {existing ? (
           <RejectedNotice doctor={existing} />
@@ -184,7 +185,7 @@ export function ApplicationForm({ existing }: { existing?: DoctorMe }) {
           />
         </Card>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardScreen>
   );
 }
 
