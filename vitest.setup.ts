@@ -70,3 +70,13 @@ vi.mock('expo-linear-gradient', async () => {
       createElement(View, { style: style as never, testID }, children as never),
   };
 });
+
+// Sentry is a native module. Without EXPO_PUBLIC_SENTRY_DSN lib/monitoring never calls it, and
+// monitoring tests set the DSN and assert on these mocks.
+vi.mock('@sentry/react-native', () => ({
+  init: vi.fn(),
+  setTags: vi.fn(),
+  setUser: vi.fn(),
+  captureException: vi.fn(),
+  captureMessage: vi.fn(),
+}));

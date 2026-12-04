@@ -1,8 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, type ErrorBoundaryProps } from 'expo-router';
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
+import { ErrorScreen } from '@/components/error-screen';
 import { BookingSummary } from '@/components/consult/booking-summary';
 import { CallRoomView } from '@/components/consult/call-room-view';
 import { CancelSheet } from '@/components/consult/cancel-sheet';
@@ -484,3 +485,8 @@ const styles = StyleSheet.create({
     color: Colors.primary,
   },
 });
+
+/** A crash here shows a Retry screen instead of closing the app (see components/error-screen). */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <ErrorScreen {...props} area="call" />;
+}

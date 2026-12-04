@@ -1,9 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, type ErrorBoundaryProps } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ErrorScreen } from '@/components/error-screen';
 import { Badge } from '@/components/consult/badge';
 import { CallRoomView } from '@/components/consult/call-room-view';
 import { ChatPanel } from '@/components/consult/chat-panel';
@@ -396,3 +397,8 @@ const styles = StyleSheet.create({
   intakeNote: { padding: 10, borderRadius: Radius.md, backgroundColor: Colors.warningTint },
   intakeText: { fontSize: 12, color: '#92400e', lineHeight: 17 },
 });
+
+/** A crash here shows a Retry screen instead of closing the app (see components/error-screen). */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <ErrorScreen {...props} area="call" />;
+}

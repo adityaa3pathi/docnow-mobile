@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { redirectSystemPath } from '@/app/+native-intent';
 import { api } from '@/lib/api';
+import { reportError } from '@/lib/monitoring';
 import {
     ANDROID_CHANNELS,
     CALL_SOUND,
@@ -46,6 +47,8 @@ vi.mock('expo-constants', () => ({
 }));
 
 vi.mock('@/lib/api', () => ({ api: { post: vi.fn(), delete: vi.fn() } }));
+
+vi.mock('@/lib/monitoring', () => ({ reportError: vi.fn() }));
 
 vi.mock('expo-notifications', () => ({
     AndroidImportance: { DEFAULT: 5, HIGH: 6, MAX: 7 },
@@ -348,6 +351,19 @@ describe('push token registration', () => {
 
         expect(await registerPushToken('user-2')).toBe('registered');
         expect(api.post).toHaveBeenCalledTimes(2);
+    });
+
+    it('reports a failed registration without the token, and stays quiet when there is no permission', async () => {
+        const failure = new Error('Network Error');
+        vi.mocked(api.post).mockRejectedValueOnce(failure);
+        expect(await registerPushToken('user-1')).toBe('failed');
+        expect(reportError).toHaveBeenCalledWith(failure, 'push-registration');
+        expect(JSON.stringify(vi.mocked(reportError).mock.calls)).not.toContain('ExponentPushToken');
+
+        vi.mocked(reportError).mockClear();
+        vi.mocked(Notifications.getPermissionsAsync).mockResolvedValue(notGranted(true));
+        expect(await registerPushToken('user-2')).toBe('unavailable');
+        expect(reportError).not.toHaveBeenCalled();
     });
 
     it('shares one request between concurrent callers', async () => {

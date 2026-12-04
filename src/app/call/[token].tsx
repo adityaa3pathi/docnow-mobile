@@ -1,9 +1,10 @@
 import { Image } from 'expo-image';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type ErrorBoundaryProps } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ErrorScreen } from '@/components/error-screen';
 import { CallRoomView } from '@/components/consult/call-room-view';
 import { TelemedicineConsent } from '@/components/consult/telemedicine-consent';
 import { Colors, Radius } from '@/constants/theme';
@@ -199,3 +200,8 @@ const styles = StyleSheet.create({
   secondary: { paddingHorizontal: 20, paddingVertical: 14, borderRadius: Radius.xl, borderWidth: 2, borderColor: Colors.primary },
   secondaryText: { fontSize: 18, fontWeight: '800', color: Colors.primary },
 });
+
+/** A crash here shows a Retry screen instead of closing the app (see components/error-screen). */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <ErrorScreen {...props} area="call" />;
+}

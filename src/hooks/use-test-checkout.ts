@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
+import { reportError } from '@/lib/monitoring';
 import { openCheckout } from '@/lib/razorpay';
 import { cartApi, paymentsApi } from '@/lib/tests/api';
 import type { Address, PromoValidationResult, Slot } from '@/lib/tests/types';
@@ -86,12 +87,18 @@ export function useTestCheckout() {
       }
 
       // 5. Verify payment signature with server
-      await paymentsApi.verify({
-        bookingId: initRes.bookingId,
-        razorpay_payment_id: outcome.payment.razorpay_payment_id,
-        razorpay_order_id: outcome.payment.razorpay_order_id,
-        razorpay_signature: outcome.payment.razorpay_signature,
-      });
+      try {
+        await paymentsApi.verify({
+          bookingId: initRes.bookingId,
+          razorpay_payment_id: outcome.payment.razorpay_payment_id,
+          razorpay_order_id: outcome.payment.razorpay_order_id,
+          razorpay_signature: outcome.payment.razorpay_signature,
+        });
+      } catch (e) {
+        // The person has paid; a failed verify needs a look even though the webhook may still confirm it.
+        reportError(e, 'payment-verify', { flow: 'tests' });
+        throw e;
+      }
 
       // 6. Clear cart upon confirmed verification
       await cartApi.clear().catch(() => {});

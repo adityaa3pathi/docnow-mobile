@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, type ErrorBoundaryProps } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ErrorScreen } from '@/components/error-screen';
 import { AddPersonSheet } from '@/components/consult/add-person-sheet';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { AddressSection } from '@/components/checkout/address-section';
@@ -47,6 +48,7 @@ import {
 import { friendlyError, people as peopleApi } from '@/lib/consult/api';
 import { sortPeople } from '@/lib/consult/people';
 import { istDayKey, istDayKeyPlus } from '@/lib/lab/bookings';
+import { reportError } from '@/lib/monitoring';
 import { openCheckout } from '@/lib/razorpay';
 
 const DAYS_AHEAD = 7;
@@ -221,8 +223,9 @@ export default function CartScreen() {
             try {
                 const reply = await payments.verify({ bookingId: step.bookingId, ...outcome.payment });
                 verified = verifiedOutcome(reply.status);
-            } catch {
+            } catch (e) {
                 // A failed verify says nothing about the payment; the result screen asks the server.
+                reportError(e, 'payment-verify', { flow: 'lab' });
             }
             await settle(step.bookingId, slotId, { verified });
         } catch (e) {
@@ -401,3 +404,8 @@ const styles = StyleSheet.create({
     ctaPressed: { backgroundColor: Colors.primaryHover },
     ctaText: { ...Type.small, fontFamily: Fonts.semibold, color: Colors.onPrimary },
 });
+
+/** A crash here shows a Retry screen instead of closing the app (see components/error-screen). */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <ErrorScreen {...props} area="checkout" />;
+}

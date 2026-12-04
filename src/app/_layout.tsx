@@ -1,20 +1,24 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ConsultAppWide } from '@/components/consult-app-wide';
+import { ErrorScreen } from '@/components/error-screen';
 import { NotificationToast } from '@/components/notifications/notification-toast';
 import { useNotifications } from '@/hooks/useNotifications';
 import { apiConfigured } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { FeaturesProvider } from '@/lib/features';
 import { LocationProvider } from '@/lib/location/context';
+import { initMonitoring, setMonitoringUser } from '@/lib/monitoring';
 import { CartProvider } from '@/lib/tests/cart-context';
 
+// Started before anything renders, so a crash on the first screen is still reported.
+initMonitoring();
 SplashScreen.preventAutoHideAsync().catch(() => {});
 const queryClient = new QueryClient();
 
@@ -39,6 +43,12 @@ function Routes() {
   useEffect(() => {
     if (!user) queryClient.clear();
   }, [user, queryClient]);
+
+  // Crash reports carry the account id only, so a report can be matched to a support request.
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    setMonitoringUser(userId);
+  }, [userId]);
 
   useEffect(() => {
     if (!loading) {
@@ -112,6 +122,11 @@ export default function RootLayout() {
       </AuthProvider>
     </QueryClientProvider>
   );
+}
+
+/** Last line of defence: any crash not caught by a screen's own boundary shows this instead of closing the app. */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <ErrorScreen {...props} area="root" />;
 }
 
 const styles = StyleSheet.create({

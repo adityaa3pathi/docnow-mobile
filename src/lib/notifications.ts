@@ -15,6 +15,7 @@ import { Platform } from 'react-native';
 
 import { api } from '@/lib/api';
 import { targetFromNotificationData } from '@/lib/deep-links';
+import { reportError } from '@/lib/monitoring';
 import { needsRegistration, readRegistration, REFRESH_MS, registrationGeneration, saveRegistration } from '@/lib/push-registration';
 
 export { deepLinkPath, deepLinkUrl, parseDeepLink, pushTarget, targetFromNotificationData, type DeepLinkTarget } from '@/lib/deep-links';
@@ -271,7 +272,9 @@ export function registerPushToken(userId: string): Promise<RegistrationResult> {
             if (registrationGeneration() !== startedIn) return 'failed';
             await saveRegistration({ token, userId, appVersion: version, sentAt: now });
             return 'registered';
-        } catch {
+        } catch (e) {
+            // Without this nobody hears that a phone gets no call alerts. The token itself is never sent.
+            reportError(e, 'push-registration');
             return 'failed';
         }
     })().finally(() => {

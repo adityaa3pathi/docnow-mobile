@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, type ErrorBoundaryProps } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ErrorScreen } from '@/components/error-screen';
 import { AddressSheet } from '@/components/tests/address-sheet';
 import { ErrorRetryState } from '@/components/tests/empty-state';
 import { PromoSection } from '@/components/tests/promo-section';
@@ -520,3 +521,8 @@ const styles = StyleSheet.create({
     color: Colors.mutedForeground,
   },
 });
+
+/** A crash here shows a Retry screen instead of closing the app (see components/error-screen). */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <ErrorScreen {...props} area="checkout" />;
+}

@@ -1,7 +1,8 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type ErrorBoundaryProps } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ErrorScreen } from '@/components/error-screen';
 import { AddPersonSheet } from '@/components/consult/add-person-sheet';
 import { BookingSummary } from '@/components/consult/booking-summary';
 import { FamilyIntakeSheet } from '@/components/consult/family-intake-sheet';
@@ -386,3 +387,8 @@ const styles = StyleSheet.create({
   wallet: { gap: 6 },
   sub: { fontSize: 13, color: Colors.mutedForeground, marginBottom: 4 },
 });
+
+/** A crash here shows a Retry screen instead of closing the app (see components/error-screen). */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <ErrorScreen {...props} area="checkout" />;
+}
