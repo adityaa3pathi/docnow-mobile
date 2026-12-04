@@ -14,6 +14,7 @@ import {
 import { Platform } from 'react-native';
 
 import { api } from '@/lib/api';
+import { appVersion } from '@/lib/app-version';
 import { targetFromNotificationData } from '@/lib/deep-links';
 import { needsRegistration, readRegistration, REFRESH_MS, registrationGeneration, saveRegistration } from '@/lib/push-registration';
 
@@ -232,13 +233,10 @@ export async function refreshPushToken(userId: string): Promise<RegistrationResu
 }
 
 /**
- * This build's version (app.json `version`), sent with the token: the server sends campaigns only to
- * versions that have the offers/updates channels and links (its `minAppVersion`).
+ * This build's version, sent with the token: the server sends campaigns only to versions that have
+ * the offers/updates channels and links (its `minAppVersion`).
  */
-export function appVersion(): string | null {
-    const v = Constants.expoConfig?.version;
-    return typeof v === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v) ? v : null;
-}
+export { appVersion };
 
 function projectId(): string | null {
     const extra = Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined;

@@ -1,6 +1,8 @@
 import axios, { AxiosError, create, InternalAxiosRequestConfig, isAxiosError } from 'axios';
 import * as SecureStore from 'expo-secure-store';
+import { Platform } from 'react-native';
 
+import { appVersion } from '@/lib/app-version';
 import { recordServerDate } from '@/lib/consult/time';
 
 const ACCESS_KEY = 'docnow_access';
@@ -10,9 +12,20 @@ const REFRESH_KEY = 'docnow_refresh';
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
 export const apiConfigured = /^https?:\/\//.test(API_URL);
 
+/**
+ * Sent with every call, the token refresh included. x-app-version and x-platform let the server
+ * tell old builds apart (logs, the minimum version in GET /api/app-config, future fixes per build).
+ */
+const VERSION = appVersion();
+export const CLIENT_HEADERS: Record<string, string> = {
+  'x-client-type': 'mobile',
+  'x-platform': Platform.OS,
+  ...(VERSION ? { 'x-app-version': VERSION } : {}),
+};
+
 export const api = create({
   baseURL: API_URL,
-  headers: { 'x-client-type': 'mobile' },
+  headers: CLIENT_HEADERS,
   timeout: 15000,
 });
 
@@ -53,7 +66,7 @@ async function refreshTokens() {
   const { data } = await axios.post(
     `${API_URL}/api/auth/refresh`,
     { refreshToken },
-    { headers: { 'x-client-type': 'mobile' }, timeout: 15000 },
+    { headers: CLIENT_HEADERS, timeout: 15000 },
   );
   await saveTokens(data.accessToken, data.refreshToken);
 }

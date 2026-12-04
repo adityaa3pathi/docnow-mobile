@@ -1,56 +1,77 @@
-# Welcome to your Expo app 👋
+# DocNow mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+The DocNow app for Android and iOS: lab tests, doctor consultations, the shop and health records. Built with Expo (SDK 58) and expo-router. The backend and website live in [docnowtesting](https://github.com/adityaa3pathi/docnowtesting).
 
-## Get started
-
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Run it locally
 
 ```bash
-npm run reset-project
+npm install
+cp .env.example .env    # set EXPO_PUBLIC_API_URL to your backend
+npx expo start
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+The app uses native modules (LiveKit, Razorpay, maps), so it needs a development build, not Expo Go: `eas build --profile development`.
 
-### Other setup steps
+Checks (CI runs the same on every pull request):
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npx tsc --noEmit
+npx expo lint
+npm test
+```
 
-## Learn more
+## Releases, versions and updates
 
-To learn more about developing your project with Expo, look at the following resources:
+### Build profiles and update channels
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+| EAS profile   | Who installs it         | Update channel | Server                 |
+| ------------- | ----------------------- | -------------- | ---------------------- |
+| `development` | developers              | `development`  | whatever `.env` names  |
+| `preview`     | testers, from a link    | `preview`      | staging                |
+| `production`  | the stores              | `production`   | production             |
 
-## Join the community
+Each build only receives over-the-air updates published to its own channel.
 
-Join our community of developers creating universal apps.
+### Version numbers
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+- **`version` in `app.json`** (for example `1.2.0`) is the version people see. Raise it for every store release.
+- **Build numbers** (Android `versionCode`, iOS `buildNumber`) are kept by EAS, not in git (`appVersionSource: remote` in `eas.json`). Production builds raise them automatically. Don't add them back to `app.json`. To see or fix them: `eas build:version:get` and `eas build:version:set`.
+
+### Over-the-air updates (JavaScript only)
+
+The runtime version follows the app version (`runtimeVersion.policy: appVersion`). An update published from a `1.2.0` checkout reaches only `1.2.0` builds, so an update can never land on a build whose native code doesn't match it.
+
+The app checks at each launch and, at most once an hour, when it comes back to the foreground. It downloads updates in the background and applies them on the next start. It never restarts a running app.
+
+```bash
+eas update --channel preview --message "Fix the slot picker"      # testers first
+eas update --channel production --message "Fix the slot picker"
+```
+
+Use an update only for JavaScript and asset changes. Anything that changes native code (a new native library, a config plugin, permissions, `app.json` native settings) needs a new `version` and a new store build.
+
+Updates need the EAS project id in `app.json` (`extra.eas.projectId`, written by `eas init`). Without it, builds run the JavaScript they shipped with.
+
+### Forced update
+
+The backend's public `GET /api/app-config` names the oldest supported version per platform. A build below it shows a full-screen "Please update DocNow" screen with a button to the store. If the server can't be reached, the app opens as normal. The app checks at launch and each time it returns to the foreground.
+
+Set these on the backend (docnowtesting `server/.env`) and restart it:
+
+| Variable                     | Example                                                        |
+| ---------------------------- | -------------------------------------------------------------- |
+| `MOBILE_MIN_VERSION_ANDROID` | `1.2.0` (empty = every version allowed)                        |
+| `MOBILE_MIN_VERSION_IOS`     | `1.2.0`                                                        |
+| `MOBILE_STORE_URL_ANDROID`   | `https://play.google.com/store/apps/details?id=in.docnow.app`  |
+| `MOBILE_STORE_URL_IOS`       | the App Store link, once the listing exists                    |
+
+Raise a minimum only after the new version is live in that store, or people are sent to a store that still has the old one.
+
+Every request also carries `x-app-version` and `x-platform`, so server logs show which build made it.
+
+### Releasing a new version
+
+1. Raise `version` in `app.json` and merge to `master`.
+2. `eas build --profile production --platform all`, then `eas submit`.
+3. Once the stores have it, raise `MOBILE_MIN_VERSION_*` on the backend only if older builds must stop working.
+4. Fixes to that release that are JavaScript-only: `eas update --channel production`.
