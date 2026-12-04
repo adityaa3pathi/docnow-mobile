@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import appConfig, { BLOCKED_ANDROID_PERMISSIONS, isReleaseBuild, releaseManifest } from '../../app.config';
+import appConfig, { assertPushConfig, BLOCKED_ANDROID_PERMISSIONS, googleServicesFile, isReleaseBuild, releaseManifest } from '../../app.config';
 
 const base = { name: 'DocNow', slug: 'docnow-mobile', ios: { infoPlist: { LSApplicationQueriesSchemes: ['tez'] } }, android: { package: 'in.docnow.app' } };
 
@@ -87,5 +87,32 @@ describe('Android permissions', () => {
       (releaseManifest(manifest(), release) as never as { manifest: { application: { $: Record<string, string> }[] } }).manifest.application[0].$;
     expect(app(true)['android:usesCleartextTraffic']).toBe('false');
     expect(app(false)['android:usesCleartextTraffic']).toBeUndefined();
+  });
+});
+
+describe('Android push config', () => {
+  const release = { EAS_BUILD: 'true', EAS_BUILD_PLATFORM: 'android', EAS_BUILD_PROFILE: 'production' };
+
+  it('takes google-services.json from the EAS file variable', () => {
+    expect(googleServicesFile({}, { GOOGLE_SERVICES_JSON: '/tmp/eas/google-services.json' })).toBe('/tmp/eas/google-services.json');
+    expect(googleServicesFile({ android: { googleServicesFile: './google-services.json' } }, {})).toBe('./google-services.json');
+    expect(googleServicesFile({}, {})).toBeUndefined();
+  });
+
+  it('passes it to the Android config', () => {
+    vi.stubEnv('GOOGLE_SERVICES_JSON', '/tmp/eas/google-services.json');
+    expect(resolve('production').android?.googleServicesFile).toBe('/tmp/eas/google-services.json');
+  });
+
+  it.each(['preview', 'production'])('stops a %s Android build on EAS without the Firebase file', (profile) => {
+    expect(() => assertPushConfig({}, { ...release, EAS_BUILD_PROFILE: profile })).toThrow(/GOOGLE_SERVICES_JSON/);
+    expect(() => assertPushConfig({}, { ...release, EAS_BUILD_PROFILE: profile, GOOGLE_SERVICES_JSON: '/x.json' })).not.toThrow();
+  });
+
+  it('leaves local runs, development and iOS builds and updates alone', () => {
+    expect(() => assertPushConfig({}, { ...release, EAS_BUILD_PROFILE: 'development' })).not.toThrow();
+    expect(() => assertPushConfig({}, { ...release, EAS_BUILD_PLATFORM: 'ios' })).not.toThrow();
+    expect(() => assertPushConfig({}, { EAS_BUILD_PROFILE: 'production' })).not.toThrow();
+    expect(() => assertPushConfig({}, {})).not.toThrow();
   });
 });

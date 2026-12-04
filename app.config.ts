@@ -3,6 +3,9 @@ import { AndroidConfig, withAndroidManifest, type ConfigPlugin } from 'expo/conf
 
 const LOCATION_PERMISSION = 'DocNow uses your location to fill in your address for sample collection.';
 
+/** Environment variables as the config reads them. */
+type Env = Record<string, string | undefined>;
+
 /** EAS profiles that talk to a real server (staging or production) and so may use HTTPS only. */
 const RELEASE_PROFILES = ['preview', 'production'];
 
@@ -63,8 +66,32 @@ function easProjectId(config: ConfigContext['config']): string | undefined {
     return typeof id === 'string' && id ? id : undefined;
 }
 
+/**
+ * Firebase's google-services.json, which Android push needs (Expo sends through FCM). It is kept
+ * out of git: EAS hands the build a path through the GOOGLE_SERVICES_JSON file variable.
+ */
+export function googleServicesFile(config: ConfigContext['config'], env: Env = process.env): string | undefined {
+    return env.GOOGLE_SERVICES_JSON || config.android?.googleServicesFile || undefined;
+}
+
+/**
+ * Stops an EAS preview or production Android build that has no Firebase file. Without it push
+ * registration fails on every phone, and nothing would say so until call alerts never arrive.
+ * Local runs, development builds, iOS builds and `eas update` are not affected.
+ */
+export function assertPushConfig(config: ConfigContext['config'], env: Env = process.env): void {
+    const onEasAndroidBuild = env.EAS_BUILD === 'true' && env.EAS_BUILD_PLATFORM === 'android';
+    if (onEasAndroidBuild && isReleaseBuild(env.EAS_BUILD_PROFILE) && !googleServicesFile(config, env)) {
+        throw new Error(
+            'GOOGLE_SERVICES_JSON is not set for this EAS environment, so Android push would not work. ' +
+                'Upload google-services.json as an EAS file variable (see README, "Push notifications").',
+        );
+    }
+}
+
 export default ({ config }: ConfigContext): ExpoConfig => {
     const release = isReleaseBuild();
+    assertPushConfig(config);
     return withReleaseManifest(baseConfig(config, release), { release });
 };
 
@@ -89,6 +116,7 @@ function baseConfig(config: ConfigContext['config'], release: boolean): ExpoConf
         },
         android: {
             ...config.android,
+            googleServicesFile: googleServicesFile(config),
             blockedPermissions: [...new Set([...(config.android?.blockedPermissions ?? []), ...BLOCKED_ANDROID_PERMISSIONS])],
             config: {
                 ...config.android?.config,
