@@ -54,6 +54,18 @@ eas build --profile preview --platform android   # an APK; share the install lin
 eas build --profile preview --platform ios       # register testers' iPhones first: eas device:create
 ```
 
+### Push notifications
+
+Call alerts, prescriptions, reminders and offers all arrive by push. The app gets an Expo push token, and Expo delivers through Firebase (Android) and APNs (iOS). One-time setup:
+
+1. **EAS project.** `eas init` links the repo to an expo.dev project and writes `extra.eas.projectId` to `app.json`. Without it the app has no push token and no update URL.
+2. **Firebase (Android).** Create a Firebase project with an Android app for `in.docnow.app` and download `google-services.json`. Don't commit it. Upload it as an EAS file variable for both release environments:
+   `eas env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility secret --environment preview --environment production`
+   An EAS preview or production Android build without it **stops with an error** (`app.config.ts`, `assertPushConfig`), because push would fail on every phone.
+3. **FCM V1 key.** In Firebase: Project settings → Service accounts → Generate new private key. Then `eas credentials` → Android → production → Google Service Account → FCM V1, and upload that key.
+4. **APNs (iOS).** `eas credentials` → iOS → Push Notifications: let EAS create the APNs key with your Apple organization account.
+5. **Check.** On a preview build on each platform, send one push of every type (see `src/lib/deep-links.ts`) with the app open, in the background and swiped away. The doctor's "call is ringing" push must open the room on a locked phone.
+
 ### Android permissions
 
 `app.config.ts` removes permissions that libraries add but the app never uses (`SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE`), and keeps `WRITE_EXTERNAL_STORAGE` only up to Android 9, where taking a photo needs it. The photo library opens through the system picker, which needs no permission, so don't add a media-library permission request back.
