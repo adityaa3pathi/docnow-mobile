@@ -87,6 +87,30 @@ describe('nextStep', () => {
         expect(nextStep({})).toEqual({ kind: 'unexpected' });
         expect(nextStep({ bookingId: 'b5', amount: 500 })).toEqual({ kind: 'unexpected' });
     });
+
+    describe('never opens native checkout for a settled reply (a replay of a paid booking)', () => {
+        const settled = ['confirmed', 'payment_received_booking_pending', 'refunded_due_to_partner_error'];
+
+        it.each(settled)('%s with something paid and no Razorpay order goes to the result screen', (status) => {
+            const step = nextStep({ bookingId: 'b6', status, amount: 37_900, currency: 'INR', idempotent: true });
+            expect(step).toEqual({ kind: 'confirmed', bookingId: 'b6' });
+        });
+
+        it.each(settled)('%s goes to the result screen even if a Razorpay order came with it', (status) => {
+            const step = nextStep({ bookingId: 'b7', status, amount: 37_900, razorpayOrderId: 'order_7', keyId: 'rzp_test', idempotent: true });
+            expect(step.kind).toBe('confirmed');
+        });
+
+        it('an unpaid replay (no status) still reopens its Razorpay order', () => {
+            expect(nextStep({ bookingId: 'b8', razorpayOrderId: 'order_8', amount: 37_900, keyId: 'rzp_test', idempotent: true })).toEqual({
+                kind: 'razorpay',
+                bookingId: 'b8',
+                orderId: 'order_8',
+                keyId: 'rzp_test',
+                amountPaise: 37_900,
+            });
+        });
+    });
 });
 
 describe('verifiedOutcome', () => {

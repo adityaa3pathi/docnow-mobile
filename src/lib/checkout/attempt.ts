@@ -9,8 +9,9 @@
  */
 import type { AsyncStore } from '@/lib/consult/bookingFlow';
 import { sanitizeKey } from '@/lib/consult/idempotency';
+import { USER_KEY_PREFIXES } from '@/lib/storage-keys';
 
-const PREFIX = 'checkout-attempt:';
+const PREFIX = USER_KEY_PREFIXES.checkoutAttempt;
 
 /** What the order is. Missing fields mean the same as their defaults in both checkouts. */
 export interface OrderContents {

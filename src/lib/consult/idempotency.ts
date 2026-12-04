@@ -2,8 +2,9 @@
 // One key per booking attempt (slot, person, and how it is paid, e.g. "wallet" or "promo-DOC20"). A repeat reuses it;
 // changing how it is paid is a new attempt; a dead booking forgets it.
 import type { AsyncStore } from './bookingFlow';
+import { USER_KEY_PREFIXES } from '@/lib/storage-keys';
 
-const PREFIX = 'consult-attempt:';
+const PREFIX = USER_KEY_PREFIXES.consultAttempt;
 
 /** The fixed ways a booking can be paid that get their own key: card only (''), and with the wallet. */
 export const ATTEMPT_VARIANTS = ['', 'wallet'] as const;

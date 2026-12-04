@@ -32,6 +32,32 @@ npm test
 
 Each build only receives over-the-air updates published to its own channel.
 
+### Environment variables
+
+Builds read their settings from EAS environment variables, one set per environment (`development`, `preview`, `production`); `eas.json` picks the environment for each profile. Set them with `eas env:create` or on expo.dev.
+
+| Variable                       | `preview`               | `production`             | Visibility |
+| ------------------------------ | ----------------------- | ------------------------ | ---------- |
+| `EXPO_PUBLIC_API_URL`          | the staging server (https) | `https://api.docnow.in` | plain      |
+| `GOOGLE_MAPS_ANDROID_API_KEY`  | Maps key                | Maps key                 | secret     |
+
+The staging server should use Razorpay **test** keys and a LiveKit **test** project, so testers never touch real payments or patients.
+
+**Nothing secret goes in an `EXPO_PUBLIC_` variable.** Anyone can read them out of the installed app. The Razorpay secret, the LiveKit API secret and the Healthians keys stay on the server.
+
+**HTTPS only.** Preview and production builds refuse plain-HTTP connections (iOS App Transport Security, Android cleartext traffic off), so their `EXPO_PUBLIC_API_URL` must start with `https://`. Local and development builds can still reach `http://` backends.
+
+### Testers' builds
+
+```bash
+eas build --profile preview --platform android   # an APK; share the install link from expo.dev
+eas build --profile preview --platform ios       # register testers' iPhones first: eas device:create
+```
+
+### Android permissions
+
+`app.config.ts` removes permissions that libraries add but the app never uses (`SYSTEM_ALERT_WINDOW`, `READ_EXTERNAL_STORAGE`), and keeps `WRITE_EXTERNAL_STORAGE` only up to Android 9, where taking a photo needs it. The photo library opens through the system picker, which needs no permission, so don't add a media-library permission request back.
+
 ### Version numbers
 
 - **`version` in `app.json`** (for example `1.2.0`) is the version people see. Raise it for every store release.

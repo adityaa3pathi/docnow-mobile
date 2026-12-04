@@ -44,6 +44,12 @@ export type CheckoutStep =
 /**
  * What to do with an initiate reply. Pay on collection and a zero amount are already placed, so
  * only an online order with something to pay opens native checkout.
+ *
+ * A reply with a status is settled, whatever else it carries: the server's replay of a booking that
+ * was already paid (confirmed, still being placed, or refunded after the lab refused it), or a first
+ * reply that needed no payment. It goes to the result screen, which reads the real outcome. The
+ * status is checked before the Razorpay branch on purpose: the server leaves the Razorpay order out
+ * of such a reply, but if a reply ever carried both, opening checkout would take the money twice.
  */
 export function nextStep(reply: InitiateReply): CheckoutStep {
     const bookingId = reply.bookingId;
@@ -51,12 +57,10 @@ export function nextStep(reply: InitiateReply): CheckoutStep {
     if (reply.paymentMethod === PAY_ON_COLLECTION) {
         return { kind: 'pay_on_collection', bookingId, amount: reply.amount ?? 0 };
     }
-    if (reply.status === 'confirmed' || reply.amount === 0) return { kind: 'confirmed', bookingId };
+    if (reply.status || reply.amount === 0) return { kind: 'confirmed', bookingId };
     if (reply.razorpayOrderId && reply.keyId && (reply.amount ?? 0) > 0) {
         return { kind: 'razorpay', bookingId, orderId: reply.razorpayOrderId, keyId: reply.keyId, amountPaise: reply.amount! };
     }
-    // Payment received but the booking is still being confirmed, so the result screen takes over.
-    if (reply.status) return { kind: 'confirmed', bookingId };
     return { kind: 'unexpected' };
 }
 

@@ -1,5 +1,7 @@
 // Pure rules ported from docnowtesting/client/src/lib/consult/bookingFlow.ts, with async storage.
 // The server's booking state is the truth: nothing here calls a payment "failed" while it may have gone through.
+import { USER_KEYS } from '@/lib/storage-keys';
+
 import type { BookingView, ConsultationStatus, VerifyOutcome } from './types';
 
 export const POLL_INTERVAL_MS = 3000;
@@ -141,7 +143,7 @@ export function isFinalResult(result: ResultKind): boolean {
 
 // ── Saved booking, so a paid booking is found again after the app was killed ───
 
-const SAVED_KEY = 'consult-active-booking';
+const SAVED_KEY = USER_KEYS.activeBooking;
 
 export interface SavedBooking {
     id: string;

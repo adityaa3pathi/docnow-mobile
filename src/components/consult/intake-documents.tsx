@@ -43,15 +43,17 @@ export function IntakeDocuments({ documents, onUpdate }: { documents: IntakeDocu
       setNotice({ text: `You can attach up to ${MAX_DOCUMENTS} documents.`, settings: false });
       return;
     }
-    const perm = source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      const what = source === 'camera' ? 'camera' : 'photos';
-      setNotice(
-        perm.canAskAgain
-          ? { text: `Allow access to your ${what} to attach records.`, settings: false }
-          : { text: `DocNow cannot use your ${what}. Turn it on in Settings.`, settings: true },
-      );
-      return;
+    // Only the camera asks. The system photo picker needs no permission: the person chooses what the app gets.
+    if (source === 'camera') {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        setNotice(
+          perm.canAskAgain
+            ? { text: 'Allow access to your camera to attach records.', settings: false }
+            : { text: 'DocNow cannot use your camera. Turn it on in Settings.', settings: true },
+        );
+        return;
+      }
     }
     const result =
       source === 'camera'

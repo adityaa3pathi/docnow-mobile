@@ -1,8 +1,10 @@
 // The only support file that touches AsyncStorage, so the tested files stay free of native code.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { USER_KEYS } from '@/lib/storage-keys';
+
 /** The same key the website uses in localStorage, so the stored id means the same thing. */
-const CONVERSATION_KEY = 'docnow_support_conversation_id';
+const CONVERSATION_KEY = USER_KEYS.supportConversation;
 
 export async function loadConversationId(): Promise<string | null> {
   try {

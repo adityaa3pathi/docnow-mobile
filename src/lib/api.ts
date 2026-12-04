@@ -4,9 +4,10 @@ import { Platform } from 'react-native';
 
 import { appVersion } from '@/lib/app-version';
 import { recordServerDate } from '@/lib/consult/time';
+import { USER_SECURE_KEYS } from '@/lib/storage-keys';
 
-const ACCESS_KEY = 'docnow_access';
-const REFRESH_KEY = 'docnow_refresh';
+const ACCESS_KEY = USER_SECURE_KEYS.accessToken;
+const REFRESH_KEY = USER_SECURE_KEYS.refreshToken;
 
 /** Missing in a build means every call goes to "undefined/…" and looks like a network failure. */
 export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? '';
