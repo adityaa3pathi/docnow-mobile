@@ -38,6 +38,8 @@ export default function TestsCartScreen() {
     clearCart,
   } = useCart();
   const [removingId, setRemovingId] = useState<string | null>(null);
+  // The list ends above the sticky checkout bar, measured: a fixed 140 px fell short on notched phones.
+  const [barHeight, setBarHeight] = useState(150);
 
   // Patient sheet state
   const [assigningItem, setAssigningItem] = useState<CartItem | null>(null);
@@ -178,7 +180,7 @@ export default function TestsCartScreen() {
             data={items}
             keyExtractor={(i) => i.id}
             renderItem={renderItem}
-            contentContainerStyle={styles.listContent}
+            contentContainerStyle={[styles.listContent, { paddingBottom: barHeight + 16 }]}
             ListHeaderComponent={
               <View style={styles.listHeader}>
                 <View style={styles.deliveryNotice}>
@@ -228,7 +230,9 @@ export default function TestsCartScreen() {
           />
 
           {/* Sticky Bottom Bar */}
-          <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <View
+            style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }]}
+            onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}>
             <AccreditationBanner variant="compact" style={styles.bottomTrust} />
             <View style={styles.bottomRow}>
               <View>
@@ -298,7 +302,6 @@ const styles = StyleSheet.create({
   },
   listContent: {
     padding: 16,
-    paddingBottom: 140,
   },
   listHeader: {
     marginBottom: 12,

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -28,6 +28,9 @@ export default function DoctorScreen() {
   // A quiet refresh makes a slot taken by someone else disappear without a reload.
   const slotsQuery = useQuery({ queryKey: ['consult', 'slots', id], queryFn: () => consult.slots(id), refetchInterval: 60_000 });
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scrollY = useRef(0);
+  const barShown = useRef(false);
   // P11: visible reviews from patients who consulted; the average only from 3 reviews.
   const loadReviews = useCallback((page: number) => consult.doctorReviews(id, page), [id]);
   const reviews = useReviewPages(['consult', 'doctor', id, 'reviews'], loadReviews, !!doctor.data);
@@ -36,6 +39,9 @@ export default function DoctorScreen() {
   const selected = slots.find((s) => s.id === selectedId);
   const dropped = Boolean(selectedId && !selected && slotsQuery.data);
   const notice = noticeKey ? NOTICES[noticeKey] : undefined;
+  useEffect(() => {
+    if (!selected) barShown.current = false;
+  }, [selected]);
 
   // The header is purple in every state, so its status-bar icons are white while loading and on error too.
   if (doctor.isLoading) {
@@ -84,7 +90,13 @@ export default function DoctorScreen() {
   return (
     <View style={styles.flex}>
       <LightStatusBar />
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView
+        ref={scrollRef}
+        contentContainerStyle={styles.content}
+        onScroll={(e) => {
+          scrollY.current = e.nativeEvent.contentOffset.y;
+        }}
+        scrollEventThrottle={64}>
         <View style={styles.band}>
           <View style={styles.top}>
             <DoctorAvatar doctor={d} size={80} />
@@ -167,7 +179,16 @@ export default function DoctorScreen() {
       </ScrollView>
 
       {selected ? (
-        <View style={[styles.bar, { paddingBottom: Space[3] + insets.bottom }]}>
+        <View
+          style={[styles.bar, { paddingBottom: Space[3] + insets.bottom }]}
+          onLayout={(e) => {
+            // The bar takes its height from the scroll area. Scroll by as much, so the slot row
+            // just tapped (often the last one) stays in view instead of ending up behind the bar.
+            const h = e.nativeEvent.layout.height;
+            if (barShown.current) return;
+            barShown.current = true;
+            scrollRef.current?.scrollTo({ y: scrollY.current + h, animated: true });
+          }}>
           <View style={styles.barText}>
             <Text style={styles.label}>Your time</Text>
             <Text style={styles.when} numberOfLines={1}>{formatIstDateTime(selected.startsAt)}</Text>
