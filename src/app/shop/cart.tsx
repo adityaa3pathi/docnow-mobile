@@ -26,7 +26,7 @@ import {
     checkoutReady,
     duplicateAssignment,
     duplicateMessage,
-    forgetCheckoutKey,
+    forgetCheckoutKeys,
     initiateBody,
     initiateErrorBody,
     initiateProblem,
@@ -36,6 +36,7 @@ import {
     orderTotals,
     paymentOutcomeMessage,
     payments,
+    sendWithCheckoutKey,
     unavailableCodes,
     unavailableMessage,
     verifiedOutcome,
@@ -48,6 +49,7 @@ import { friendlyError, people as peopleApi } from '@/lib/consult/api';
 import { sortPeople } from '@/lib/consult/people';
 import { istDayKey, istDayKeyPlus } from '@/lib/lab/bookings';
 import { openCheckout } from '@/lib/razorpay';
+import { reportError } from '@/lib/report';
 
 const DAYS_AHEAD = 7;
 
@@ -126,8 +128,8 @@ export default function CartScreen() {
     const ready = checkoutReady(readiness) && items.length > 0;
 
     /** The hints are only a head start; the result screen still asks the server for the outcome. */
-    async function settle(bookingId: string, slotId: string, hint: { verified?: VerifiedOutcome; atCollection?: boolean } = {}) {
-        if (cart?.id) await forgetCheckoutKey(cart.id, slotId);
+    async function settle(bookingId: string, hint: { verified?: VerifiedOutcome; atCollection?: boolean } = {}) {
+        if (cart?.id) await forgetCheckoutKeys(cart.id);
         await queryClient.invalidateQueries({ queryKey: CART_KEY });
         router.replace({
             pathname: '/shop/result',
@@ -178,19 +180,22 @@ export default function CartScreen() {
                 }
             }
 
-            const key = await keyForCheckout(cart.id, slotId);
-            const reply = await payments.initiate(
-                initiateBody({
-                    slotId,
-                    slotLabel: hold.slot.label,
-                    slotDate: hold.slot.slotDate ?? date,
-                    addressId,
-                    promoCode: offers.applied?.code,
-                    useWallet: offers.useWallet,
-                    billingPatientId,
-                    paymentMethod: payOnCollectionOffered ? method : 'ONLINE',
-                }),
-                key,
+            const order = {
+                slotDate: hold.slot.slotDate ?? date,
+                addressId,
+                promoCode: offers.applied?.code,
+                useWallet: offers.useWallet,
+                billingPatientId,
+                paymentMethod: payOnCollectionOffered ? method : 'ONLINE',
+            };
+            // Same order on a retry: same key, same booking. A changed order gets a new key, and so
+            // does one whose earlier booking ended (the server says so with a 409).
+            const cartId = cart.id;
+            const slotLabel = hold.slot.label;
+            const reply = await sendWithCheckoutKey(
+                () => keyForCheckout(cartId, slotId, { ...order, items }),
+                () => forgetCheckoutKeys(cartId),
+                (key) => payments.initiate(initiateBody({ slotId, slotLabel, ...order }), key),
             );
 
             const step = nextStep(reply);
@@ -199,11 +204,11 @@ export default function CartScreen() {
                 return;
             }
             if (step.kind === 'pay_on_collection') {
-                await settle(step.bookingId, slotId, { atCollection: true });
+                await settle(step.bookingId, { atCollection: true });
                 return;
             }
             if (step.kind === 'confirmed') {
-                await settle(step.bookingId, slotId);
+                await settle(step.bookingId);
                 return;
             }
 
@@ -221,10 +226,11 @@ export default function CartScreen() {
             try {
                 const reply = await payments.verify({ bookingId: step.bookingId, ...outcome.payment });
                 verified = verifiedOutcome(reply.status);
-            } catch {
+            } catch (e) {
+                reportError(e, { area: 'payment', tags: { flow: 'shop', stage: 'verify' } });
                 // A failed verify says nothing about the payment; the result screen asks the server.
             }
-            await settle(step.bookingId, slotId, { verified });
+            await settle(step.bookingId, { verified });
         } catch (e) {
             const found = initiateProblem(initiateErrorBody(e), friendlyError(e, 'We could not place this order. Please try again.'));
             if (found.kind === 'profile_incomplete') setAskProfile(found.missing);

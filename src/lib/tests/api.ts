@@ -219,8 +219,12 @@ export const paymentsApi = {
     return data;
   },
 
-  initiate: async (params: InitiatePaymentParams): Promise<InitiatePaymentResult> => {
-    const { data } = await api.post('/api/payments/initiate', params);
+  /**
+   * The key makes a repeat (a second tap, a retry after a crash or a killed app) return the same
+   * booking and Razorpay order instead of creating a second one.
+   */
+  initiate: async (params: InitiatePaymentParams, idempotencyKey: string): Promise<InitiatePaymentResult> => {
+    const { data } = await api.post('/api/payments/initiate', params, { headers: { 'x-idempotency-key': idempotencyKey } });
     return data;
   },
 

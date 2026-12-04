@@ -1,5 +1,5 @@
 import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, useFonts } from '@expo-google-fonts/inter';
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -7,6 +7,7 @@ import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ConsultAppWide } from '@/components/consult-app-wide';
+import { routeErrorBoundary } from '@/components/error-fallback';
 import { NotificationToast } from '@/components/notifications/notification-toast';
 import { UpdateGate } from '@/components/update-gate';
 import { useOtaUpdates } from '@/hooks/use-ota-updates';
@@ -15,10 +16,19 @@ import { apiConfigured } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { FeaturesProvider } from '@/lib/features';
 import { LocationProvider } from '@/lib/location/context';
+import { connectQueryManagers, createQueryClient } from '@/lib/query-client';
+import { initReporting, setReportUser } from '@/lib/report';
 import { CartProvider } from '@/lib/tests/cart-context';
 
+// Before anything renders, so a crash on the first screen is reported too. Without
+// EXPO_PUBLIC_SENTRY_DSN, in a development build and in tests it does nothing.
+initReporting();
 SplashScreen.preventAutoHideAsync().catch(() => {});
-const queryClient = new QueryClient();
+const queryClient = createQueryClient();
+connectQueryManagers();
+
+/** Any crash below the root that no closer boundary caught: "Something went wrong" instead of closing the app. */
+export const ErrorBoundary = routeErrorBoundary('app');
 
 function Offline({ onRetry }: { onRetry: () => void }) {
   return (
@@ -41,6 +51,16 @@ function Routes() {
   useEffect(() => {
     if (!user) queryClient.clear();
   }, [user, queryClient]);
+
+  // Reports carry the account id only, and none once signed out (every sign-out path ends here).
+  // The name, phone and email stay on the phone, to be redacted from error messages.
+  const userId = user?.id ?? null;
+  const name = user?.name ?? null;
+  const mobile = user?.mobile ?? null;
+  const email = user?.email ?? null;
+  useEffect(() => {
+    setReportUser(userId ? { id: userId, name, mobile, email } : null);
+  }, [userId, name, mobile, email]);
 
   useEffect(() => {
     if (!loading) {

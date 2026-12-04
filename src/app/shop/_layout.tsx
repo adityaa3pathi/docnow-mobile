@@ -1,6 +1,13 @@
 import { Stack } from 'expo-router';
 
+import { routeErrorBoundary } from '@/components/error-fallback';
 import { Colors, Fonts } from '@/constants/theme';
+
+/**
+ * A crash in the cart or checkout stays here. The checkout's idempotency key is kept on the phone
+ * per cart and slot, so after Retry, Pay returns the same order instead of charging again.
+ */
+export const ErrorBoundary = routeErrorBoundary('checkout', 'This screen stopped working. Your cart and any payment are saved, so Retry picks up where you left off without charging you again.');
 
 export default function ShopLayout() {
   return (

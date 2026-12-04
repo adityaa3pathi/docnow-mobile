@@ -4,7 +4,8 @@ import { isAxiosError } from 'axios';
 
 import type { SignupBody } from '@/lib/account/auth-forms';
 import { api, clearTokens, hasTokens, saveTokens, setSessionExpiredHandler } from '@/lib/api';
-import { unregisterPushToken } from '@/lib/push-registration';
+import { clearPushRegistration, unregisterPushToken } from '@/lib/push-registration';
+import { claimUserStorage, clearUserStorage } from '@/lib/user-storage';
 
 export type User = {
   id: string;
@@ -31,6 +32,8 @@ type AuthState = {
   reloadUser: () => Promise<void>;
   signOut: () => Promise<void>;
   signOutEverywhere: () => Promise<void>;
+  /** Deletes the account on the server, then signs out and clears this phone like signOut. */
+  deleteAccount: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -42,9 +45,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [attempt, setAttempt] = useState(0);
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
+  // Every sign-out path ends here. Nothing in it may stop the sign-out: the session and everything
+  // the account left on the phone (notes, drafts, support chat, ...) go, each on its own.
   const forget = useCallback(async () => {
-    await clearTokens();
-    setUser(null);
+    try {
+      await clearTokens();
+    } catch {
+      // clearUserStorage below removes the tokens again, key by key.
+    }
+    try {
+      await clearUserStorage();
+    } finally {
+      setUser(null);
+    }
   }, []);
 
   const signOut = useCallback(async () => {
@@ -59,10 +72,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [forget]);
 
   // Ends every session in the family, so a lost phone loses its access too.
+  // A failed logout-all throws so the screen can say so, and the session is kept.
   const signOutEverywhere = useCallback(async () => {
+    // First, while the session is still valid, as in signOut.
+    await unregisterPushToken();
     await api.post('/api/auth/logout-all');
     await forget();
   }, [forget]);
+
+  const deleteAccount = useCallback(async () => {
+    await api.delete('/api/profile');
+    // The server already dropped this phone's push token; skip the call that would now be refused.
+    await clearPushRegistration();
+    await signOut();
+  }, [signOut]);
 
   useEffect(() => {
     setSessionExpiredHandler(() => setUser(null));
@@ -74,6 +97,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         if (await hasTokens()) {
           const { data } = await api.get('/api/auth/me');
+          if (!live) return;
+          await claimUserStorage(data.user.id);
           if (!live) return;
           setUser(data.user);
         }
@@ -99,14 +124,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(data.user);
   }, []);
 
-  /** Stores the new tokens, then reads the account back so the role is never missing. */
-  const adoptSession = useCallback(
-    async (data: { accessToken: string; refreshToken: string }) => {
-      await saveTokens(data.accessToken, data.refreshToken);
-      await reloadUser();
-    },
-    [reloadUser],
-  );
+  /**
+   * Stores the new tokens, then reads the account back so the role is never missing. Anything a
+   * different account left on the phone goes before any screen can read it.
+   */
+  const adoptSession = useCallback(async (data: { accessToken: string; refreshToken: string }) => {
+    await saveTokens(data.accessToken, data.refreshToken);
+    const { data: me } = await api.get('/api/auth/me');
+    await claimUserStorage(me.user.id);
+    setUser(me.user);
+  }, []);
 
   const sendOtp = useCallback(async (mobile: string) => {
     await api.post('/api/auth/login/send-otp', { mobile });
@@ -164,6 +191,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       reloadUser,
       signOut,
       signOutEverywhere,
+      deleteAccount,
     }),
     [
       user,
@@ -180,6 +208,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       reloadUser,
       signOut,
       signOutEverywhere,
+      deleteAccount,
     ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

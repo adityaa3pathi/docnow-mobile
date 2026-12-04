@@ -17,6 +17,7 @@ import { api } from '@/lib/api';
 import { appVersion } from '@/lib/app-version';
 import { targetFromNotificationData } from '@/lib/deep-links';
 import { needsRegistration, readRegistration, REFRESH_MS, registrationGeneration, saveRegistration } from '@/lib/push-registration';
+import { reportError, reportIssue } from '@/lib/report';
 
 export { deepLinkPath, deepLinkUrl, parseDeepLink, pushTarget, targetFromNotificationData, type DeepLinkTarget } from '@/lib/deep-links';
 export { clearPushRegistration, needsRegistration, unregisterPushToken } from '@/lib/push-registration';
@@ -256,20 +257,46 @@ export function registerPushToken(userId: string): Promise<RegistrationResult> {
     if (inFlight?.userId === userId) return inFlight.promise;
     const startedIn = registrationGeneration();
     const promise = (async (): Promise<RegistrationResult> => {
-        if ((await getPermissionState()) !== 'granted') return 'unavailable';
+        const permission = await getPermissionState();
+        if (permission !== 'granted') {
+            // Usually the person's own choice, so only a note, once per run.
+            reportIssue('Push registration unavailable: no permission', {
+                area: 'push',
+                level: permission === 'unsupported' ? 'warning' : 'info',
+                tags: { push_result: 'unavailable', push_reason: `permission_${permission}` },
+                once: `push-unavailable-${permission}`,
+            });
+            return 'unavailable';
+        }
         const id = projectId();
-        if (!id) return 'unavailable';
+        if (!id) {
+            // A build without the EAS project id can never receive pushes.
+            reportIssue('Push registration unavailable: no EAS project id', {
+                area: 'push',
+                tags: { push_result: 'unavailable', push_reason: 'no_project_id' },
+                once: 'push-unavailable-project',
+            });
+            return 'unavailable';
+        }
+        let stage: 'token' | 'server' = 'token';
         try {
             const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId: id });
             const version = appVersion();
             const now = Date.now();
             if (!needsRegistration(await readRegistration(), { token, userId, appVersion: version }, now)) return 'unchanged';
+            stage = 'server';
             await api.post('/api/profile/push-token', { token, platform: Platform.OS, ...(version ? { appVersion: version } : {}) });
             // Signed out while this was running: the record belongs to nobody now.
             if (registrationGeneration() !== startedIn) return 'failed';
             await saveRegistration({ token, userId, appVersion: version, sentAt: now });
             return 'registered';
-        } catch {
+        } catch (e) {
+            reportError(e, {
+                area: 'push',
+                level: 'warning',
+                tags: { push_result: 'failed', push_reason: stage === 'token' ? 'expo_token' : 'server' },
+                once: `push-failed-${stage}`,
+            });
             return 'failed';
         }
     })().finally(() => {

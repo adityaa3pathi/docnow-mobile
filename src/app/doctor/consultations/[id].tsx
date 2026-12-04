@@ -195,6 +195,13 @@ export default function DoctorConsultationScreen() {
     }
   }
 
+  /** After a crash inside the call: back to the visit page, without completing the visit. */
+  function closeCrashedCall() {
+    setCall(null);
+    void refetch();
+    refreshLists();
+  }
+
   function leaveCall() {
     setCall(null);
     void refetch();
@@ -340,6 +347,7 @@ export default function DoctorConsultationScreen() {
         consultationId={record.id}
         otherPartyName={record.patient.name}
         onLeave={leaveCall}
+        onClose={closeCrashedCall}
         toolsLabel="Prescription pad"
         chat={chat}
         alert={<AllergyAlert variant="overlay" allergies={record.patient.allergies} allergiesConfirmedAt={record.patient.allergiesConfirmedAt} />}

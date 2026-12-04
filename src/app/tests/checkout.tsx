@@ -121,6 +121,7 @@ export default function TestCheckoutScreen() {
       address: selectedAddress,
       promo: appliedPromo,
       cartId: cart.id,
+      items,
     });
 
     if (res.success && res.bookingId) {

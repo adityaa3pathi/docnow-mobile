@@ -2,10 +2,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 
-import { checkoutAttemptKey, forgetCheckoutAttempt } from './attempt';
+import { checkoutAttemptKey, forgetCheckoutAttempts, type OrderContents } from './attempt';
 
-export const keyForCheckout = (cartId: string, slotId: string) =>
-    checkoutAttemptKey(cartId, slotId, AsyncStorage, () => Crypto.randomUUID());
+/** The key for this exact order; the same order on a retry gets the same key. */
+export const keyForCheckout = (cartId: string, slotId: string, order: OrderContents) =>
+    checkoutAttemptKey(cartId, slotId, order, AsyncStorage, () => Crypto.randomUUID());
 
-export const forgetCheckoutKey = (cartId: string, slotId: string) =>
-    forgetCheckoutAttempt(cartId, slotId, AsyncStorage);
+/** After an order is placed: forgets every key for the cart. */
+export const forgetCheckoutKeys = (cartId: string) => forgetCheckoutAttempts(cartId, AsyncStorage);
