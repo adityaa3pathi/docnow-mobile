@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
-import { forgetCheckoutKey, keyForCheckout } from '@/lib/checkout/store';
+import { forgetCheckoutKeys, keyForCheckout } from '@/lib/checkout/store';
 import { openCheckout } from '@/lib/razorpay';
 import { reportError } from '@/lib/report';
 import { cartApi, paymentsApi } from '@/lib/tests/api';
-import type { Address, PromoValidationResult, Slot } from '@/lib/tests/types';
+import type { Address, CartItem, PromoValidationResult, Slot } from '@/lib/tests/types';
 
 export function useTestCheckout() {
   const { user } = useAuth();
@@ -18,12 +18,15 @@ export function useTestCheckout() {
     address,
     promo,
     cartId,
+    items,
   }: {
     slot: Slot;
     slotDate: string;
     address: Address;
     promo: PromoValidationResult | null;
     cartId: string;
+    /** What is being bought: part of the order the idempotency key stands for. */
+    items: readonly Pick<CartItem, 'testCode' | 'patientId'>[];
   }): Promise<{ success: boolean; bookingId?: string; error?: string }> => {
     try {
       setSubmitting(true);
@@ -44,9 +47,9 @@ export function useTestCheckout() {
         return { success: false, error: 'Items unavailable' };
       }
 
-      // 2. Initiate Payment & create booking on server. One key per cart and slot (shared with the
-      // shop cart, which books the same server cart): every retry reuses it until the booking settles.
-      const key = await keyForCheckout(cartId, slot.stm_id);
+      // 2. Initiate Payment & create booking on server. One key per order (cart, slot, items,
+      // address, promo): a retry of the same order reuses it; a changed order gets a new one.
+      const key = await keyForCheckout(cartId, slot.stm_id, { items, slotDate, addressId: address.id, promoCode: promo?.code });
       const initRes = await paymentsApi.initiate(
         {
           slot_id: slot.stm_id,
@@ -60,7 +63,7 @@ export function useTestCheckout() {
 
       // 3. Handle zero-amount booking (e.g. 100% promo coverage)
       if (initRes.status === 'confirmed' || initRes.amount === 0) {
-        await forgetCheckoutKey(cartId, slot.stm_id);
+        await forgetCheckoutKeys(cartId);
         await cartApi.clear().catch(() => {});
         return { success: true, bookingId: initRes.bookingId };
       }
@@ -107,7 +110,7 @@ export function useTestCheckout() {
       }
 
       // 6. Settled: the next booking gets a new key. Then clear the cart.
-      await forgetCheckoutKey(cartId, slot.stm_id);
+      await forgetCheckoutKeys(cartId);
       await cartApi.clear().catch(() => {});
 
       return { success: true, bookingId: initRes.bookingId };

@@ -45,6 +45,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
 const ids = vi.hoisted(() => ({ n: 0 }));
 vi.mock('expo-crypto', () => ({ randomUUID: () => `uuid-${++ids.n}` }));
 
+const ORDER = { items: [{ testCode: 'CBC', patientId: 'p1' }], slotDate: '2026-12-05', addressId: 'addr-1' };
 const RELEASE = { dsn: 'https://key@o1.ingest.sentry.io/2', dev: false, test: false, buildProfile: 'production' };
 
 /** expo-router's Try: renders the route's ErrorBoundary on a render error; retry clears it. */
@@ -127,7 +128,7 @@ describe('checkout fallback', () => {
       const [key, setKey] = useState<string | null>(null);
       useEffect(() => {
         void (async () => {
-          const k = await keyForCheckout('cart-1', 'slot-1');
+          const k = await keyForCheckout('cart-1', 'slot-1', ORDER);
           await saveActiveBooking({ id: 'bk-1', slotId: 'slot-1', patientId: 'p-1', userId: 'u-1' });
           seen.push(k);
           setKey(k);
@@ -150,7 +151,7 @@ describe('checkout fallback', () => {
     await waitFor(() => expect(seen).toHaveLength(2));
 
     expect(seen[1]).toBe(seen[0]);
-    expect(await keyForCheckout('cart-1', 'slot-1')).toBe(seen[0]);
+    expect(await keyForCheckout('cart-1', 'slot-1', ORDER)).toBe(seen[0]);
     expect(await keyFor('slot-1', 'p-1')).toBe(consultKey);
     expect(await loadActiveBooking()).toEqual({ id: 'bk-1', slotId: 'slot-1', patientId: 'p-1', userId: 'u-1' });
   });

@@ -18,6 +18,7 @@ vi.mock('@react-native-async-storage/async-storage', () => ({
     getItem: vi.fn(async (k: string) => storage.get(k) ?? null),
     setItem: vi.fn(async (k: string, v: string) => void storage.set(k, v)),
     removeItem: vi.fn(async (k: string) => void storage.delete(k)),
+    getAllKeys: vi.fn(async () => [...storage.keys()]),
   },
 }));
 const ids = vi.hoisted(() => ({ n: 0 }));
@@ -27,7 +28,8 @@ vi.mock('@/lib/razorpay', () => ({ openCheckout: vi.fn() }));
 
 const slot = { stm_id: 'slot-7', display_time: '8-9 AM', slot_time: '08:00' } as never;
 const address = { id: 'addr-1', pincode: '110001' } as never;
-const args = { slot, slotDate: '2026-12-05', address, promo: null, cartId: 'cart-1' };
+const items = [{ testCode: 'CBC', patientId: 'p1' }];
+const args = { slot, slotDate: '2026-12-05', address, promo: null, cartId: 'cart-1', items };
 const paid = { kind: 'paid', payment: { razorpay_payment_id: 'pay_1', razorpay_order_id: 'order_1', razorpay_signature: 'sig' } };
 
 let post: { mock: { calls: unknown[][] }; mockImplementation: (fn: (url: string) => Promise<unknown>) => unknown };
@@ -75,6 +77,18 @@ describe('useTestCheckout idempotency', () => {
     await result.current.startCheckout(args);
     const [first, second] = keysSent();
     expect(second).toBe(first);
+  });
+
+  it('sends a new key when the order changed after a dismissed payment (a test added, a promo applied)', async () => {
+    vi.mocked(openCheckout).mockResolvedValue({ kind: 'dismissed' } as never);
+    const { result } = await renderHook(() => useTestCheckout(), Wrapper);
+    await result.current.startCheckout(args);
+    await result.current.startCheckout({ ...args, items: [...items, { testCode: 'LFT', patientId: 'p1' }] });
+    await result.current.startCheckout({ ...args, promo: { code: 'DOC20' } as never });
+    await result.current.startCheckout(args);
+    const [first, added, promo, again] = keysSent();
+    expect(new Set([first, added, promo]).size).toBe(3);
+    expect(again).toBe(first);
   });
 
   it('forgets the key once the booking is confirmed, so the next booking gets a new one', async () => {
