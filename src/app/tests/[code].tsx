@@ -31,6 +31,9 @@ export default function TestDetailScreen() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
   const [adding, setAdding] = useState(false);
+  const [addFailed, setAddFailed] = useState(false);
+  // The scroll content ends above the sticky bar, measured, so the last section is never under it.
+  const [barHeight, setBarHeight] = useState(88);
 
   useEffect(() => {
     if (!code) return;
@@ -60,12 +63,15 @@ export default function TestDetailScreen() {
 
   const handleAddToCart = async () => {
     if (!item) return;
+    setAddFailed(false);
     try {
       setAdding(true);
       const added = await addToCart(item.partnerCode);
       hapticNotify(added ? NotificationFeedbackType.Success : NotificationFeedbackType.Error);
+      if (!added) setAddFailed(true);
     } catch {
-      // Handled
+      hapticNotify(NotificationFeedbackType.Error);
+      setAddFailed(true);
     } finally {
       setAdding(false);
     }
@@ -128,7 +134,7 @@ export default function TestDetailScreen() {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll}>
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingBottom: barHeight + 16 }]}>
         {/* Badges */}
         <View style={styles.badgeRow}>
           <View style={styles.typeBadge}>
@@ -215,7 +221,14 @@ export default function TestDetailScreen() {
       </ScrollView>
 
       {/* Sticky Bottom Checkout Action */}
-      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <View
+        style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 16) }]}
+        onLayout={(e) => setBarHeight(e.nativeEvent.layout.height)}>
+        {addFailed && !adding ? (
+          <Text style={styles.addError} accessibilityLiveRegion="polite" testID="add-to-cart-error">
+            Couldn’t add this test. Check your connection and try again.
+          </Text>
+        ) : null}
         <View>
           <Text style={styles.bottomPriceLabel}>Total Price</Text>
           <Text style={styles.bottomPrice}>{formatRupees(price)}</Text>
@@ -292,7 +305,6 @@ const styles = StyleSheet.create({
   },
   scroll: {
     padding: 16,
-    paddingBottom: 100,
   },
   badgeRow: {
     flexDirection: 'row',
@@ -466,6 +478,12 @@ const styles = StyleSheet.create({
     lineHeight: 20,
     marginBottom: 4,
   },
+  addError: {
+    width: '100%',
+    marginBottom: 8,
+    fontSize: 12,
+    color: Colors.destructive,
+  },
   bottomBar: {
     position: 'absolute',
     bottom: 0,
@@ -477,6 +495,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: 12,
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'space-between',
     shadowColor: '#000',

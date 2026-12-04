@@ -62,6 +62,8 @@ export default function ExploreTestsScreen() {
   const [selectedCategory, setSelectedCategory] = useState('');
 
   const [categories, setCategories] = useState<CatalogCategory[]>([]);
+  const [categoriesFailed, setCategoriesFailed] = useState(false);
+  const [categoriesKey, setCategoriesKey] = useState(0);
   const [products, setProducts] = useState<CatalogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -82,10 +84,23 @@ export default function ExploreTestsScreen() {
   const productType = segment === 'tests' ? selectedType : '';
   const productCategory = segment === 'tests' ? selectedCategory : '';
 
-  // Load categories
+  // Load categories; a failure says so with a retry instead of leaving the row out.
   useEffect(() => {
-    catalogApi.categories().then(setCategories).catch(() => {});
-  }, []);
+    let cancelled = false;
+    catalogApi
+      .categories()
+      .then((list) => {
+        if (cancelled) return;
+        setCategories(list);
+        setCategoriesFailed(false);
+      })
+      .catch(() => {
+        if (!cancelled) setCategoriesFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [categoriesKey]);
 
   // Fetch products with search/type/category filter
   useEffect(() => {
@@ -295,6 +310,16 @@ export default function ExploreTestsScreen() {
         </View>
 
         {/* Category Horizontal Filter */}
+        {categoriesFailed && categories.length === 0 ? (
+          <Pressable
+            testID="categories-retry"
+            style={styles.catWrap}
+            onPress={() => setCategoriesKey((k) => k + 1)}
+            accessibilityRole="button"
+            accessibilityLabel="Categories did not load. Try again">
+            <Text style={styles.catError}>Categories didn’t load. <Text style={styles.catRetry}>Try again</Text></Text>
+          </Pressable>
+        ) : null}
         {categories.length > 0 && (
           <View style={styles.catWrap}>
             <FlatList
@@ -650,6 +675,15 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.primarySubtle,
     borderWidth: 1,
     borderColor: Colors.primary,
+  },
+  catError: {
+    fontSize: 12,
+    color: Colors.mutedForeground,
+    paddingVertical: 6,
+  },
+  catRetry: {
+    color: Colors.primary,
+    fontWeight: '700',
   },
   catPillText: {
     fontSize: 12,
