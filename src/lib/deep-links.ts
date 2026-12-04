@@ -17,7 +17,7 @@
  *
  * Campaign links (P14; the server's allow-list in campaigns.config.ts):
  *   docnow://home                                  Home tab
- *   docnow://tests                                 Lab tests tab
+ *   docnow://tests                                 Lab tests catalog
  *   docnow://tests/<partnerCode>                   one test or profile
  *   docnow://packages/<partnerCode>                one health package (same detail screen)
  *   docnow://wallet                                Profile › Wallet
@@ -156,7 +156,8 @@ export function deepLinkPath(target: DeepLinkTarget): string {
         case 'home':
             return '/';
         case 'tests-home':
-            return '/tests';
+            // The tests catalog: the Cart tab sits at /tests now, and a campaign means browsing.
+            return '/tests/explore?segment=tests';
         case 'wallet':
             return '/account/wallet';
         case 'offers':

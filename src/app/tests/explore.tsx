@@ -28,7 +28,7 @@ import { hapticImpact, ImpactFeedbackStyle } from '@/lib/haptics';
 import { catalogApi } from '@/lib/tests/api';
 import { useFeatures } from '@/lib/features';
 import { pushOnce, safeBack } from '@/lib/navigation';
-import { useCart } from '@/lib/tests/cart-context';
+import { countForCode, useAddByCode, useCart } from '@/lib/cart';
 import type { CatalogCategory, CatalogItem } from '@/lib/tests/types';
 import Animated from 'react-native-reanimated';
 import { Motion } from '@/constants/motion';
@@ -51,7 +51,9 @@ const TYPES = [
 
 export default function ExploreTestsScreen() {
   const insets = useSafeAreaInsets();
-  const { cartCount, addToCart, getItemCount } = useCart();
+  const { cart, count: cartCount } = useCart();
+  const addToCart = useAddByCode();
+  const getItemCount = (code: string) => countForCode(cart, code);
   // Home's quick chips ("Full Body Checkup", "Diabetes") open this screen pre-searched; lab-test
   // screens open it on the Lab Tests segment.
   const params = useLocalSearchParams<{ q?: string; segment?: string }>();
@@ -265,7 +267,7 @@ export default function ExploreTestsScreen() {
         <Text style={styles.headerTitle}>Search</Text>
         <Pressable
           accessibilityRole="button"
-          onPress={() => pushOnce('/(tabs)/tests')}
+          onPress={() => pushOnce('/shop/cart')}
           style={styles.cartIconBox}
           accessibilityLabel={cartCount > 0 ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'Cart'}>
           <ShoppingCart size={22} color={Colors.foreground} />
@@ -516,7 +518,7 @@ export default function ExploreTestsScreen() {
           <Pressable
             accessibilityRole="button"
             style={styles.floatingBtn}
-            onPress={() => pushOnce('/(tabs)/tests')}>
+            onPress={() => pushOnce('/shop/cart')}>
             <Text style={styles.floatingBtnText}>View Cart</Text>
             <ChevronRight size={16} color={Colors.primary} />
           </Pressable>

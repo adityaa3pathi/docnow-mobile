@@ -12,7 +12,7 @@ import ExploreTestsScreen from '@/app/tests/explore';
 vi.mock('expo-router', () => ({ router: { push: vi.fn(), back: vi.fn() }, useLocalSearchParams: () => ({}) }));
 vi.mock('expo-image', () => ({ Image: () => null }));
 const addToCart = vi.hoisted(() => vi.fn(async () => true));
-vi.mock('@/lib/tests/cart-context', () => ({ useCart: () => ({ cartCount: 0, addToCart, getItemCount: () => 0 }) }));
+vi.mock('@/lib/cart', () => ({ useCart: () => ({ cart: null, count: 0 }), useAddByCode: () => addToCart, countForCode: () => 0 }));
 
 const specialty = (name: string): Specialty => ({ id: `s-${name}`, name, slug: name.toLowerCase().replace(/\s+/g, '-'), isActive: true });
 const GP = specialty('General Physician');

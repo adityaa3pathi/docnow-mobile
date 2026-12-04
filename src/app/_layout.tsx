@@ -19,7 +19,6 @@ import { FeaturesProvider } from '@/lib/features';
 import { LocationProvider } from '@/lib/location/context';
 import { connectQueryManagers, createQueryClient } from '@/lib/query-client';
 import { initReporting, setReportUser } from '@/lib/report';
-import { CartProvider } from '@/lib/tests/cart-context';
 import { OfflineBanner } from '@/components/ui/offline-banner';
 import { Fonts } from '@/constants/theme';
 
@@ -132,11 +131,9 @@ export default function RootLayout() {
       <UpdateGate>
         <AuthProvider>
           <LocationProvider>
-            <CartProvider>
-              <FeaturesProvider>
-                <Routes />
-              </FeaturesProvider>
-            </CartProvider>
+            <FeaturesProvider>
+              <Routes />
+            </FeaturesProvider>
           </LocationProvider>
         </AuthProvider>
       </UpdateGate>

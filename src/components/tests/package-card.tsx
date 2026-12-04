@@ -6,17 +6,18 @@ import { Pressable } from '@/components/ui/pressable';
 import { Colors, FontScale, Radius, Shadow, Fonts } from '@/constants/theme';
 import { formatRupees } from '@/lib/consult/format';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';
-import { useCart } from '@/lib/tests/cart-context';
+import { countForCode, useAddByCode, useCart } from '@/lib/cart';
 import { packageFacts } from '@/lib/tests/package';
 import type { CatalogItem } from '@/lib/tests/types';
 import { pushOnce } from '@/lib/navigation';
 
 /** Featured health package for the Home carousel; "+ Add" goes straight into the shared cart. */
 export function PackageCard({ item }: { item: CatalogItem }) {
-  const { addToCart, getItemCount } = useCart();
+  const { cart } = useCart();
+  const addToCart = useAddByCode();
   const [adding, setAdding] = useState(false);
   const facts = packageFacts(item);
-  const inCart = getItemCount(item.partnerCode) > 0;
+  const inCart = countForCode(cart, item.partnerCode) > 0;
 
   async function add() {
     hapticImpact(ImpactFeedbackStyle.Medium);

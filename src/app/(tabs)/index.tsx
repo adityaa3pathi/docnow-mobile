@@ -35,7 +35,8 @@ import { useFeatures } from '@/lib/features';
 import { hapticImpact, ImpactFeedbackStyle } from '@/lib/haptics';
 import { pickInitialAddress } from '@/lib/tests/address';
 import { addressesApi, catalogApi } from '@/lib/tests/api';
-import { useCart } from '@/lib/tests/cart-context';
+import { readDefaultAddressId, saveDefaultAddressId } from '@/lib/account/store';
+import { useCart } from '@/lib/cart';
 import { usePullRefresh } from '@/hooks/use-pull-refresh';
 import { pushOnce } from '@/lib/navigation';
 import { PackageCardSkeleton, SpecialtyChipsSkeleton } from '@/components/tests/test-card-skeleton';
@@ -79,13 +80,18 @@ function IconButton({ label, onPress, badge, dot, children }: { label: string; o
   );
 }
 
-/** Where lab samples get picked up; choosing one here also becomes checkout's starting address. */
+const DEFAULT_ADDRESS_KEY = ['account', 'default-address'];
+
+/**
+ * Where lab samples get picked up. Choosing one here saves it as the default address, which is
+ * what checkout and Profile › Addresses start with, so all three always name the same place.
+ */
 function LocationPill() {
   const queryClient = useQueryClient();
-  const { preferredAddressId, setPreferredAddressId } = useCart();
   const [open, setOpen] = useState(false);
   const addresses = useQuery({ queryKey: ['profile', 'addresses'], queryFn: addressesApi.list, staleTime: 5 * 60_000 });
-  const current = pickInitialAddress(addresses.data ?? [], preferredAddressId);
+  const stored = useQuery({ queryKey: DEFAULT_ADDRESS_KEY, queryFn: readDefaultAddressId, staleTime: 60_000 });
+  const current = pickInitialAddress(addresses.data ?? [], stored.data ?? null);
   const place = current ? [current.city, current.pincode].filter(Boolean).join(' ') : null;
   // "Add address" only once we know there is none; until then a quiet placeholder holds the space.
   const locating = addresses.isLoading;
@@ -114,7 +120,9 @@ function LocationPill() {
         visible={open}
         selectedId={current?.id ?? null}
         onSelect={(a) => {
-          setPreferredAddressId(a.id);
+          // Shown at once; the write to the phone follows and checkout reads it from the same key.
+          queryClient.setQueryData(DEFAULT_ADDRESS_KEY, a.id);
+          void saveDefaultAddressId(a.id).finally(() => queryClient.invalidateQueries({ queryKey: DEFAULT_ADDRESS_KEY }));
           setOpen(false);
           void queryClient.invalidateQueries({ queryKey: ['profile', 'addresses'] });
         }}
@@ -144,7 +152,7 @@ function SectionHeader({ title, action, onAction }: { title: string; action?: st
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
-  const { cartCount, refreshCart } = useCart();
+  const { count: cartCount, refresh: refreshCart } = useCart();
   const now = useServerNow(60_000);
 
   // Dark launch: while consult is off for this person its APIs 404, so Home neither asks nor shows it.

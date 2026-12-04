@@ -55,7 +55,7 @@ function OffersScreen() {
                 })
             )}
             <Text style={styles.small}>Codes apply to lab tests and packages. Pick one at checkout, under View coupons.</Text>
-            <Pressable style={styles.cta} onPress={() => router.push('/tests')} accessibilityRole="button" accessibilityLabel="Browse lab tests">
+            <Pressable style={styles.cta} onPress={() => router.push({ pathname: '/tests/explore', params: { segment: 'tests' } })} accessibilityRole="button" accessibilityLabel="Browse lab tests">
                 <Text style={styles.ctaText}>Browse lab tests</Text>
             </Pressable>
         </ScrollView>

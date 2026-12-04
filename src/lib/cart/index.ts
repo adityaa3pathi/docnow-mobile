@@ -16,6 +16,10 @@
  *   const requireSignIn = useRequireSignIn();
  *   requireSignIn(() => add.mutate({ testCode, idempotencyKey: newIdempotencyKey() }));
  *
+ * Adding from a list card that shows its own busy state (true when added, false when it failed)
+ *   const addByCode = useAddByCode();
+ *   const ok = await addByCode(item.partnerCode);
+ *
  * Removing (optimistic; rolls back if the server refuses)
  *   const remove = useRemoveCartItem();
  *   remove.mutate(item.id);
@@ -43,5 +47,5 @@ export {
 } from './state';
 export type { AddAction, AddButtonView, AddPhase, AddState } from './state';
 export type { AddToCartReply, Cart, CartItem, CartPatient } from './types';
-export { CART_KEY, useAddToCart, useCart, useCartCount, useRemoveCartItem, useRequireSignIn } from './use-cart';
+export { CART_KEY, useAddByCode, useAddToCart, useCart, useCartCount, useRemoveCartItem, useRequireSignIn } from './use-cart';
 export type { AddToCartInput } from './use-cart';

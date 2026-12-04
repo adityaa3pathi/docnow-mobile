@@ -1,12 +1,13 @@
 /** The shared cart state: one React Query cache entry every screen reads. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 
 import { useAppActive } from '@/hooks/use-app-active';
 import { useAuth } from '@/lib/auth';
 
 import { cartApi } from './api';
+import { newIdempotencyKey } from './keys';
 import { cartCount, withoutItem } from './state';
 import type { Cart } from './types';
 
@@ -56,6 +57,30 @@ export function useAddToCart() {
       cartApi.add(input.testCode, { idempotencyKey: input.idempotencyKey, patientId: input.patientId }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: CART_KEY }),
   });
+}
+
+/**
+ * Add by code for list screens that keep their own busy and error state per card. A failed add
+ * keeps its idempotency key, so retrying the same card cannot add a second line; a successful one
+ * drops it, so the next tap is a deliberate second line. Resolves once the fresh cart is in.
+ */
+export function useAddByCode() {
+  const { mutateAsync } = useAddToCart();
+  const keys = useRef(new Map<string, string>());
+  return useCallback(
+    async (testCode: string): Promise<boolean> => {
+      const key = keys.current.get(testCode) ?? newIdempotencyKey();
+      keys.current.set(testCode, key);
+      try {
+        await mutateAsync({ testCode, idempotencyKey: key });
+        keys.current.delete(testCode);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [mutateAsync],
+  );
 }
 
 export function useRemoveCartItem() {

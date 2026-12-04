@@ -18,14 +18,16 @@ import { Colors, Radius, Fonts } from '@/constants/theme';
 import { formatRupees } from '@/lib/consult/format';
 import { hapticNotify, NotificationFeedbackType } from '@/lib/haptics';
 import { catalogApi } from '@/lib/tests/api';
-import { useCart } from '@/lib/tests/cart-context';
+import { countForCode, useAddByCode, useCart } from '@/lib/cart';
 import type { CatalogItem } from '@/lib/tests/types';
 import { safeBack } from '@/lib/navigation';
 
 export default function TestDetailScreen() {
   const insets = useSafeAreaInsets();
   const { code } = useLocalSearchParams<{ code: string }>();
-  const { cartCount, addToCart, getItemCount } = useCart();
+  const { cart, count: cartCount } = useCart();
+  const addToCart = useAddByCode();
+  const getItemCount = (testCode: string) => countForCode(cart, testCode);
 
   const [item, setItem] = useState<CatalogItem | null>(null);
   const [loading, setLoading] = useState(true);
@@ -125,7 +127,7 @@ export default function TestDetailScreen() {
         </Text>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push('/(tabs)/tests')}
+          onPress={() => router.push('/shop/cart')}
           style={styles.cartIconBox}
           accessibilityLabel={cartCount > 0 ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'Cart'}>
           <ShoppingCart size={22} color={Colors.foreground} />
@@ -260,7 +262,7 @@ export default function TestDetailScreen() {
             <Pressable
               accessibilityRole="button"
               style={styles.goToCartBtn}
-              onPress={() => router.push('/(tabs)/tests')}>
+              onPress={() => router.push('/shop/cart')}>
               <Text style={styles.goToCartBtnText}>Go to Cart{count > 1 ? ` (${count})` : ''}</Text>
               <ChevronRight size={16} color={Colors.onPrimary} />
             </Pressable>

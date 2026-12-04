@@ -201,7 +201,7 @@ describe('deep-link parser', () => {
     it('opens the campaign links the server allows (P14)', () => {
         const cases: [string, object, string][] = [
             ['docnow://home', { kind: 'home' }, '/'],
-            ['docnow://tests', { kind: 'tests-home' }, '/tests'],
+            ['docnow://tests', { kind: 'tests-home' }, '/tests/explore?segment=tests'],
             ['docnow://tests/profile_16', { kind: 'test', id: 'profile_16' }, '/tests/profile_16'],
             ['docnow://tests/1234', { kind: 'test', id: '1234' }, '/tests/1234'],
             ['docnow://packages/package_94', { kind: 'package', id: 'package_94' }, '/tests/package_94'],

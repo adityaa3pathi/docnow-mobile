@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
@@ -10,7 +10,7 @@ import { consult, friendlyError } from '@/lib/consult/api';
 import { ALREADY_IN_CART, cartFunnel } from '@/lib/consult/recommendedTests';
 import type { CartAddResult } from '@/lib/consult/types';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';
-import { useCart } from '@/lib/tests/cart-context';
+import { CART_KEY } from '@/lib/cart';
 import { PrescriptionView } from './prescription-view';
 import { ErrorState, LoadingBlock } from './states';
 
@@ -27,7 +27,7 @@ export function PatientPrescription({ bookingId }: Props) {
   const [busyAction, setBusyAction] = useState<'pdf' | 'cart' | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [cartResult, setCartResult] = useState<CartAddResult | null>(null);
-  const { refreshCart, setPreferredAddressId } = useCart();
+  const queryClient = useQueryClient();
 
   async function openPdf() {
     setBusyAction('pdf');
@@ -48,10 +48,8 @@ export function PatientPrescription({ bookingId }: Props) {
     setActionError(null);
     try {
       const res = await consult.addTestsToCart(bookingId);
-      // Checkout starts at the patient's last collection address, so only the slot is left to choose.
-      if (res.suggestedAddressId) setPreferredAddressId(res.suggestedAddressId);
       // The header badge, cart tab and floating bar all read the shared cart, so sync it now.
-      await refreshCart();
+      await queryClient.invalidateQueries({ queryKey: CART_KEY });
       setCartResult(res);
       const placed = res.added.length > 0 || res.skipped.some((s) => s.reason === ALREADY_IN_CART);
       hapticNotify(placed ? NotificationFeedbackType.Success : NotificationFeedbackType.Warning);
@@ -144,7 +142,9 @@ export function PatientPrescription({ bookingId }: Props) {
               testID="rx-cart-cta"
               onPress={() => {
                 hapticImpact(ImpactFeedbackStyle.Medium);
-                router.push(funnel.cta!.href);
+                // Checkout starts at the patient's last collection address, so only the slot is left to choose.
+                const addressId = cartResult?.suggestedAddressId;
+                router.push(addressId ? { pathname: funnel.cta!.href, params: { addressId } } : funnel.cta!.href);
               }}
               accessibilityRole="button"
               accessibilityLabel={funnel.cta.label.replace(' →', '')}>

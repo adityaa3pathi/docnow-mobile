@@ -162,7 +162,7 @@ export default function ProfileScreen() {
           {consult ? (
             <MenuRow icon={Stethoscope} title="Doctor Consultations" sub="Upcoming appointments & video rooms" onPress={() => pushOnce('/consult/my')} />
           ) : null}
-          <MenuRow icon={FlaskConical} title="Diagnostic Test Bookings" sub="Phlebotomist tracking & lab reports" onPress={() => pushOnce('/tests/bookings')} />
+          <MenuRow icon={FlaskConical} title="Diagnostic Test Bookings" sub="Phlebotomist tracking & lab reports" onPress={() => pushOnce('/lab/bookings')} />
           <MenuRow icon={FileText} title="Lab Reports" sub="Every report, ready to open or share" onPress={() => pushOnce('/lab/reports')} />
         </View>
 

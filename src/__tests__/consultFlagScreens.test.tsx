@@ -42,7 +42,12 @@ vi.mock('expo-router', async () => {
 vi.mock('expo-image', () => ({ Image: () => null }));
 vi.mock('@/components/consult/doctor-card', () => ({ DoctorCard: () => null }));
 vi.mock('@/components/ui/pulse-dot', () => ({ PulseDot: () => null }));
-vi.mock('@/lib/tests/cart-context', () => ({ useCart: () => ({ cartCount: 0, refreshCart: vi.fn(), addToCart: vi.fn(), getItemCount: () => 0 }) }));
+vi.mock('@/lib/cart', () => ({
+  useCart: () => ({ cart: null, count: 0, refresh: vi.fn() }),
+  useCartCount: () => 0,
+  useAddByCode: () => vi.fn(),
+  countForCode: () => 0,
+}));
 vi.mock('@/hooks/use-server-now', () => ({ useServerNow: () => Date.now() }));
 vi.mock('@/components/consult/family-access', async () => {
   const { createElement } = await import('react');

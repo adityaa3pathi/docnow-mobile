@@ -257,7 +257,7 @@ describe('Offers page (docnow://offers)', () => {
     // An unreadable end date is shown without one, not hidden.
     expect($('offer-ODD')?.textContent).not.toContain('Valid till');
     await tapLabel('Browse lab tests');
-    expect(router.push).toHaveBeenCalledWith('/tests');
+    expect(router.push).toHaveBeenCalledWith({ pathname: '/tests/explore', params: { segment: 'tests' } });
   });
 
   it('says so when there are no offers', async () => {

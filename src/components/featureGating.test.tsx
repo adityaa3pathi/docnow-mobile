@@ -57,7 +57,7 @@ vi.mock('@/lib/consult/api', async (importOriginal) => {
 vi.mock('@/lib/consult/time', () => ({ serverNow: () => Date.now(), recordServerDate: () => {} }));
 vi.mock('@/hooks/use-resume-booking', () => ({ useResumeBooking: vi.fn() }));
 vi.mock('@/lib/allergy-prompt', () => ({ allergyPromptDue: vi.fn(async () => false), clearAllergyPrompt: vi.fn() }));
-vi.mock('@/lib/tests/cart-context', () => ({ useCart: () => ({ cartCount: 0 }) }));
+vi.mock('@/lib/cart', () => ({ useCart: () => ({ cart: null, count: 0 }), useCartCount: () => 0 }));
 vi.mock('@/components/notifications/campaign-settings', async () => {
   const { createElement } = await import('react');
   const { Text } = await import('react-native');

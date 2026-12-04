@@ -1,29 +1,13 @@
 import { api } from '@/lib/api';
 import type {
   Address,
-  AvailablePromo,
   BookingReport,
-  Cart,
   CatalogCategory,
   CatalogItem,
-  InitiatePaymentParams,
-  InitiatePaymentResult,
-  Patient,
-  PreCheckoutValidation,
-  PromoValidationResult,
   ReportDetail,
   Slot,
   TestBooking,
-  VerifyPaymentParams,
 } from './types';
-
-export const SAMPLE_COLLECTION_FEE = 129;
-export const SAMPLE_COLLECTION_FEE_THRESHOLD = 500;
-
-export function calculateCollectionFee(subtotal: number): number {
-  if (subtotal <= 0) return 0;
-  return subtotal < SAMPLE_COLLECTION_FEE_THRESHOLD ? SAMPLE_COLLECTION_FEE : 0;
-}
 
 export const catalogApi = {
   products: async (params?: {
@@ -71,95 +55,6 @@ export const locationApi = {
   },
 };
 
-export const cartApi = {
-  get: async (): Promise<Cart> => {
-    const { data } = await api.get('/api/cart');
-    return data;
-  },
-
-  addItem: async (testCode: string, patientId?: string): Promise<Cart> => {
-    await api.post('/api/cart/items', { testCode, patientId });
-    return cartApi.get();
-  },
-
-  assignPatient: async (itemId: string, patientId: string | null): Promise<Cart> => {
-    await api.put(`/api/cart/items/${itemId}`, { patientId });
-    return cartApi.get();
-  },
-
-  removeItem: async (itemId: string): Promise<Cart> => {
-    await api.delete(`/api/cart/items/${itemId}`);
-    return cartApi.get();
-  },
-
-  clear: async (): Promise<void> => {
-    await api.delete('/api/cart');
-  },
-};
-
-export const slotsApi = {
-  list: async (params: {
-    lat?: string | number;
-    long?: string | number;
-    zipcode: string;
-    date: string; // YYYY-MM-DD
-  }): Promise<{ slots: Slot[]; zone_id?: string }> => {
-    const { data } = await api.get('/api/slots', { params });
-    const slotsArray = Array.isArray(data)
-      ? data
-      : Array.isArray(data?.data)
-      ? data.data
-      : Array.isArray(data?.slots)
-      ? data.slots
-      : [];
-    return {
-      slots: slotsArray,
-      zone_id: data?.zone_id || data?.data?.zone_id,
-    };
-  },
-
-  freeze: async (slotId: string): Promise<{ success: boolean; message?: string }> => {
-    const { data } = await api.post('/api/slots/freeze', { slot_id: slotId });
-    return data;
-  },
-};
-
-export const patientsApi = {
-  list: async (): Promise<Patient[]> => {
-    const { data } = await api.get('/api/profile/patients');
-    return data;
-  },
-
-  ensureSelf: async (): Promise<Patient> => {
-    const { data } = await api.post('/api/profile/patients/ensure-self');
-    return data;
-  },
-
-  add: async (params: {
-    name: string;
-    relation: string;
-    age: number;
-    gender: string;
-    dob?: string;
-  }): Promise<Patient> => {
-    const { data } = await api.post('/api/profile/patients', params);
-    return data;
-  },
-
-  update: async (
-    id: string,
-    params: { name?: string; relation?: string; age?: number; gender?: string; dob?: string },
-  ): Promise<Patient> => {
-    const { data } = await api.put(`/api/profile/patients/${id}`, params);
-    return data;
-  },
-
-  delete: async (id: string): Promise<{ success: boolean }> => {
-    const { data } = await api.delete(`/api/profile/patients/${id}`);
-    return data;
-  },
-};
-
 export const addressesApi = {
   list: async (): Promise<Address[]> => {
     const { data } = await api.get('/api/profile/addresses');
@@ -192,45 +87,6 @@ export const addressesApi = {
 
   patchCoords: async (id: string, lat: string | number, long: string | number): Promise<void> => {
     await api.patch(`/api/profile/addresses/${id}/coords`, { lat: String(lat), long: String(long) });
-  },
-};
-
-export const promosApi = {
-  available: async (): Promise<AvailablePromo[]> => {
-    const { data } = await api.get('/api/promos/available');
-    return data;
-  },
-
-  validate: async (code: string, cartAmount: number): Promise<PromoValidationResult> => {
-    const { data } = await api.post('/api/promos/validate', { code, cartAmount });
-    return data;
-  },
-};
-
-export const paymentsApi = {
-  validate: async (params: {
-    cartId: string;
-    zipcode: string;
-    lat?: string | number;
-    long?: string | number;
-    date?: string;
-  }): Promise<PreCheckoutValidation> => {
-    const { data } = await api.post('/api/payments/validate', params);
-    return data;
-  },
-
-  /**
-   * The key makes a repeat (a second tap, a retry after a crash or a killed app) return the same
-   * booking and Razorpay order instead of creating a second one.
-   */
-  initiate: async (params: InitiatePaymentParams, idempotencyKey: string): Promise<InitiatePaymentResult> => {
-    const { data } = await api.post('/api/payments/initiate', params, { headers: { 'x-idempotency-key': idempotencyKey } });
-    return data;
-  },
-
-  verify: async (params: VerifyPaymentParams): Promise<{ success: boolean; bookingId: string; status: string }> => {
-    const { data } = await api.post('/api/payments/verify', params);
-    return data;
   },
 };
 

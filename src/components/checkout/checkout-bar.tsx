@@ -12,16 +12,18 @@ interface Props {
     ready: boolean;
     busy: boolean;
     onPress: () => void;
+    /** False inside a tab, where the tab bar already sits over the home indicator. */
+    bottomInset?: boolean;
 }
 
 /** The sticky pay bar, the app's version of the website's MobileCheckoutBar. */
-export function CheckoutBar({ finalPayable, payAtCollection, hint, ready, busy, onPress }: Props) {
+export function CheckoutBar({ finalPayable, payAtCollection, hint, ready, busy, onPress, bottomInset = true }: Props) {
     const insets = useSafeAreaInsets();
     const payable = payableView(finalPayable, payAtCollection);
     const off = !ready || busy;
 
     return (
-        <View style={[styles.bar, { paddingBottom: Space[3] + insets.bottom }]}>
+        <View style={[styles.bar, { paddingBottom: Space[3] + (bottomInset ? insets.bottom : 0) }]}>
             {hint ? (
                 <Text style={styles.hint} accessibilityLiveRegion="polite">
                     {hint}

@@ -8,7 +8,7 @@ export function redirectSystemPath({ path }: { path: string; initial: boolean })
   try {
     const target = parseDeepLink(path);
     if (target) return deepLinkPath(target);
-    // An outside link must not land mid-purchase: checkout and its confirmation need app state.
+    // An outside link must not land mid-purchase: an old checkout or confirmation link opens the cart.
     return isPurchaseStep(path) ? '/tests' : path;
   } catch {
     return path;

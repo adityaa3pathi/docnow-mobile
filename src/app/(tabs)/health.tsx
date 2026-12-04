@@ -229,7 +229,7 @@ export default function HealthScreen() {
                 <Text style={styles.feeText}>{formatRupees(item.finalAmount)}</Text>
                 <Pressable
                   style={styles.linkRow}
-                  onPress={() => pushOnce('/tests/bookings')}
+                  onPress={() => pushOnce('/lab/bookings')}
                   accessibilityRole="link"
                   hitSlop={12}>
                   <Text style={styles.viewLink}>Track Order</Text>

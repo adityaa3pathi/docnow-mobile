@@ -155,7 +155,7 @@ export default function ResultScreen() {
                 </Pressable>
             ) : (
                 <Pressable
-                    onPress={() => router.replace('/tests')}
+                    onPress={() => router.replace({ pathname: '/tests/explore', params: { segment: 'tests' } })}
                     accessibilityRole="button"
                     accessibilityLabel="Book more tests"
                     style={styles.secondary}>

@@ -7,8 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { consult, type Person } from '@/lib/consult/api';
 import { bookingExtras, intakeFromPerson, type IntakeDraft } from '@/lib/consult/family';
 import type { BookingView, Prescription } from '@/lib/consult/types';
-import { bookingsApi, cartApi } from '@/lib/tests/api';
-import { CartProvider } from '@/lib/tests/cart-context';
+import { cartApi } from '@/lib/cart';
+import { bookingsApi } from '@/lib/tests/api';
 import { createCartBackend, USER_ID } from '@/test-utils/fixtures';
 import { cleanup, render, waitFor } from '@/test-utils/render';
 import { BookingCard } from './booking-card';
@@ -16,6 +16,8 @@ import { FamilyAcceptCard, ShareCallLinkButton } from './family-access';
 import { FamilyIntakeSheet } from './family-intake-sheet';
 import { PatientPrescription } from './patient-prescription';
 
+// The cart module makes idempotency keys with expo-crypto, a native module.
+vi.mock('expo-crypto', () => ({ randomUUID: () => 'uuid' }));
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: USER_ID, name: 'Sunita', mobile: '9876543210' }, loading: false }) }));
 vi.mock('expo-router', () => ({ router: { push: vi.fn(), replace: vi.fn() } }));
 vi.mock('expo-web-browser', () => ({ openBrowserAsync: vi.fn() }));
@@ -175,7 +177,7 @@ describe('booked for you', () => {
       issuedAt: '2026-11-02T10:20:00.000Z',
     } as Prescription);
 
-    await render(withQuery(<CartProvider><PatientPrescription bookingId="c-1" /></CartProvider>));
+    await render(withQuery(<PatientPrescription bookingId="c-1" />));
     await waitFor(() => expect($('rx-book-all')).not.toBeNull());
     expect($('rx-book-all')?.textContent).toBe('Book All Tests');
     expect(document.body.textContent).toContain('Download PDF');
