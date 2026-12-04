@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 
+import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { TimeField } from '@/components/doctor/time-field';
@@ -94,11 +95,11 @@ function PeriodCalendar({ logs, estimate, today }: { logs: PeriodLog[]; estimate
     <View style={styles.card}>
       <View style={styles.calHead}>
         <Pressable onPress={() => setMonth(shiftMonth(month, -1))} hitSlop={8} style={styles.calNav} accessibilityRole="button" accessibilityLabel="Previous month">
-          <Text style={styles.calNavText}>‹</Text>
+          <ChevronLeft size={22} color={Colors.ink} />
         </Pressable>
         <Text style={styles.strong} accessibilityLiveRegion="polite">{title}</Text>
         <Pressable onPress={() => setMonth(shiftMonth(month, 1))} hitSlop={8} style={styles.calNav} accessibilityRole="button" accessibilityLabel="Next month">
-          <Text style={styles.calNavText}>›</Text>
+          <ChevronRight size={22} color={Colors.ink} />
         </Pressable>
       </View>
       <View style={styles.grid} accessibilityLabel={`Period calendar, ${title}`}>
@@ -268,7 +269,6 @@ const styles = StyleSheet.create({
   estimate: { gap: 2, paddingHorizontal: 14, paddingVertical: 10, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.primarySoft },
   calHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   calNav: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  calNavText: { fontFamily: Fonts.regular, fontSize: 22, color: Colors.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: `${100 / 7}%`, aspectRatio: 1, padding: 2, alignItems: 'center', justifyContent: 'center' },
   weekday: { ...Type.caption, color: Colors.inkSubtle },

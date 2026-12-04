@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BadgeCheck, Clock, Video } from 'lucide-react-native';
+import { BadgeCheck, Check, Clock, Video } from 'lucide-react-native';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
@@ -189,7 +189,7 @@ export function WaitingRoom({ booking, join, onJoined, inCall, autoJoin = false,
               aria-checked={on}
               accessibilityState={{ checked: on }}
               accessibilityLabel={item.label}>
-              <View style={[styles.box, on && styles.boxOn]}>{on ? <Text style={styles.tick}>✓</Text> : null}</View>
+              <View style={[styles.box, on && styles.boxOn]}>{on ? <Check size={16} color={Colors.primaryForeground} strokeWidth={3} /> : null}</View>
               <Text style={[styles.checkText, on && styles.checkTextOn]}>{item.label}</Text>
             </Pressable>
           );
@@ -235,7 +235,6 @@ const styles = StyleSheet.create({
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   box: { width: 24, height: 24, borderRadius: Radius.sm, borderWidth: 2, borderColor: Colors.border, alignItems: 'center', justifyContent: 'center' },
   boxOn: { backgroundColor: Colors.success, borderColor: Colors.success },
-  tick: { color: Colors.primaryForeground, fontFamily: Fonts.bold, fontSize: 14 },
   checkText: { flex: 1, fontFamily: Fonts.regular, fontSize: 14, color: Colors.foreground },
   checkTextOn: { color: Colors.mutedForeground, textDecorationLine: 'line-through' },
 });

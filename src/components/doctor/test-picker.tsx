@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Check, X } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Fonts } from '@/constants/theme';
 import { catalog, MAX_TESTS, toggleTestCode } from '@/lib/consult/api';
@@ -45,7 +46,8 @@ export function TestPicker({ selectedCodes, onChange, knownNames }: Props) {
           {selectedCodes.map((code) => (
             <Pressable key={code} style={styles.chip} onPress={() => onChange(toggleTestCode(selectedCodes, code))}
               accessibilityRole="button" accessibilityLabel={`Remove ${names[code] ?? code}`}>
-              <Text style={styles.chipText}>{names[code] ?? code}  ✕</Text>
+              <Text style={styles.chipText}>{names[code] ?? code}</Text>
+              <X size={14} color={Colors.primary} />
             </Pressable>
           ))}
         </View>
@@ -82,7 +84,7 @@ export function TestPicker({ selectedCodes, onChange, knownNames }: Props) {
                   <Pressable key={t.partnerCode} style={[styles.row, !picked && full && styles.off]} disabled={!picked && full}
                     onPress={() => toggle(t.partnerCode, t.name)}
                     accessibilityRole="checkbox" accessibilityState={{ checked: picked, disabled: !picked && full }} accessibilityLabel={t.name}>
-                    <View style={[styles.box, picked && styles.boxOn]}>{picked ? <Text style={styles.tick}>✓</Text> : null}</View>
+                    <View style={[styles.box, picked && styles.boxOn]}>{picked ? <Check size={14} color={Colors.primaryForeground} strokeWidth={3} /> : null}</View>
                     <View style={styles.rowText}>
                       <Text style={styles.name} numberOfLines={1}>{t.name}</Text>
                       <Text style={styles.code}>{t.partnerCode}</Text>
@@ -107,7 +109,7 @@ export function TestPicker({ selectedCodes, onChange, knownNames }: Props) {
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.full, backgroundColor: '#efe9f8' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.full, backgroundColor: '#efe9f8' },
   chipText: { color: Colors.primary, fontFamily: Fonts.semibold },
   input: { backgroundColor: '#f3f3f5', borderRadius: Radius.xl, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontFamily: Fonts.regular, fontSize: 16, color: Colors.foreground },
   list: { borderWidth: 1, borderColor: Colors.muted, borderRadius: Radius.xl, overflow: 'hidden', backgroundColor: Colors.background },
@@ -120,7 +122,6 @@ const styles = StyleSheet.create({
   off: { opacity: 0.5 },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: '#d1d5db', alignItems: 'center', justifyContent: 'center' },
   boxOn: { borderColor: Colors.primary, backgroundColor: Colors.primary },
-  tick: { color: Colors.primaryForeground, fontFamily: Fonts.bold },
   rowText: { flex: 1 },
   name: { fontFamily: Fonts.semibold, color: Colors.foreground },
   code: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground },

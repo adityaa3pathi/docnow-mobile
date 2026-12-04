@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, AppState, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Check, ChevronLeft, ChevronRight, X } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { AllergyAlert } from '@/components/doctor/allergy-alert';
 import { ActionButton, Notice } from '@/components/doctor/ui';
@@ -77,7 +78,8 @@ const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).sli
 const savedLabel = (ms: number) =>
   new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms)).toUpperCase();
 
-function Chip({ label, selected, onPress, testID }: { label: string; selected?: boolean; onPress: () => void; testID?: string }) {
+/** A preset or added value; `removable` marks one that a tap takes out again. */
+function Chip({ label, selected, onPress, testID, removable }: { label: string; selected?: boolean; onPress: () => void; testID?: string; removable?: boolean }) {
   return (
     <Pressable
       onPress={onPress}
@@ -85,8 +87,9 @@ function Chip({ label, selected, onPress, testID }: { label: string; selected?: 
       style={[styles.chip, selected && styles.chipOn]}
       accessibilityRole="button"
       accessibilityState={{ selected: !!selected }}
-      accessibilityLabel={label}>
+      accessibilityLabel={removable ? `Remove ${label}` : label}>
       <Text style={[styles.chipText, selected && styles.chipTextOn]}>{label}</Text>
+      {removable ? <X size={14} color={selected ? Colors.primaryForeground : Colors.foreground} /> : null}
     </Pressable>
   );
 }
@@ -138,7 +141,7 @@ function FollowUpSection({ range, day, note, onDay, onNote }: {
               onPress={() => pick(stepDay(day, -1, range))}
               accessibilityRole="button"
               accessibilityLabel="One day earlier">
-              <Text style={styles.smallBtnText}>‹</Text>
+              <ChevronLeft size={18} color={Colors.primary} />
             </Pressable>
             <Text style={[styles.flex, styles.followUpDay]} accessibilityLiveRegion="polite" testID="followup-day">{label}</Text>
             <Pressable
@@ -147,7 +150,7 @@ function FollowUpSection({ range, day, note, onDay, onNote }: {
               onPress={() => pick(stepDay(day, 1, range))}
               accessibilityRole="button"
               accessibilityLabel="One day later">
-              <Text style={styles.smallBtnText}>›</Text>
+              <ChevronRight size={18} color={Colors.primary} />
             </Pressable>
             <Pressable onPress={() => pick('')} accessibilityRole="button" accessibilityLabel="Remove the follow-up">
               <Text style={styles.link}>Remove</Text>
@@ -389,7 +392,7 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
           {draft.complaints
             .filter((c) => !(COMPLAINT_PRESETS as readonly string[]).includes(c))
             .map((c) => (
-              <Chip key={c} label={`${c} ✕`} selected onPress={() => addComplaint(c)} />
+              <Chip key={c} label={c} removable selected onPress={() => addComplaint(c)} />
             ))}
         </View>
         <View style={styles.inlineRow}>
@@ -454,7 +457,7 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
               <Text style={styles.link}>Edit</Text>
             </Pressable>
             <Pressable onPress={() => removeMedicine(m.id)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove ${m.name}`} style={styles.deleteBtn}>
-              <Text style={styles.deleteText}>✕</Text>
+              <X size={16} color={Colors.destructive} />
             </Pressable>
           </View>
         ))}
@@ -558,7 +561,8 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
             {draft.tests.map((t) => (
               <Chip
                 key={t.code}
-                label={`${t.name} ✕`}
+                label={t.name}
+                removable
                 selected
                 onPress={() => update((d) => ({ ...d, tests: d.tests.filter((x) => x.code !== t.code) }))}
               />
@@ -604,7 +608,14 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
                     style={[styles.addBtn, added ? styles.addBtnAdded : full && styles.addBtnOff]}
                     accessibilityRole="button"
                     accessibilityLabel={added ? `${item.name} added` : `Recommend ${item.name}`}>
-                    <Text style={[styles.addBtnText, added && styles.addedText]}>{added ? 'Added ✓' : '+ Add'}</Text>
+                    {added ? (
+                      <>
+                        <Text style={[styles.addBtnText, styles.addedText]}>Added</Text>
+                        <Check size={14} color={Colors.success} strokeWidth={3} />
+                      </>
+                    ) : (
+                      <Text style={styles.addBtnText}>+ Add</Text>
+                    )}
                   </Pressable>
                 </View>
               );
@@ -663,6 +674,9 @@ const styles = StyleSheet.create({
   label: { fontSize: 12, fontFamily: Fonts.bold, color: Colors.mutedForeground, textTransform: 'uppercase', letterSpacing: 0.4 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: Radius.full,
@@ -706,12 +720,11 @@ const styles = StyleSheet.create({
   medMeta: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground, marginTop: 2 },
   link: { color: Colors.primary, fontFamily: Fonts.bold, fontSize: 13 },
   deleteBtn: { width: 28, height: 28, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.destructiveTint },
-  deleteText: { color: Colors.destructive, fontFamily: Fonts.bold },
   results: { gap: 8 },
   resultsSpinner: { paddingVertical: 8 },
   resultRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: Radius.md, backgroundColor: Colors.card, borderWidth: 1, borderColor: Colors.border },
   resultName: { fontSize: 13, fontFamily: Fonts.bold, color: Colors.foreground },
-  addBtn: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.md, backgroundColor: Colors.primary },
+  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.md, backgroundColor: Colors.primary },
   addBtnAdded: { backgroundColor: Colors.successTint },
   addBtnOff: { opacity: 0.4 },
   addBtnText: { color: Colors.primaryForeground, fontFamily: Fonts.bold, fontSize: 12 },

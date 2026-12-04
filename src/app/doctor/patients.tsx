@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { ChevronRight, X } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { ActionButton } from '@/components/doctor/ui';
@@ -55,7 +56,7 @@ export default function DoctorPatientsScreen() {
           />
           {typed ? (
             <Pressable onPress={() => setTyped('')} style={styles.clear} accessibilityRole="button" accessibilityLabel="Clear search">
-              <Text style={styles.clearText}>✕</Text>
+              <X size={18} color={Colors.mutedForeground} />
             </Pressable>
           ) : null}
         </View>
@@ -90,7 +91,7 @@ export default function DoctorPatientsScreen() {
                     <Text style={styles.small}>{p.age} years · {p.gender}</Text>
                     <Text style={styles.small}>{visitLine(p, now)}</Text>
                   </View>
-                  <Text style={styles.chevron}>›</Text>
+                  <ChevronRight size={20} color={Colors.mutedForeground} />
                 </Pressable>
               ))}
             </View>
@@ -114,7 +115,6 @@ const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center' },
   search: { flex: 1, minHeight: 44, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: 12, paddingRight: 40, fontFamily: Fonts.regular, fontSize: 15, color: Colors.foreground, backgroundColor: Colors.card },
   clear: { position: 'absolute', right: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  clearText: { fontFamily: Fonts.regular, fontSize: 16, color: Colors.mutedForeground },
   content: { padding: 16, gap: 10 },
   searching: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   list: { gap: 8 },
@@ -123,5 +123,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   name: { fontFamily: Fonts.bold, fontSize: 16, color: Colors.foreground },
   small: { ...Type.caption, color: Colors.inkMuted },
-  chevron: { fontFamily: Fonts.regular, fontSize: 22, color: Colors.mutedForeground },
 });

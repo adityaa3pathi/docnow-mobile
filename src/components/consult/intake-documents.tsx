@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 
+import { Camera, ImagePlus, RotateCw, X } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Fonts } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
@@ -95,11 +96,11 @@ export function IntakeDocuments({ documents, onUpdate }: { documents: IntakeDocu
     <View style={styles.wrap}>
       <View style={styles.actions}>
         <Pressable testID="intake-take-photo" style={styles.action} onPress={() => void pick('camera')} accessibilityRole="button">
-          <Text style={styles.actionIcon}>📷</Text>
+          <Camera size={18} color={Colors.primary} />
           <Text style={styles.actionText}>Take Photo</Text>
         </Pressable>
         <Pressable testID="intake-pick-gallery" style={styles.action} onPress={() => void pick('library')} accessibilityRole="button">
-          <Text style={styles.actionIcon}>🖼️</Text>
+          <ImagePlus size={18} color={Colors.primary} />
           <Text style={styles.actionText}>Upload from Gallery</Text>
         </Pressable>
       </View>
@@ -128,11 +129,18 @@ export function IntakeDocuments({ documents, onUpdate }: { documents: IntakeDocu
               ) : null}
               {d.status === 'failed' ? (
                 <Pressable style={styles.overlay} onPress={() => retry(d)} disabled={d.error === 'Too large (max 10 MB)'} accessibilityRole="button" accessibilityLabel={`Retry ${d.name}`}>
-                  <Text style={styles.failedText}>{d.error === 'Too large (max 10 MB)' ? 'Too large' : 'Retry ↻'}</Text>
+                  {d.error === 'Too large (max 10 MB)' ? (
+                    <Text style={styles.failedText}>Too large</Text>
+                  ) : (
+                    <View style={styles.retryRow}>
+                      <Text style={styles.failedText}>Retry</Text>
+                      <RotateCw size={12} color={Colors.primaryForeground} />
+                    </View>
+                  )}
                 </Pressable>
               ) : null}
               <Pressable testID={`intake-doc-remove-${d.key}`} style={styles.remove} onPress={() => remove(d)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Remove ${d.name}`}>
-                <Text style={styles.removeText}>✕</Text>
+                <X size={14} color={Colors.primaryForeground} />
               </Pressable>
             </View>
           ))}
@@ -157,6 +165,7 @@ const styles = StyleSheet.create({
   thumbFailed: { borderColor: Colors.destructive },
   thumbImage: { width: '100%', height: '100%' },
   overlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.45)' },
+  retryRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   failedText: { color: Colors.primaryForeground, fontSize: 12, fontFamily: Fonts.bold },
   remove: { position: 'absolute', top: 3, right: 3, width: 22, height: 22, borderRadius: Radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.75)' },
   removeText: { color: Colors.primaryForeground, fontSize: 12, fontFamily: Fonts.bold },

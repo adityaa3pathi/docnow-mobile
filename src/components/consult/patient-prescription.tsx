@@ -4,6 +4,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { Check, ChevronRight, CircleCheck } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Fonts } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
@@ -100,7 +101,14 @@ export function PatientPrescription({ bookingId }: Props) {
             {busyAction === 'cart' ? (
               <ActivityIndicator size="small" color={Colors.primaryForeground} />
             ) : (
-              <Text style={styles.primaryText}>{inCart ? '✓ In Cart' : 'Book All Tests'}</Text>
+              inCart ? (
+                <View style={styles.iconRow}>
+                  <Check size={16} color={Colors.primaryForeground} strokeWidth={3} />
+                  <Text style={styles.primaryText}>In Cart</Text>
+                </View>
+              ) : (
+                <Text style={styles.primaryText}>Book All Tests</Text>
+              )
             )}
           </Pressable>
         ) : null}
@@ -114,9 +122,12 @@ export function PatientPrescription({ bookingId }: Props) {
 
       {funnel ? (
         <View style={[styles.funnel, !funnel.cta && styles.funnelMuted]} accessibilityLiveRegion="polite" testID="rx-cart-funnel">
-          <Text style={[styles.funnelHeadline, !funnel.cta && styles.funnelHeadlineMuted]} accessibilityRole="header">
-            {funnel.headline}
-          </Text>
+          <View style={styles.iconRow}>
+            {funnel.cta ? <CircleCheck size={18} color={Colors.primary} /> : null}
+            <Text style={[styles.funnelHeadline, !funnel.cta && styles.funnelHeadlineMuted]} accessibilityRole="header">
+              {funnel.headline}
+            </Text>
+          </View>
           {funnel.added.length || funnel.alreadyInCart.length ? (
             <View style={styles.pills}>
               {funnel.added.map((t) => (
@@ -147,8 +158,11 @@ export function PatientPrescription({ bookingId }: Props) {
                 router.push(addressId ? { pathname: funnel.cta!.href, params: { addressId } } : funnel.cta!.href);
               }}
               accessibilityRole="button"
-              accessibilityLabel={funnel.cta.label.replace(' →', '')}>
-              <Text style={styles.ctaText}>{funnel.cta.label}</Text>
+              accessibilityLabel={funnel.cta.label}>
+              <View style={styles.iconRow}>
+                <Text style={styles.ctaText}>{funnel.cta.label}</Text>
+                <ChevronRight size={18} color={Colors.primaryForeground} />
+              </View>
             </Pressable>
           ) : null}
           {funnel.cta ? (
@@ -205,6 +219,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 1 },
   primaryText: {
     color: Colors.primaryForeground,
     fontFamily: Fonts.bold,

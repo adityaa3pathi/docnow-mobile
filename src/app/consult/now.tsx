@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { CircleCheck } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { AddPersonSheet } from '@/components/consult/add-person-sheet';
 import { DoctorAvatar } from '@/components/consult/doctor-card';
@@ -404,7 +405,10 @@ export default function ConsultNowScreen() {
             <Text style={styles.timer}>{elapsed(request.createdAt, now)}</Text>
           </View>
           <View style={styles.steps} accessibilityLabel="Steps">
-            <Text style={styles.stepDone}>✓  Request sent to available Docs</Text>
+            <View style={styles.stepRow}>
+              <CircleCheck size={16} color={Colors.success} />
+              <Text style={styles.stepDone}>Request sent to available Docs</Text>
+            </View>
             <View style={styles.stepRow}>
               <PulseDot color={Colors.primary} />
               <Text style={styles.stepNow}>Waiting for a Doc to accept</Text>

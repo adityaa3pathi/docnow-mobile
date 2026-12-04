@@ -25,16 +25,16 @@ export function cartFunnel(result: CartAddResult, tests: RecommendedTest[]): Car
     const unavailable = result.skipped.filter((s) => s.reason !== ALREADY_IN_CART).map((s) => ({ test: byCode(s.code), reason: s.reason }));
 
     const headline = added.length
-        ? `✓ Added ${plural(added.length)} to your cart`
+        ? `Added ${plural(added.length)} to your cart`
         : alreadyInCart.length
-          ? `✓ ${alreadyInCart.length === 1 ? 'This test is' : `All ${plural(alreadyInCart.length)} are`} already in your cart`
+          ? `${alreadyInCart.length === 1 ? 'This test is' : `All ${plural(alreadyInCart.length)} are`} already in your cart`
           : 'We could not add these tests';
 
     // The cart page shows what was already there, so the person can check it before choosing a slot.
     const cta = alreadyInCart.length
-        ? { label: 'View in Cart & Checkout →', href: '/shop/cart' as const }
+        ? { label: 'View in Cart & Checkout', href: '/shop/cart' as const }
         : added.length
-          ? { label: 'Proceed to Select Slot & Address →', href: '/shop/cart' as const }
+          ? { label: 'Proceed to Select Slot & Address', href: '/shop/cart' as const }
           : null;
 
     return { headline, added, alreadyInCart, unavailable, cta };

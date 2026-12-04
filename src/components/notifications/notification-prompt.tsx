@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
+import { Bell } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';
@@ -60,7 +61,7 @@ export function NotificationPrompt({ title, body }: Props) {
 
   return (
     <View style={styles.card} accessibilityRole="summary">
-      <Text style={styles.icon}>🔔</Text>
+      <Bell size={22} color={Colors.primary} style={styles.icon} />
       <View style={styles.textCol}>
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.body}>{denied ? `${body} Notifications are off for DocNow in your phone's settings.` : body}</Text>
@@ -92,7 +93,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.primarySubtle,
   },
-  icon: { fontFamily: Fonts.regular, fontSize: 22 },
+  icon: { marginTop: 1 },
   textCol: { flex: 1, gap: 4 },
   title: { fontSize: 14, fontFamily: Fonts.bold, color: Colors.primary },
   body: { fontFamily: Fonts.regular, fontSize: 13, color: Colors.foreground, lineHeight: 18 },

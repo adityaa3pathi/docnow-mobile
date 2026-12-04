@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as WebBrowser from 'expo-web-browser';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { FileText, TriangleAlert, Users } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Badge } from '@/components/consult/badge';
 import { CallRoomView } from '@/components/consult/call-room-view';
@@ -71,8 +72,9 @@ function PreCallSummary({ record }: { record: DoctorConsultationRecord }) {
       <AllergyAlert allergies={p.allergies} allergiesConfirmedAt={p.allergiesConfirmedAt} />
       {record.caregiver ? (
         <View style={styles.caregiver} testID="dossier-caregiver">
+          <Users size={16} color={Colors.primary} />
           <Text style={styles.caregiverText}>
-            👪 Booked by {record.caregiver.name} (patient is their {record.caregiver.relation.toLowerCase()}).{' '}
+            Booked by {record.caregiver.name} (patient is their {record.caregiver.relation.toLowerCase()}).{' '}
             {record.caregiver.joinedAt ? 'They are in the call to assist.' : record.caregiver.coJoining ? 'They plan to join to assist.' : 'They are not joining.'}
             {p.preferredLanguage === 'hi' ? ' Prefers Hindi.' : ''}
           </Text>
@@ -101,7 +103,12 @@ function PreCallSummary({ record }: { record: DoctorConsultationRecord }) {
               onPress={() => void WebBrowser.openBrowserAsync(reportsApi.publicUrl(r.viewToken))}
               accessibilityRole="link"
               accessibilityLabel={`Open report ${r.label}`}>
-              <Text style={styles.reportLink}>📄 {r.label} · {formatIstDay(r.date)}</Text>
+              <View style={styles.reportRow}>
+                <FileText size={15} color={Colors.primary} />
+                <Text style={styles.reportLink}>
+                  {r.label} · {formatIstDay(r.date)}
+                </Text>
+              </View>
             </Pressable>
           ))}
         </View>
@@ -115,8 +122,9 @@ function PreCallSummary({ record }: { record: DoctorConsultationRecord }) {
       {note?.diagnosis ? <Row label="Working diagnosis" value={note.diagnosis} /> : null}
       {!hasIntake ? (
         <View style={styles.intakeNote}>
+          <TriangleAlert size={16} color="#92400e" />
           <Text style={styles.intakeText}>
-            ⚠️ No medical history was shared at booking. Ask about long-term conditions and current medicines before
+            No medical history was shared at booking. Ask about long-term conditions and current medicines before
             prescribing.
           </Text>
         </View>
@@ -398,12 +406,13 @@ const styles = StyleSheet.create({
   rowLabel: { fontSize: 12, fontFamily: Fonts.bold, color: Colors.mutedForeground, textTransform: 'uppercase', letterSpacing: 0.4 },
   rowValue: { fontFamily: Fonts.regular, fontSize: 14, color: Colors.foreground, lineHeight: 20 },
   rowMuted: { color: Colors.mutedForeground, fontStyle: 'italic' },
-  caregiver: { padding: 10, borderRadius: Radius.md, backgroundColor: Colors.primaryTint },
-  caregiverText: { fontFamily: Fonts.regular, fontSize: 13, color: Colors.foreground, lineHeight: 18 },
+  caregiver: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 10, borderRadius: Radius.md, backgroundColor: Colors.primaryTint },
+  caregiverText: { flex: 1, fontFamily: Fonts.regular, fontSize: 13, color: Colors.foreground, lineHeight: 18 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
   tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.full, backgroundColor: Colors.cardMuted },
   tagText: { fontSize: 12, fontFamily: Fonts.bold, color: Colors.foreground },
+  reportRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   reportLink: { fontSize: 14, fontFamily: Fonts.bold, color: Colors.primary, paddingVertical: 4 },
-  intakeNote: { padding: 10, borderRadius: Radius.md, backgroundColor: Colors.warningTint },
-  intakeText: { fontFamily: Fonts.regular, fontSize: 12, color: '#92400e', lineHeight: 17 },
+  intakeNote: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, padding: 10, borderRadius: Radius.md, backgroundColor: Colors.warningTint },
+  intakeText: { flex: 1, fontFamily: Fonts.regular, fontSize: 12, color: '#92400e', lineHeight: 17 },
 });

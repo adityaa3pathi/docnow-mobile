@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ChevronLeft, ChevronRight, FileText, X } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Fonts } from '@/constants/theme';
 import { formatIstDay } from '@/lib/consult/time';
@@ -38,7 +39,7 @@ export function AttachmentGallery({ attachments }: { attachments: ConsultAttachm
               <Image source={{ uri: a.url }} style={styles.thumbImage} contentFit="cover" />
             ) : (
               <View style={styles.fileIcon}>
-                <Text style={styles.fileIconText}>📄</Text>
+                <FileText size={28} color={Colors.mutedForeground} />
                 <Text style={styles.fileExt}>PDF</Text>
               </View>
             )}
@@ -59,17 +60,19 @@ export function AttachmentGallery({ attachments }: { attachments: ConsultAttachm
                 </Text>
               </View>
               <Pressable onPress={() => setOpen(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close document">
-                <Text style={styles.close}>✕</Text>
+                <X size={24} color="#fff" />
               </Pressable>
             </View>
             <Image source={{ uri: current.url }} style={styles.full} contentFit="contain" accessibilityLabel={current.name} />
             {attachments.length > 1 ? (
               <View style={styles.nav}>
                 <Pressable style={styles.navBtn} onPress={() => go(-1)} accessibilityRole="button" accessibilityLabel="Previous document">
-                  <Text style={styles.navText}>‹ Previous</Text>
+                  <ChevronLeft size={18} color="#fff" />
+                  <Text style={styles.navText}>Previous</Text>
                 </Pressable>
                 <Pressable style={styles.navBtn} onPress={() => go(1)} accessibilityRole="button" accessibilityLabel="Next document">
-                  <Text style={styles.navText}>Next ›</Text>
+                  <Text style={styles.navText}>Next</Text>
+                  <ChevronRight size={18} color="#fff" />
                 </Pressable>
               </View>
             ) : null}
@@ -88,16 +91,14 @@ const styles = StyleSheet.create({
   thumb: { width: 92, gap: 4 },
   thumbImage: { width: 92, height: 92, borderRadius: Radius.md, backgroundColor: Colors.cardMuted },
   fileIcon: { width: 92, height: 92, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.cardMuted },
-  fileIconText: { fontFamily: Fonts.regular, fontSize: 28 },
   fileExt: { fontSize: 11, fontFamily: Fonts.bold, color: Colors.mutedForeground },
   thumbName: { fontFamily: Fonts.regular, fontSize: 11, color: Colors.foreground },
   viewer: { flex: 1, backgroundColor: '#000' },
   viewerBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 8 },
   viewerTitle: { fontSize: 15, fontFamily: Fonts.bold, color: '#fff' },
   viewerSub: { fontFamily: Fonts.regular, fontSize: 12, color: 'rgba(255, 255, 255, 0.7)' },
-  close: { fontSize: 22, color: '#fff', fontFamily: Fonts.bold },
   full: { flex: 1, width: '100%' },
   nav: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 10 },
-  navBtn: { paddingHorizontal: 16, paddingVertical: 10, borderRadius: Radius.lg, backgroundColor: 'rgba(255, 255, 255, 0.15)' },
+  navBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 16, paddingVertical: 10, borderRadius: Radius.lg, backgroundColor: 'rgba(255, 255, 255, 0.15)' },
   navText: { color: '#fff', fontFamily: Fonts.bold },
 });

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { ChevronRight } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 
@@ -124,9 +125,7 @@ export function ListRow({ title, note, value, onPress, tone = 'normal' }: RowPro
         {note ? <Text style={styles.rowNote}>{note}</Text> : null}
       </View>
       {value ? <Text style={styles.rowValue}>{value}</Text> : null}
-      <Text style={styles.chevron} accessibilityElementsHidden importantForAccessibility="no">
-        ›
-      </Text>
+      <ChevronRight size={20} color={Colors.inkSubtle} />
     </Pressable>
   );
 }
@@ -188,6 +187,5 @@ const styles = StyleSheet.create({
   rowNote: { ...Type.small, color: Colors.inkMuted },
   rowValue: { ...Type.small, fontFamily: Fonts.semibold, color: Colors.primary },
   danger: { color: Colors.dangerInk },
-  chevron: { ...Type.bodyLg, color: Colors.inkSubtle },
   section: { ...Type.bodyStrong, color: Colors.inkMuted, marginTop: Space[4] },
 });

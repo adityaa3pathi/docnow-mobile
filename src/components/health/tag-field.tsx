@@ -1,5 +1,6 @@
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { X } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Type } from '@/constants/theme';
 import { addTags } from '@/lib/health';
@@ -20,7 +21,7 @@ interface Props {
   testID?: string;
 }
 
-/** A list of short entries (allergies, conditions, medicines): type and Add, tap a suggestion, ✕ to remove. */
+/** A list of short entries (allergies, conditions, medicines): type and Add, tap a suggestion, tap an entry to remove it. */
 export function TagField({ label, hint, values, onChange, draft, onDraftChange, placeholder, suggestions = [], tone = 'normal', disabled, testID }: Props) {
   const warn = tone === 'warn';
   const add = () => {
@@ -42,7 +43,8 @@ export function TagField({ label, hint, values, onChange, draft, onDraftChange, 
               style={[styles.chip, warn ? styles.chipWarn : styles.chipOn]}
               accessibilityRole="button"
               accessibilityLabel={`Remove ${v}`}>
-              <Text style={[styles.chipText, warn ? styles.chipTextWarn : styles.chipTextOn]}>{v} ✕</Text>
+              <Text style={[styles.chipText, warn ? styles.chipTextWarn : styles.chipTextOn]}>{v}</Text>
+              <X size={14} color={warn ? Colors.dangerInk : Colors.primary} />
             </Pressable>
           ))}
         </View>
@@ -101,7 +103,7 @@ const styles = StyleSheet.create({
   addBtn: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: Radius.md, backgroundColor: Colors.primarySoft },
   addText: { ...Type.bodyStrong, color: Colors.primary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
+  chip: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, justifyContent: 'center', borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
   chipOn: { backgroundColor: Colors.primarySoft, borderColor: Colors.primary },
   chipWarn: { backgroundColor: Colors.dangerSoft, borderColor: Colors.danger },
   chipText: { ...Type.small, color: Colors.ink },

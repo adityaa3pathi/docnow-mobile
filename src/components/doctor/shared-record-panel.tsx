@@ -2,6 +2,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { FileText } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { PrescriptionView } from '@/components/consult/prescription-view';
 import { ActionButton, Notice } from '@/components/doctor/ui';
@@ -27,7 +28,7 @@ function ItemButton({ label, detail, busy, onPress, testID }: { label: string; d
       accessibilityRole="button"
       accessibilityLabel={`Open ${label}, ${detail}`}
       accessibilityState={{ busy, disabled: busy }}>
-      {busy ? <ActivityIndicator color={Colors.primary} /> : <Text style={styles.itemIcon}>📄</Text>}
+      {busy ? <ActivityIndicator color={Colors.primary} /> : <FileText size={16} color={Colors.primary} />}
       <Text style={styles.itemName} numberOfLines={1}>{label}</Text>
       <Text style={styles.small}>{detail}</Text>
     </Pressable>
@@ -162,7 +163,7 @@ export function SharedRecordPanel({ consultationId }: { consultationId: string }
       <View style={styles.card} testID="shared-record">
         {header}
         {error ? <Notice tone="error">{error}</Notice> : null}
-        <Notice tone="info">🔒 {closedMessage(record)}</Notice>
+        <Notice tone="info">{closedMessage(record)}</Notice>
       </View>
     );
   }
@@ -252,7 +253,6 @@ const styles = StyleSheet.create({
   tabTextOn: { color: Colors.ink },
   list: { gap: 8 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
-  itemIcon: { fontFamily: Fonts.regular, fontSize: 16 },
   itemName: { ...Type.bodyStrong, color: Colors.ink, flexShrink: 1, flexGrow: 1 },
   dim: { opacity: 0.6 },
   visit: { gap: 6, padding: 12, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },

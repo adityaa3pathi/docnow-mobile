@@ -6,7 +6,7 @@ import {
   useAudioRecorder,
 } from 'expo-audio';
 import { CameraView, useCameraPermissions } from 'expo-camera';
-import { Camera, Mic, type LucideIcon } from 'lucide-react-native';
+import { Camera, Check, Mic, type LucideIcon } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 
@@ -60,6 +60,7 @@ function DeviceCard({ Icon, title, ok, children, action }: { Icon: LucideIcon; t
 function Status({ ok, label, testID }: { ok: boolean | null; label: string; testID: string }) {
   return (
     <View style={[styles.status, ok === true ? styles.statusOk : ok === false ? styles.statusBad : styles.statusIdle]} testID={testID}>
+      {ok === true ? <Check size={14} color={Colors.success} strokeWidth={3} /> : null}
       <Text style={[styles.statusText, ok === true ? styles.textOk : ok === false ? styles.textBad : styles.textIdle]}>{label}</Text>
     </View>
   );
@@ -164,7 +165,7 @@ export function TechCheck({ paused = false }: { paused?: boolean }) {
     'needs-permission': 'Camera permission needed',
     denied: 'Camera blocked in Settings',
     checking: 'Checking camera…',
-    ready: '✓ Camera Ready',
+    ready: 'Camera Ready',
     error: 'Camera did not start',
   }[camShown];
   const micLabel = {
@@ -172,7 +173,7 @@ export function TechCheck({ paused = false }: { paused?: boolean }) {
     'needs-permission': 'Microphone permission needed',
     denied: 'Microphone blocked in Settings',
     testing: 'Listening… say something',
-    ready: '✓ Microphone Ready',
+    ready: 'Microphone Ready',
     quiet: 'We could not hear you',
     error: 'Microphone did not start',
   }[mic];
@@ -252,7 +253,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   flex: { flex: 1, gap: 6 },
   label: { fontSize: FontScale.body, fontFamily: Fonts.bold, color: Colors.foreground },
-  status: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.full },
+  status: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.full },
   statusOk: { backgroundColor: Colors.successTint },
   statusBad: { backgroundColor: Colors.warningTint },
   statusIdle: { backgroundColor: Colors.cardMuted },

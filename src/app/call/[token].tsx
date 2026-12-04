@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Phone, Stethoscope } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { CallRoomView } from '@/components/consult/call-room-view';
 import { TelemedicineConsent } from '@/components/consult/telemedicine-consent';
@@ -123,7 +124,7 @@ export default function GuestCallScreen() {
           <Image source={{ uri: info.doctor.photoUrl }} style={styles.photo} contentFit="cover" />
         ) : (
           <View style={[styles.photo, styles.initials]}>
-            <Text style={styles.initialsText}>🩺</Text>
+            <Stethoscope size={32} color={Colors.primaryForeground} />
           </View>
         )}
         <View style={styles.flex}>
@@ -152,7 +153,12 @@ export default function GuestCallScreen() {
         {joining ? (
           <ActivityIndicator color={Colors.primaryForeground} />
         ) : (
-          <Text style={styles.startText}>📞 {copy.primary.start} ({copy.secondary.start})</Text>
+          <View style={styles.startRow}>
+            <Phone size={24} color={Colors.primaryForeground} />
+            <Text style={styles.startText}>
+              {copy.primary.start} ({copy.secondary.start})
+            </Text>
+          </View>
         )}
       </Pressable>
       {open && !consented ? <Text style={styles.body}>{GUEST_CONSENT_REQUIRED_HINT}</Text> : null}
@@ -193,7 +199,7 @@ const styles = StyleSheet.create({
   doctorCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: Radius.xxl, borderWidth: 2, borderColor: Colors.border },
   photo: { width: 76, height: 76, borderRadius: Radius.full, backgroundColor: Colors.primary },
   initials: { alignItems: 'center', justifyContent: 'center' },
-  initialsText: { fontFamily: Fonts.regular, fontSize: 32 },
+  startRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, flexShrink: 1 },
   doctorName: { fontSize: 21, fontFamily: Fonts.bold, color: '#0B0B12' },
   doctorMeta: { fontFamily: Fonts.regular, fontSize: 16, color: '#3F3F46' },
   doctorWhen: { fontSize: 16, fontFamily: Fonts.bold, color: '#0B0B12', marginTop: 2 },

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
+import { Check, FileText, Users, X } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Fonts } from '@/constants/theme';
 import type { Person } from '@/lib/consult/api';
@@ -27,7 +28,8 @@ interface Props {
   onChange: (update: (draft: IntakeDraft) => IntakeDraft) => void;
 }
 
-function Chip({ label, on, onPress, testID }: { label: string; on: boolean; onPress: () => void; testID?: string }) {
+/** A toggle chip; `removable` makes it a delete button for a value already added. */
+function Chip({ label, on, onPress, testID, removable }: { label: string; on: boolean; onPress: () => void; testID?: string; removable?: boolean }) {
   return (
     <Pressable
       testID={testID}
@@ -36,11 +38,12 @@ function Chip({ label, on, onPress, testID }: { label: string; on: boolean; onPr
         onPress();
       }}
       style={[styles.chip, on && styles.chipOn]}
-      accessibilityRole="checkbox"
-      aria-checked={on}
-      accessibilityState={{ checked: on }}
-      accessibilityLabel={label}>
+      accessibilityRole={removable ? 'button' : 'checkbox'}
+      aria-checked={removable ? undefined : on}
+      accessibilityState={removable ? undefined : { checked: on }}
+      accessibilityLabel={removable ? `Remove ${label}` : label}>
       <Text style={[styles.chipText, on && styles.chipTextOn]}>{label}</Text>
+      {removable ? <X size={14} color={on ? Colors.primaryForeground : Colors.foreground} /> : null}
     </Pressable>
   );
 }
@@ -74,7 +77,9 @@ function ReportPicker({ selected, onToggle }: { selected: string[]; onToggle: (i
             accessibilityRole="checkbox"
             aria-checked={on}
             accessibilityState={{ checked: on, disabled: full }}>
-            <Text style={styles.reportIcon}>{on ? '✓' : '📄'}</Text>
+            <View style={styles.reportIcon}>
+              {on ? <Check size={16} color={Colors.primary} strokeWidth={3} /> : <FileText size={16} color={Colors.primary} />}
+            </View>
             <View style={styles.flex}>
               <Text style={styles.reportLabel} numberOfLines={1}>{r.label}</Text>
               <Text style={styles.hint}>{formatIstDay(r.date)}</Text>
@@ -108,7 +113,8 @@ export function FamilyIntakeSheet({ person, value, onChange }: Props) {
       <View style={styles.headRow}>
         <Text style={styles.title} accessibilityRole="header">About {first}</Text>
         <View style={styles.familyBadge}>
-          <Text style={styles.familyBadgeText}>👪 Family care</Text>
+          <Users size={13} color={Colors.primary} />
+          <Text style={styles.familyBadgeText}>Family care</Text>
         </View>
       </View>
 
@@ -171,7 +177,7 @@ export function FamilyIntakeSheet({ person, value, onChange }: Props) {
         {value.currentMedications.length ? (
           <View style={styles.chips}>
             {value.currentMedications.map((m) => (
-              <Chip key={m} label={`${m} ✕`} on onPress={() => set({ currentMedications: value.currentMedications.filter((x) => x !== m) })} />
+              <Chip key={m} label={m} removable on onPress={() => set({ currentMedications: value.currentMedications.filter((x) => x !== m) })} />
             ))}
           </View>
         ) : null}
@@ -235,7 +241,7 @@ const styles = StyleSheet.create({
   card: { gap: 16, padding: 16, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.primarySubtle, backgroundColor: Colors.card },
   headRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { fontSize: 17, fontFamily: Fonts.bold, color: Colors.foreground },
-  familyBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.full, backgroundColor: Colors.primaryTint },
+  familyBadge: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.full, backgroundColor: Colors.primaryTint },
   familyBadgeText: { fontSize: 12, fontFamily: Fonts.bold, color: Colors.primary },
   section: { gap: 8 },
   label: { fontSize: 13, fontFamily: Fonts.bold, color: Colors.foreground },
@@ -245,7 +251,7 @@ const styles = StyleSheet.create({
   prefix: { fontSize: 15, fontFamily: Fonts.bold, color: Colors.foreground, paddingHorizontal: 10, paddingVertical: 10, borderRadius: Radius.md, backgroundColor: Colors.cardMuted },
   input: { borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: 12, paddingVertical: 10, fontFamily: Fonts.regular, fontSize: 15, color: Colors.foreground, backgroundColor: Colors.card },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.card },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 7, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.card },
   chipOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   chipText: { fontSize: 13, fontFamily: Fonts.semibold, color: Colors.foreground },
   chipTextOn: { color: Colors.primaryForeground },
@@ -254,7 +260,7 @@ const styles = StyleSheet.create({
   reportList: { gap: 8 },
   report: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.border },
   reportOn: { borderColor: Colors.primary, backgroundColor: Colors.primaryTint },
-  reportIcon: { fontFamily: Fonts.regular, fontSize: 16, width: 20, textAlign: 'center', color: Colors.primary },
+  reportIcon: { width: 20, alignItems: 'center' },
   reportLabel: { fontSize: 13, fontFamily: Fonts.semibold, color: Colors.foreground },
   dim: { opacity: 0.5 },
   coJoin: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: Radius.lg, backgroundColor: Colors.primaryTint },

@@ -6,6 +6,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { ActivityIndicator, Linking, RefreshControl, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 
+import { BadgeCheck, ChevronRight, Download, FileText, FlaskConical, Share2, Stethoscope } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Colors, Radius, Fonts } from '@/constants/theme';
@@ -95,11 +96,12 @@ export default function ReportScreen() {
       <View style={styles.hero}>
         <View style={styles.heroTop}>
           <View style={styles.heroIcon}>
-            <Text style={styles.heroIconText}>🧪</Text>
+            <FlaskConical size={22} color={Colors.primaryForeground} />
           </View>
           {report.verifiedAt ? (
             <View style={styles.verified} accessibilityLabel="Verified by the lab">
-              <Text style={styles.verifiedText}>✓ Verified</Text>
+              <BadgeCheck size={14} color={Colors.success} />
+              <Text style={styles.verifiedText}>Verified</Text>
             </View>
           ) : null}
         </View>
@@ -135,7 +137,12 @@ export default function ReportScreen() {
           disabled={busy !== null}
           accessibilityRole="button"
           accessibilityLabel="View report PDF">
-          {busy === 'view' ? <ActivityIndicator color={Colors.primaryForeground} /> : <Text style={styles.primaryText}>📄 View PDF</Text>}
+          {busy === 'view' ? <ActivityIndicator color={Colors.primaryForeground} /> : (
+            <View style={styles.btnRow}>
+              <FileText size={18} color={Colors.primaryForeground} />
+              <Text style={styles.primaryText}>View PDF</Text>
+            </View>
+          )}
         </Pressable>
         <View style={styles.row}>
           <Pressable
@@ -144,7 +151,12 @@ export default function ReportScreen() {
             disabled={busy !== null}
             accessibilityRole="button"
             accessibilityLabel="Download report PDF">
-            {busy === 'download' ? <ActivityIndicator color={Colors.primary} /> : <Text style={styles.outlineText}>⬇ Download{size ? ` · ${size}` : ''}</Text>}
+            {busy === 'download' ? <ActivityIndicator color={Colors.primary} /> : (
+              <View style={styles.btnRow}>
+                <Download size={16} color={Colors.primary} />
+                <Text style={styles.outlineText}>Download{size ? ` · ${size}` : ''}</Text>
+              </View>
+            )}
           </Pressable>
           <Pressable
             style={[styles.outlineBtn, busy !== null && styles.dim]}
@@ -152,7 +164,12 @@ export default function ReportScreen() {
             disabled={busy !== null}
             accessibilityRole="button"
             accessibilityLabel="Share report">
-            {busy === 'share' ? <ActivityIndicator color={Colors.primary} /> : <Text style={styles.outlineText}>↗ Share Report</Text>}
+            {busy === 'share' ? <ActivityIndicator color={Colors.primary} /> : (
+              <View style={styles.btnRow}>
+                <Share2 size={16} color={Colors.primary} />
+                <Text style={styles.outlineText}>Share Report</Text>
+              </View>
+            )}
           </Pressable>
         </View>
         {actionError ? (
@@ -168,12 +185,12 @@ export default function ReportScreen() {
         }}
         accessibilityRole="button"
         accessibilityLabel="Consult a doctor about this report">
-        <Text style={styles.consultIcon}>🩺</Text>
+        <Stethoscope size={24} color={Colors.teal} />
         <View style={styles.flexText}>
           <Text style={styles.consultTitle}>Consult Doctor on this Report</Text>
           <Text style={styles.consultSub}>Pick a doctor and keep this report open during the video call.</Text>
         </View>
-        <Text style={styles.chevron}>›</Text>
+        <ChevronRight size={22} color={Colors.teal} />
       </Pressable>
     </ScrollView>
   );
@@ -187,8 +204,7 @@ const styles = StyleSheet.create({
   hero: { gap: 6, padding: 18, borderRadius: Radius.xl, backgroundColor: Colors.primary },
   heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
   heroIcon: { width: 44, height: 44, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255, 255, 255, 0.16)' },
-  heroIconText: { fontFamily: Fonts.regular, fontSize: 22 },
-  verified: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.full, backgroundColor: Colors.successTint },
+  verified: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: Radius.full, backgroundColor: Colors.successTint },
   verifiedText: { fontSize: 12, fontFamily: Fonts.bold, color: Colors.success },
   heroTitle: { fontSize: 20, fontFamily: Fonts.bold, color: Colors.primaryForeground },
   heroMeta: { fontFamily: Fonts.regular, fontSize: 13, color: 'rgba(255, 255, 255, 0.8)' },
@@ -200,6 +216,7 @@ const styles = StyleSheet.create({
   pill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: Radius.full, backgroundColor: Colors.primaryTint },
   pillText: { fontSize: 12, fontFamily: Fonts.semibold, color: Colors.primary },
   row: { flexDirection: 'row', gap: 10 },
+  btnRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   primaryBtn: { minHeight: 50, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.lg, backgroundColor: Colors.primary },
   primaryText: { color: Colors.primaryForeground, fontFamily: Fonts.bold, fontSize: 15 },
   outlineBtn: { flex: 1, minHeight: 46, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.primary },
@@ -207,8 +224,6 @@ const styles = StyleSheet.create({
   dim: { opacity: 0.6 },
   errorText: { color: Colors.destructive, fontSize: 13, fontFamily: Fonts.semibold },
   consult: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.tealTint },
-  consultIcon: { fontFamily: Fonts.regular, fontSize: 24 },
   consultTitle: { fontSize: 15, fontFamily: Fonts.bold, color: Colors.teal },
   consultSub: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.foreground, marginTop: 2 },
-  chevron: { fontSize: 24, color: Colors.teal, fontFamily: Fonts.semibold },
 });

@@ -80,7 +80,7 @@ describe('prescription → cart → checkout funnel', () => {
 
     expect(ui.getByTestId('cart-badge').textContent).toBe('2');
     const funnel = ui.getByTestId('rx-cart-funnel').textContent;
-    expect(funnel).toContain('✓ Added 2 tests to your cart');
+    expect(funnel).toContain('Added 2 tests to your cart');
     expect(funnel).toContain('Complete Blood Count');
     expect(funnel).toContain('Lipid Profile');
     expect(ui.getByTestId('rx-book-all').textContent).toContain('In Cart');
@@ -96,7 +96,7 @@ describe('prescription → cart → checkout funnel', () => {
     await ui.press('rx-book-all');
     await waitFor(() => ui.getByTestId('rx-cart-cta'));
 
-    expect(ui.getByTestId('rx-cart-cta').textContent).toBe('View in Cart & Checkout →');
+    expect(ui.getByTestId('rx-cart-cta').textContent).toBe('View in Cart & Checkout');
     expect(ui.getByTestId('rx-cart-funnel').textContent).toContain('Lipid Profile · in cart');
     await ui.press('rx-cart-cta');
     expect(router.push).toHaveBeenCalledWith('/shop/cart');

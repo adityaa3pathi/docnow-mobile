@@ -2,6 +2,7 @@ import DateTimePicker, { DateTimePickerAndroid, type DateTimePickerEvent } from 
 import { useState } from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 
+import { X } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Fonts } from '@/constants/theme';
 import { isoToIstLocal, istLocalToIso } from '@/lib/consult/availability';
@@ -71,7 +72,7 @@ function DateField({ label, value, onChange, emptyText = 'Any date' }: Omit<Prop
         </Pressable>
         {value ? (
           <Pressable onPress={() => onChange('')} style={styles.clear} accessibilityRole="button" accessibilityLabel={`Clear ${label}`}>
-            <Text style={styles.clearText}>✕</Text>
+            <X size={18} color={Colors.mutedForeground} />
           </Pressable>
         ) : null}
       </View>
@@ -163,7 +164,6 @@ const styles = StyleSheet.create({
   placeholder: { color: Colors.mutedForeground },
   dateRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   clear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  clearText: { fontFamily: Fonts.regular, fontSize: 16, color: Colors.mutedForeground },
   sheet: { backgroundColor: Colors.card, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, padding: 16, paddingBottom: 32 },
   sheetButtons: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
   sheetBtn: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' },

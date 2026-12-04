@@ -2,6 +2,7 @@ import React from 'react';
 import { KeyboardAvoidingView, Modal, NativeModules, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Video } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Fonts } from '@/constants/theme';
 import type { ChatApi, ChatLanguage } from '@/lib/consult/chat';
@@ -71,7 +72,9 @@ export function CallRoomView(props: Props) {
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView style={styles.flex} contentContainerStyle={[styles.container, { paddingTop: insets.top, paddingBottom: insets.bottom }]} keyboardShouldPersistTaps="handled">
         <View style={styles.content}>
-          <Text style={styles.icon}>📹</Text>
+          <View style={styles.icon}>
+            <Video size={32} color={Colors.primary} />
+          </View>
           <Text style={styles.title}>Live Video Consultation</Text>
           <Text style={styles.sub}>
             WebRTC video calling requires a standalone or development build (
@@ -114,7 +117,12 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
   },
   icon: {
-    fontFamily: Fonts.regular, fontSize: 48,
+    width: 64,
+    height: 64,
+    borderRadius: Radius.full,
+    backgroundColor: Colors.primaryTint,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 16,
   },
   title: {

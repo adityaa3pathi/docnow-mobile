@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CalendarClock, CircleCheck, Hourglass, Stethoscope, Timer, Undo2, X } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Fonts } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
@@ -74,7 +75,7 @@ function RescheduleSheet({ booking, visible, onClose, onDone }: { booking: Booki
       <View style={styles.sheetHead}>
         <Text style={styles.sheetTitle} accessibilityRole="header">Pick a new time with Dr. {booking.doctorName}</Text>
         <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
-          <Text style={styles.close}>✕</Text>
+          <X size={20} color={Colors.mutedForeground} />
         </Pressable>
       </View>
       <Text style={styles.sheetSub}>No extra charge. Times are in Indian time.</Text>
@@ -217,7 +218,10 @@ export function DoctorDelayCard({ booking, delay, onResolved, onDark = false }: 
         : null;
     return (
       <View style={styles.card} testID="delay-refunded" accessibilityLiveRegion="polite">
-        <Text style={styles.okTitle} accessibilityRole="header">✓ Consultation cancelled</Text>
+        <View style={styles.iconRow}>
+          <CircleCheck size={18} color={Colors.success} />
+          <Text style={styles.okTitle} accessibilityRole="header">Consultation cancelled</Text>
+        </View>
         <Text style={styles.body}>
           Full refund of <Text style={styles.bold}>{formatPaise(result.refundPaise)}</Text>
           {result.refundStatus === 'PROCESSED' ? ' sent.' : ' started.'}
@@ -237,7 +241,10 @@ export function DoctorDelayCard({ booking, delay, onResolved, onDark = false }: 
         <Text style={styles.bannerTitle} accessibilityRole="header">
           {dr} is running about {delay.minutesLate} minutes late
         </Text>
-        <Text style={styles.timer} testID="delay-elapsed">⏱ {elapsed} past your start time</Text>
+        <View style={styles.iconRow}>
+          <Timer size={15} color={Colors.warning} />
+          <Text style={styles.timer} testID="delay-elapsed">{elapsed} past your start time</Text>
+        </View>
       </View>
       <Text style={styles.body}>
         Doctors occasionally run late with emergency patients. You can continue waiting or choose an option below.
@@ -251,7 +258,7 @@ export function DoctorDelayCard({ booking, delay, onResolved, onDark = false }: 
       {error ? <Text style={styles.errorText} accessibilityRole="alert">{error}</Text> : null}
 
       <Pressable testID="delay-continue" style={styles.option} onPress={() => setStep({ kind: 'waiting' })} accessibilityRole="button">
-        <Text style={styles.optionIcon}>⏳</Text>
+        <Hourglass size={22} color={Colors.primary} />
         <View style={styles.flex}>
           <Text style={styles.optionTitle}>Continue Waiting</Text>
           <Text style={styles.optionSub}>Stay in the queue; we show you the moment {dr} joins.</Text>
@@ -268,7 +275,7 @@ export function DoctorDelayCard({ booking, delay, onResolved, onDark = false }: 
             setSheetOpen(true);
           }}
           accessibilityRole="button">
-          <Text style={styles.optionIcon}>📅</Text>
+          <CalendarClock size={22} color={Colors.primary} />
           <View style={styles.flex}>
             <Text style={styles.optionTitle}>Reschedule for Free</Text>
             <Text style={styles.optionSub}>Pick another time with {dr}. No extra payment.</Text>
@@ -281,7 +288,7 @@ export function DoctorDelayCard({ booking, delay, onResolved, onDark = false }: 
           disabled={step.kind === 'reassign-loading'}
           onPress={() => void findDoctor()}
           accessibilityRole="button">
-          <Text style={styles.optionIcon}>🩺</Text>
+          <Stethoscope size={22} color={Colors.primary} />
           <View style={styles.flex}>
             <Text style={styles.optionTitle}>Consult Next Available Doctor</Text>
             <Text style={styles.optionSub}>Another {booking.specialty} doctor free within the hour, at no extra cost.</Text>
@@ -317,7 +324,7 @@ export function DoctorDelayCard({ booking, delay, onResolved, onDark = false }: 
           style={[styles.option, styles.optionRefund]}
           onPress={() => setStep({ kind: 'refund-confirm' })}
           accessibilityRole="button">
-          <Text style={styles.optionIcon}>↩️</Text>
+          <Undo2 size={22} color={Colors.primary} />
           <View style={styles.flex}>
             <Text style={styles.optionTitle}>Request Instant 100% Refund</Text>
             <Text style={styles.optionSub}>{bookingTotalPaise(booking) === 0
@@ -373,12 +380,12 @@ const styles = StyleSheet.create({
   banner: { gap: 4, padding: 12, borderRadius: Radius.lg, backgroundColor: Colors.warningTint },
   bannerTitle: { fontSize: 15, fontFamily: Fonts.bold, color: '#92400e' },
   timer: { fontSize: 13, fontFamily: Fonts.bold, color: Colors.warning },
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   body: { fontFamily: Fonts.regular, fontSize: 14, color: Colors.foreground, lineHeight: 20 },
   muted: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground, lineHeight: 17 },
   bold: { fontFamily: Fonts.bold },
   option: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.background },
   optionRefund: { borderColor: Colors.primarySubtle },
-  optionIcon: { fontFamily: Fonts.regular, fontSize: 20 },
   optionTitle: { fontSize: 14, fontFamily: Fonts.bold, color: Colors.foreground },
   optionSub: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground, marginTop: 2 },
   confirmBox: { gap: 8, padding: 12, borderRadius: Radius.lg, backgroundColor: Colors.primaryTint },

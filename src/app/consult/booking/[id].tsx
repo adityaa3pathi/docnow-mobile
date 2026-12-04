@@ -3,6 +3,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, BackHandler, ScrollView, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
+import { CircleCheck } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { BookingSummary } from '@/components/consult/booking-summary';
 import { CallRoomView } from '@/components/consult/call-room-view';
@@ -273,9 +274,12 @@ export default function BookingScreen() {
           ) : null}
           {forFamily && ['CONFIRMED', 'RESCHEDULED', 'WAITING', 'IN_PROGRESS'].includes(booking.status) ? (
             <View style={styles.familyCard}>
-              <Text style={styles.familyTitle}>
-                {booking.familyLinked ? `✓ ${booking.patientName} has this booking on their phone` : `Send ${booking.patientName} the call link`}
-              </Text>
+              <View style={styles.familyTitleRow}>
+                {booking.familyLinked ? <CircleCheck size={18} color={Colors.primary} /> : null}
+                <Text style={styles.familyTitle}>
+                  {booking.familyLinked ? `${booking.patientName} has this booking on their phone` : `Send ${booking.patientName} the call link`}
+                </Text>
+              </View>
               {booking.familyDeclined ? (
                 <Text style={styles.familyWarn} accessibilityRole="alert">
                   The number you gave said this is not them. Please check {booking.patientName}&apos;s number in your family profiles.
@@ -464,6 +468,7 @@ const styles = StyleSheet.create({
   changeTitle: { fontSize: 15, fontFamily: Fonts.bold, color: Colors.foreground },
   changeBody: { fontFamily: Fonts.regular, fontSize: 13, color: Colors.mutedForeground, lineHeight: 18 },
   familyCard: { gap: 8, padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.primaryTint, borderWidth: 1, borderColor: Colors.primarySubtle },
+  familyTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   familyTitle: { fontSize: 15, fontFamily: Fonts.bold, color: Colors.primary },
   familyBody: { fontFamily: Fonts.regular, fontSize: 13, color: Colors.foreground, lineHeight: 18 },
   familyWarn: { fontSize: 13, color: Colors.destructive, fontFamily: Fonts.semibold },

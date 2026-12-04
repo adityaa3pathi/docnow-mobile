@@ -2,6 +2,7 @@ import * as Crypto from 'expo-crypto';
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { MessageCircle } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';
@@ -185,9 +186,12 @@ export function ChatPanel({ api, live, language = 'en', senior = false, hideWhen
   return (
     <View style={[styles.card, fill && styles.fill]} testID="chat-panel" accessibilityLabel={copy.title}>
       {fill ? null : (
-        <Text style={[styles.title, senior && styles.titleSenior]} accessibilityRole="header">
-          💬 {copy.title}
-        </Text>
+        <View style={styles.titleRow}>
+          <MessageCircle size={senior ? 20 : 16} color={Colors.foreground} />
+          <Text style={[styles.title, senior && styles.titleSenior]} accessibilityRole="header">
+            {copy.title}
+          </Text>
+        </View>
       )}
       <ScrollView
         ref={listRef}
@@ -285,6 +289,7 @@ const styles = StyleSheet.create({
   },
   fill: { flex: 1 },
   loading: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   title: { fontSize: 15, fontFamily: Fonts.bold, color: Colors.foreground },
   titleSenior: { fontSize: 19 },
   list: { maxHeight: 280 },

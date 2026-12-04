@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Check, TriangleAlert } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { ActionButton, Notice } from '@/components/doctor/ui';
-import { Colors, Radius, Type, Fonts } from '@/constants/theme';
+import { Colors, Radius, Type } from '@/constants/theme';
 import { friendlyError, people, type Person } from '@/lib/consult/api';
 import {
   addTags,
@@ -99,7 +100,10 @@ export function HealthDetailsForm({ person, mode = 'full', onSaved, onSkip, skip
   return (
     <View style={styles.form}>
       <View style={styles.allergyBox}>
-        <Text style={styles.allergyTitle}>⚠️ Allergies</Text>
+        <View style={styles.allergyHead}>
+          <TriangleAlert size={16} color={Colors.dangerInk} />
+          <Text style={styles.allergyTitle}>Allergies</Text>
+        </View>
         <TagField
           label={self ? 'Medicines or foods you are allergic to' : `Medicines or foods ${person.name} is allergic to`}
           hint="Doctors see this before they prescribe."
@@ -122,7 +126,7 @@ export function HealthDetailsForm({ person, mode = 'full', onSaved, onSkip, skip
           accessibilityState={{ checked: form.noKnownAllergies, disabled: tickDisabled }}
           aria-checked={form.noKnownAllergies}>
           <View style={[styles.box, form.noKnownAllergies && styles.boxOn]}>
-            {form.noKnownAllergies ? <Text style={styles.tick}>✓</Text> : null}
+            {form.noKnownAllergies ? <Check size={16} color={Colors.onPrimary} strokeWidth={3} /> : null}
           </View>
           <View style={styles.flex}>
             <Text style={styles.checkLabel}>No known allergies</Text>
@@ -192,11 +196,11 @@ const styles = StyleSheet.create({
   off: { opacity: 0.5 },
   center: { textAlign: 'center' },
   allergyBox: { gap: 12, padding: 12, borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.destructiveTint, backgroundColor: Colors.dangerSoft },
+  allergyHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   allergyTitle: { ...Type.bodyStrong, color: Colors.dangerInk },
   check: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   box: { width: 24, height: 24, borderRadius: Radius.sm, borderWidth: 2, borderColor: Colors.borderStrong, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surface },
   boxOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  tick: { color: Colors.onPrimary, fontFamily: Fonts.bold },
   checkLabel: { ...Type.bodyStrong, color: Colors.ink },
   field: { gap: 8 },
   label: { ...Type.bodyStrong, color: Colors.ink },

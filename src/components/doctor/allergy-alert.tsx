@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { CircleCheck, CircleHelp, TriangleAlert } from 'lucide-react-native';
 import { Colors, Radius, Type, Fonts } from '@/constants/theme';
 import { allergyState } from '@/lib/health';
 
@@ -21,30 +22,41 @@ export function AllergyAlert({ allergies, allergiesConfirmedAt, variant = 'inlin
     const text = `Allergies: ${allergies!.join(', ')}`;
     return (
       <View style={[styles.box, styles.listed, overlay && styles.shadow]} accessibilityRole="alert" accessibilityLabel={text} testID="allergy-alert">
-        <ScrollView style={overlay ? styles.overlayScroll : undefined} nestedScrollEnabled>
-          <Text style={[styles.listedText, overlay && styles.small]}>
-            <Text style={styles.listedHead}>⚠️ ALLERGIES: </Text>
-            {allergies!.join(', ')}
-          </Text>
-        </ScrollView>
+        <View style={styles.row}>
+          <TriangleAlert size={overlay ? 16 : 18} color="#ffffff" />
+          <ScrollView style={[styles.flex, overlay && styles.overlayScroll]} nestedScrollEnabled>
+            <Text style={[styles.listedText, overlay && styles.small]}>
+              <Text style={styles.listedHead}>ALLERGIES: </Text>
+              {allergies!.join(', ')}
+            </Text>
+          </ScrollView>
+        </View>
       </View>
     );
   }
   if (state === 'unknown') {
     return (
       <View style={[styles.box, styles.unknown, overlay && styles.shadow]} accessibilityLabel="Allergies not confirmed" testID="allergy-alert">
-        <Text style={styles.unknownText}>❓ Allergies not confirmed. Ask the patient before prescribing.</Text>
+        <View style={styles.row}>
+          <CircleHelp size={16} color={Colors.warningInk} />
+          <Text style={[styles.unknownText, styles.flex]}>Allergies not confirmed. Ask the patient before prescribing.</Text>
+        </View>
       </View>
     );
   }
   return (
     <View style={[styles.box, overlay ? styles.noneOverlay : styles.none]} testID="allergy-alert">
-      <Text style={[styles.noneText, overlay && styles.noneTextOverlay]}>✓ No known allergies (told by the patient)</Text>
+      <View style={styles.row}>
+        <CircleCheck size={16} color={overlay ? '#ffffff' : Colors.successInk} />
+        <Text style={[styles.noneText, overlay && styles.noneTextOverlay]}>No known allergies (told by the patient)</Text>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  flex: { flexShrink: 1 },
   box: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.lg },
   shadow: { shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 6 },
   listed: { backgroundColor: '#DC2626' },

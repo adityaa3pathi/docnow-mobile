@@ -6,6 +6,7 @@ import { useInfiniteQuery, type QueryKey } from '@tanstack/react-query';
 import { useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Star } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { ErrorState } from '@/components/consult/states';
 import { ActionButton, Notice } from '@/components/doctor/ui';
@@ -20,15 +21,14 @@ const STAR_OFF = Colors.borderStrong;
 
 /** Read-only stars; fractions round to the nearest half, the number beside them says the rest. */
 export function Stars({ value, size = 16 }: { value: number; size?: number }) {
-  const glyph = { fontFamily: Fonts.regular, fontSize: size, lineHeight: size * 1.2 };
   return (
     <View style={styles.stars} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {starFills(value).map((fill, i) => (
         <View key={i} style={styles.star}>
-          <Text style={[glyph, { color: STAR_OFF }]}>★</Text>
+          <Star size={size} color={STAR_OFF} fill={STAR_OFF} />
           {fill > 0 ? (
             <View style={[styles.starFill, { width: `${fill * 100}%` }]} testID="star-fill">
-              <Text style={[glyph, { color: STAR_ON }]}>★</Text>
+              <Star size={size} color={STAR_ON} fill={STAR_ON} />
             </View>
           ) : null}
         </View>
@@ -43,7 +43,7 @@ export function RatingBadge({ rating, compact, light }: { rating: RatingSummary 
   const count = compact ? `(${rating.count})` : `(${rating.count} ${rating.count === 1 ? 'review' : 'reviews'})`;
   return (
     <View style={styles.badge} accessible accessibilityRole="image" accessibilityLabel={ratingA11y(rating)} testID="rating-badge">
-      <Text style={[styles.badgeStar, { color: STAR_ON }]}>★</Text>
+      <Star size={16} color={STAR_ON} fill={STAR_ON} />
       <Text style={[styles.badgeAvg, light && styles.light]}>{rating.average.toFixed(1)}</Text>
       <Text style={[styles.muted, light && styles.lightMuted]}>{count}</Text>
     </View>
@@ -69,7 +69,7 @@ export function StarPicker({ value, onChange, disabled }: { value: number; onCha
               accessibilityState={{ checked: on, disabled: !!disabled }}
               aria-checked={on}
               testID={`star-${n}`}>
-              <Text style={[styles.pickStar, { color: n <= value ? STAR_ON : STAR_OFF }]}>★</Text>
+              <Star size={32} color={n <= value ? STAR_ON : STAR_OFF} fill={n <= value ? STAR_ON : 'transparent'} />
             </Pressable>
           );
         })}
@@ -214,7 +214,6 @@ const styles = StyleSheet.create({
   star: { position: 'relative' },
   starFill: { position: 'absolute', top: 0, left: 0, bottom: 0, overflow: 'hidden' },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  badgeStar: { fontFamily: Fonts.regular, fontSize: 16, lineHeight: 20 },
   badgeAvg: { ...Type.small, fontFamily: Fonts.bold, color: Colors.ink, fontVariant: ['tabular-nums'] },
   light: { color: Colors.onPrimary },
   lightMuted: { color: Colors.primarySoft },
@@ -222,7 +221,6 @@ const styles = StyleSheet.create({
   pickerRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: Space[3] },
   picker: { flexDirection: 'row' },
   pick: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  pickStar: { fontFamily: Fonts.regular, fontSize: 32, lineHeight: 38 },
   pickLabel: { ...Type.bodyStrong, color: Colors.ink, minWidth: 96 },
   form: { gap: Space[3] },
   field: { gap: Space[1] },

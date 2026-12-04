@@ -182,7 +182,7 @@ describe('pre-call waiting room', () => {
     const micButton = document.querySelector<HTMLElement>('[aria-label="Test microphone"]')!;
     await act(async () => micButton.click());
     await advanceSeconds(4);
-    expect($('tech-mic-status')?.textContent).toBe('✓ Microphone Ready');
+    expect($('tech-mic-status')?.textContent).toBe('Microphone Ready');
   });
 });
 
@@ -206,7 +206,7 @@ describe('doctor late resolution', () => {
 
     await advanceSeconds(61);
     expect($('delay-card')?.textContent).toContain('Dr. Mehta is running about 5 minutes late');
-    expect($('delay-elapsed')?.textContent).toBe('⏱ 05:01 past your start time');
+    expect($('delay-elapsed')?.textContent).toBe('05:01 past your start time');
     expect($('delay-card')?.textContent).toContain('Doctors occasionally run late with emergency patients.');
   });
 

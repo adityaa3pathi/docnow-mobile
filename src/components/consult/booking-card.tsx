@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ChevronRight } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Badge } from '@/components/consult/badge';
 import { BookedForYouBadge } from '@/components/consult/family-access';
@@ -42,7 +43,12 @@ export function BookingCard({ booking, holdLive }: { booking: BookingView; holdL
         )}
         {refund ? <Text style={styles.refund}>{refund}</Text> : null}
         {holdLive ? <Text style={styles.cta}>Continue to pay</Text> : null}
-        {pending ? <Text style={styles.cta}>Confirm it&apos;s you to join ›</Text> : null}
+        {pending ? (
+          <View style={styles.ctaRow}>
+            <Text style={styles.ctaText}>Confirm it&apos;s you to join</Text>
+            <ChevronRight size={16} color={Colors.primary} />
+          </View>
+        ) : null}
       </Pressable>
       {canChange ? (
         <Pressable
@@ -69,6 +75,8 @@ const styles = StyleSheet.create({
   small: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground },
   refund: { fontSize: 12, fontFamily: Fonts.semibold, color: Colors.primary },
   cta: { marginTop: 6, fontFamily: Fonts.bold, color: Colors.primary },
+  ctaRow: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 6 },
+  ctaText: { fontFamily: Fonts.bold, color: Colors.primary },
   change: { justifyContent: 'center', minHeight: 44, paddingHorizontal: 14, borderTopWidth: 1, borderTopColor: Colors.muted },
   changeText: { fontFamily: Fonts.bold, color: Colors.primary },
 });

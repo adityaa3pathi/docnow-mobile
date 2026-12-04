@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, Share, StyleSheet, Text, View } from 'react-native';
 
+import { Link, Users } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useServerNow } from '@/hooks/use-server-now';
@@ -31,7 +32,10 @@ export function ShareCallLinkButton({ booking }: { booking: Pick<BookingView, 'd
       onPress={() => void shareCallLink(booking).catch(() => {})}
       accessibilityRole="button"
       accessibilityHint="Opens your phone's share sheet">
-      <Text style={styles.shareText}>🔗 Share Call Link with {first}</Text>
+      <View style={styles.iconRow}>
+        <Link size={16} color={Colors.primary} />
+        <Text style={styles.shareText}>Share Call Link with {first}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -41,7 +45,10 @@ export function BookedForYouBadge({ booking }: { booking: BookingView }) {
   const { title } = bookedForYouLabel(booking);
   return (
     <View style={styles.badge} testID="booked-for-you-badge" accessibilityLabel={title}>
-      <Text style={styles.badgeText}>👪 {title}</Text>
+      <View style={styles.iconRow}>
+        <Users size={13} color={Colors.primary} />
+        <Text style={styles.badgeText}>{title}</Text>
+      </View>
     </View>
   );
 }
@@ -147,6 +154,7 @@ const styles = StyleSheet.create({
   secondary: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.lg, borderWidth: 1, borderColor: Colors.primary },
   secondaryText: { color: Colors.primary, fontFamily: Fonts.bold, fontSize: 15 },
   dim: { opacity: 0.6 },
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   share: { minHeight: 48, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.lg, borderWidth: 1.5, borderColor: Colors.primary, backgroundColor: Colors.card },
   shareText: { fontSize: 15, fontFamily: Fonts.bold, color: Colors.primary },
   banner: { gap: 4, padding: 16, borderRadius: Radius.xl, backgroundColor: Colors.primary, marginHorizontal: 16, marginTop: 12 },

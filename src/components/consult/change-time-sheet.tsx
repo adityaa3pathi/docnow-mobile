@@ -3,10 +3,11 @@ import { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { X } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { SlotPicker } from '@/components/consult/slot-picker';
 import { ActionButton, Notice } from '@/components/doctor/ui';
-import { Colors, Radius, Shadow, Space, Type, Fonts } from '@/constants/theme';
+import { Colors, Radius, Shadow, Space, Type } from '@/constants/theme';
 import { consult, errorStatus, friendlyError } from '@/lib/consult/api';
 import { changeTimeRules, movableSlots, SLOT_GONE } from '@/lib/consult/changeTime';
 import { formatIstDateTime, serverNow } from '@/lib/consult/time';
@@ -91,7 +92,7 @@ function Body({ booking, onClose, onChanged, onStale, busy, setBusy }: Props & {
       <View style={styles.head}>
         <Text style={styles.title} accessibilityRole="header">Change the time</Text>
         <Pressable onPress={onClose} disabled={busy} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
-          <Text style={styles.close}>✕</Text>
+          <X size={20} color={Colors.inkMuted} style={styles.close} />
         </Pressable>
       </View>
       <Text style={styles.body}>
@@ -133,7 +134,7 @@ const styles = StyleSheet.create({
   sheet: { maxHeight: '90%', gap: Space[3], padding: Space[6], borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, backgroundColor: Colors.surface, ...Shadow.raised },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Space[3] },
   title: { ...Type.titleSm, color: Colors.ink, flex: 1 },
-  close: { fontFamily: Fonts.regular, fontSize: 18, color: Colors.inkMuted, padding: 4 },
+  close: { margin: 4 },
   body: { ...Type.body, color: Colors.ink },
   small: { ...Type.small, color: Colors.inkMuted },
   scroll: { flexGrow: 0 },

@@ -78,7 +78,7 @@ export default function DoctorScreen() {
   const nextFree = slots[0] ? nextFreeLabel(slots[0].startsAt) : slotsQuery.isLoading ? '…' : 'No times yet';
   const facts: { label: string; value: string; a11y?: string }[] = [
     { label: 'Next free', value: nextFree },
-    ...(d.rating ? [{ label: 'Patient rating', value: `★ ${d.rating.average.toFixed(1)} (${d.rating.count})`, a11y: ratingA11y(d.rating) }] : []),
+    ...(d.rating ? [{ label: 'Patient rating', value: `${d.rating.average.toFixed(1)} of 5 (${d.rating.count})`, a11y: ratingA11y(d.rating) }] : []),
     { label: 'Fee', value: `${formatRupees(d.consultationFee)} · ${d.slotMinutes} min` },
     { label: 'Experience', value: years },
     ...(d.languages.length > 0 ? [{ label: 'Speaks', value: d.languages.join(', ') }] : []),

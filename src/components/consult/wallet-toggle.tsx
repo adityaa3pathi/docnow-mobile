@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Check } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Space, Type } from '@/constants/theme';
 import { formatPaise } from '@/lib/consult/format';
@@ -32,7 +33,7 @@ export function WalletToggle({ balancePaise, checked, onChange, price, disabled 
       accessibilityState={{ checked, disabled: !!disabled }}
       aria-checked={checked}
       accessibilityLabel={`Use DocNow wallet. ${balance} ${detail}`}>
-      <View style={[styles.box, checked && styles.boxOn]}>{checked ? <Text style={styles.tick}>✓</Text> : null}</View>
+      <View style={[styles.box, checked && styles.boxOn]}>{checked ? <Check size={16} color={Colors.onPrimary} strokeWidth={3} /> : null}</View>
       <View style={styles.text}>
         <Text style={styles.title}>Use DocNow wallet</Text>
         <Text style={styles.muted}>
@@ -68,7 +69,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   boxOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  tick: { ...Type.bodyStrong, color: Colors.onPrimary },
   text: { flex: 1, gap: 2 },
   title: { ...Type.bodyStrong, color: Colors.ink },
   muted: { ...Type.small, color: Colors.inkMuted },

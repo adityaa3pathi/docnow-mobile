@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { X } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { ConsultationRow } from '@/components/doctor/consultation-row';
@@ -94,7 +95,7 @@ function Filters({ scope, typed, onType, preset, onPreset, custom, onCustom }: {
         />
         {typed ? (
           <Pressable onPress={() => onType('')} style={styles.clear} accessibilityRole="button" accessibilityLabel="Clear name search">
-            <Text style={styles.clearText}>✕</Text>
+            <X size={18} color={Colors.mutedForeground} />
           </Pressable>
         ) : null}
       </View>
@@ -183,7 +184,6 @@ const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', alignItems: 'center' },
   search: { flex: 1, minHeight: 44, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: 12, paddingRight: 40, fontFamily: Fonts.regular, fontSize: 15, color: Colors.foreground, backgroundColor: Colors.card },
   clear: { position: 'absolute', right: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  clearText: { fontFamily: Fonts.regular, fontSize: 16, color: Colors.mutedForeground },
   presets: { gap: 8 },
   preset: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.card },
   presetOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },

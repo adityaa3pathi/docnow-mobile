@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ChevronRight, FileText } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Badge } from '@/components/consult/badge';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
@@ -55,12 +56,17 @@ export default function DoctorPatientScreen() {
               <Text style={styles.small}>{TYPE_LABEL[v.type]} consultation</Text>
               {v.diagnosis ? <Text style={styles.body}><Text style={styles.strong}>Diagnosis: </Text>{v.diagnosis}</Text> : null}
               {!v.diagnosis && v.complaints ? <Text style={styles.body}><Text style={styles.strong}>Complaints: </Text>{v.complaints}</Text> : null}
-              {v.prescription ? <Text style={styles.rx}>📄 Prescription v{v.prescription.version}</Text> : null}
+              {v.prescription ? (
+                <View style={styles.rxRow}>
+                  <FileText size={13} color={Colors.primary} />
+                  <Text style={styles.rx}>Prescription v{v.prescription.version}</Text>
+                </View>
+              ) : null}
               {followUpLine(v) ? <Text style={styles.small}>{followUpLine(v)}</Text> : null}
             </View>
             <View style={styles.side}>
               <Badge tone={status.tone}>{status.label}</Badge>
-              <Text style={styles.chevron}>›</Text>
+              <ChevronRight size={20} color={Colors.mutedForeground} />
             </View>
           </Pressable>
         );
@@ -80,10 +86,10 @@ const styles = StyleSheet.create({
   small: { ...Type.caption, color: Colors.inkMuted },
   body: { ...Type.small, color: Colors.ink },
   strong: { fontFamily: Fonts.bold },
+  rxRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   rx: { ...Type.caption, color: Colors.primary },
   when: { fontFamily: Fonts.semibold, color: Colors.foreground },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, padding: 14, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.muted, backgroundColor: Colors.background },
   pressed: { opacity: 0.7 },
   side: { alignItems: 'flex-end', gap: 6 },
-  chevron: { fontFamily: Fonts.regular, fontSize: 22, color: Colors.mutedForeground },
 });

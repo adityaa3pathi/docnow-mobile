@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Check } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Space, Type } from '@/constants/theme';
 
@@ -18,7 +19,7 @@ export function ConsentCheck({ checked, onChange, label }: Props) {
       accessibilityRole="checkbox"
       accessibilityState={{ checked }}
       accessibilityLabel={label}>
-      <View style={[styles.box, checked && styles.boxOn]}>{checked ? <Text style={styles.tick}>✓</Text> : null}</View>
+      <View style={[styles.box, checked && styles.boxOn]}>{checked ? <Check size={16} color={Colors.onPrimary} strokeWidth={3} /> : null}</View>
       <Text style={styles.text}>{label}</Text>
     </Pressable>
   );
@@ -48,6 +49,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   boxOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
-  tick: { ...Type.bodyStrong, color: Colors.onPrimary },
   text: { ...Type.small, flex: 1, color: Colors.ink },
 });

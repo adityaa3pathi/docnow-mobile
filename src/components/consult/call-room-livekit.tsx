@@ -11,6 +11,22 @@ import {
 } from '@livekit/react-native';
 import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
+import {
+  FileText,
+  Hand,
+  Hourglass,
+  MessageCircle,
+  Mic,
+  MicOff,
+  NotebookPen,
+  PenLine,
+  PhoneOff,
+  Stethoscope,
+  User,
+  Video,
+  VideoOff,
+  X,
+} from 'lucide-react-native';
 import { StatusBar } from 'expo-status-bar';
 import { ConnectionState, DisconnectReason, Room, Track } from 'livekit-client';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -69,6 +85,10 @@ interface ChatButton {
 
 export const CONSULT_EVENTS_TOPIC = 'consult-events';
 
+/** White on the dark room and its round controls. */
+const CTRL_ICON = '#fff';
+const STATUS_ICON = 'rgba(255, 255, 255, 0.85)';
+
 /**
  * Asks before the call ends, from the red button and from Android's back gesture alike: a stray
  * tap or swipe used to hang up mid-consultation with no way to tell it was not meant.
@@ -116,7 +136,8 @@ function ToolsSheet({
     <>
       {open ? null : (
         <Pressable style={[styles.openSplitPill, lowerPill && styles.lowerPill]} onPress={onToggle} accessibilityRole="button" accessibilityLabel={`Open ${label}`}>
-          <Text style={styles.openSplitText}>📝 {label}</Text>
+          <NotebookPen size={15} color={Colors.onPrimary} />
+          <Text style={styles.openSplitText}>{label}</Text>
         </Pressable>
       )}
     <View style={[styles.splitSheet, !open && styles.hidden]}>
@@ -126,7 +147,8 @@ function ToolsSheet({
           <Text style={styles.splitSub}>The patient can still see and hear you</Text>
         </View>
         <Pressable style={styles.splitCloseBtn} onPress={onToggle} accessibilityRole="button" accessibilityLabel={`Minimize ${label}`}>
-          <Text style={styles.splitCloseText}>Minimize ✕</Text>
+          <Text style={styles.splitCloseText}>Minimize</Text>
+          <X size={14} color={Colors.foreground} />
         </Pressable>
       </View>
       <ScrollView style={styles.splitScroll} contentContainerStyle={styles.splitScrollPad} keyboardShouldPersistTaps="handled">
@@ -178,7 +200,7 @@ function RoomControls({
         onPress={toggleMic}
         accessibilityRole="button"
         accessibilityLabel={isMicOn ? 'Mute microphone' : 'Unmute microphone'}>
-        <Text style={styles.ctrlText}>{isMicOn ? '🎤' : '🔇'}</Text>
+        {isMicOn ? <Mic size={24} color={CTRL_ICON} /> : <MicOff size={24} color={CTRL_ICON} />}
       </Pressable>
 
       {!audioOnly && (
@@ -187,7 +209,7 @@ function RoomControls({
           onPress={toggleCam}
           accessibilityRole="button"
           accessibilityLabel={isCamOn ? 'Turn camera off' : 'Turn camera on'}>
-          <Text style={styles.ctrlText}>{isCamOn ? '📹' : '🚫'}</Text>
+          {isCamOn ? <Video size={24} color={CTRL_ICON} /> : <VideoOff size={24} color={CTRL_ICON} />}
         </Pressable>
       )}
 
@@ -198,7 +220,7 @@ function RoomControls({
           onPress={chat.onToggle}
           accessibilityRole="button"
           accessibilityLabel={chat.open ? chatCopy(chat.language).minimize : chatCopy(chat.language).open(chat.unread)}>
-          <Text style={styles.ctrlText}>💬</Text>
+          <MessageCircle size={24} color={CTRL_ICON} />
           {chat.unread > 0 && !chat.open ? (
             <View style={styles.unreadBadge} importantForAccessibility="no-hide-descendants">
               <Text style={styles.unreadText}>{chat.unread > 9 ? '9+' : chat.unread}</Text>
@@ -221,7 +243,7 @@ function RoomControls({
         accessibilityRole="button"
         accessibilityLabel="End consultation"
         accessibilityHint="Asks before leaving the call">
-        <Text style={styles.ctrlText}>📞</Text>
+        <PhoneOff size={24} color={CTRL_ICON} />
       </Pressable>
     </View>
   );
@@ -259,7 +281,9 @@ function Stage({
   if (connectionState === ConnectionState.Connecting) {
     return (
       <View style={styles.statusBox}>
-        <Text style={styles.statusEmoji}>⏳</Text>
+        <View style={styles.statusIcon}>
+          <Hourglass size={40} color={STATUS_ICON} />
+        </View>
         <Text style={styles.statusText}>Connecting to consultation room...</Text>
         {alertBox}
       </View>
@@ -269,7 +293,9 @@ function Stage({
   if (presence.status === 'waiting' || remoteParticipants.length === 0) {
     return (
       <View style={styles.statusBox}>
-        <Text style={styles.statusEmoji}>{isDoctor ? '🧑' : '👨‍⚕️'}</Text>
+        <View style={styles.statusIcon}>
+          {isDoctor ? <User size={40} color={STATUS_ICON} /> : <Stethoscope size={40} color={STATUS_ICON} />}
+        </View>
         <Text style={styles.statusText}>
           Waiting for {otherPartyName || (isDoctor ? 'the patient' : 'the doctor')} to join...
         </Text>
@@ -283,7 +309,9 @@ function Stage({
   if (presence.status === 'disconnected') {
     return (
       <View style={styles.statusBox}>
-        <Text style={styles.statusEmoji}>👋</Text>
+        <View style={styles.statusIcon}>
+          <Hand size={40} color={STATUS_ICON} />
+        </View>
         <Text style={styles.statusText}>{presence.statusMessage}</Text>
         <Text style={styles.statusSub}>The consultation has ended.</Text>
         {alertBox}
@@ -297,7 +325,9 @@ function Stage({
         <VideoTrack trackRef={remoteVideoTrack} style={styles.remoteVideo} />
       ) : (
         <View style={styles.audioOnlyBox}>
-          <Text style={[styles.audioOnlyEmoji, isSplit && { fontSize: 44 }]}>{isDoctor ? '🧑' : '🩺'}</Text>
+          <View style={[styles.audioOnlyIcon, isSplit && styles.audioOnlyIconSmall]}>
+            {isDoctor ? <User size={isSplit ? 36 : 56} color={STATUS_ICON} /> : <Stethoscope size={isSplit ? 36 : 56} color={STATUS_ICON} />}
+          </View>
           <Text style={[styles.audioOnlyName, isSplit && { fontSize: 17 }]}>
             {otherPartyName || 'Doctor'}
           </Text>
@@ -430,7 +460,8 @@ function InCallExperience({
 
       {isDoctorDrafting && !hasIssuedPrescription && (
         <View style={styles.draftingPill}>
-          <Text style={styles.draftingText}>Doctor is preparing your prescription ✍️</Text>
+          <PenLine size={14} color={Colors.onPrimary} />
+          <Text style={styles.draftingText}>Doctor is preparing your prescription</Text>
         </View>
       )}
 
@@ -443,7 +474,8 @@ function InCallExperience({
           }}
           accessibilityRole="button"
           accessibilityLabel="Open prescription viewer">
-          <Text style={styles.openSplitText}>📄 View Prescription (Ready)</Text>
+          <FileText size={15} color={Colors.onPrimary} />
+          <Text style={styles.openSplitText}>View Prescription (Ready)</Text>
         </Pressable>
       )}
 
@@ -487,7 +519,8 @@ function InCallExperience({
                 onPress={() => setSplitPrescriptionOpen(false)}
                 accessibilityRole="button"
                 accessibilityLabel="Collapse prescription view">
-                <Text style={styles.splitCloseText}>Minimize ✕</Text>
+                <Text style={styles.splitCloseText}>Minimize</Text>
+          <X size={14} color={Colors.foreground} />
               </Pressable>
             </View>
             <ScrollView style={styles.splitScroll} contentContainerStyle={styles.splitScrollPad}>
@@ -499,9 +532,12 @@ function InCallExperience({
         {chat ? (
           <View style={[styles.splitSheet, !chatOpen && styles.hidden]} testID="call-chat-sheet">
             <View style={styles.splitHeader}>
-              <Text style={styles.splitTitle}>💬 {chatCopy(chatLanguage).title}</Text>
+              <View style={styles.splitTitleRow}>
+                <MessageCircle size={16} color={Colors.foreground} />
+                <Text style={styles.splitTitle}>{chatCopy(chatLanguage).title}</Text>
+              </View>
               <Pressable style={styles.splitCloseBtn} onPress={toggleChat} accessibilityRole="button" accessibilityLabel={chatCopy(chatLanguage).minimize}>
-                <Text style={styles.splitCloseText}>✕</Text>
+                <X size={16} color={Colors.foreground} />
               </Pressable>
             </View>
             <View style={styles.chatBody}>
@@ -669,9 +705,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  audioOnlyEmoji: {
-    fontFamily: Fonts.regular, fontSize: 72,
+  audioOnlyIcon: {
+    width: 112,
+    height: 112,
+    borderRadius: Radius.full,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 12,
+  },
+  audioOnlyIconSmall: {
+    width: 72,
+    height: 72,
   },
   audioOnlyName: {
     color: '#fff',
@@ -757,8 +802,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 24,
   },
-  statusEmoji: {
-    fontFamily: Fonts.regular, fontSize: 56,
+  statusIcon: {
+    width: 80,
+    height: 80,
+    borderRadius: Radius.full,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 16,
   },
   statusText: {
@@ -784,6 +834,9 @@ const styles = StyleSheet.create({
     borderRadius: Radius.full,
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.2)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   draftingText: {
     color: '#fff',
@@ -818,6 +871,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     elevation: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   openSplitText: {
     color: '#fff',
@@ -850,7 +906,16 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.regular, fontSize: 11,
     color: Colors.mutedForeground,
   },
+  splitTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   splitCloseBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 36,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: Radius.md,
@@ -916,9 +981,5 @@ const styles = StyleSheet.create({
   },
   leaveBtn: {
     backgroundColor: Colors.destructive,
-    transform: [{ rotate: '135deg' }],
-  },
-  ctrlText: {
-    fontFamily: Fonts.regular, fontSize: 22,
   },
 });

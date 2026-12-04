@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ChevronRight } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Badge } from '@/components/consult/badge';
 import { Colors, Radius, Fonts } from '@/constants/theme';
@@ -28,7 +29,7 @@ export function ConsultationRow({ item }: { item: DoctorConsultation }) {
           <Text style={styles.when}>{when}</Text>
           <Text style={styles.small}>{item.isInstant ? 'Instant consult · Indian time' : 'Indian time'}</Text>
         </View>
-        <Text style={styles.chevron}>›</Text>
+        <ChevronRight size={22} color={Colors.primary} />
       </View>
     </Pressable>
   );
@@ -42,5 +43,4 @@ const styles = StyleSheet.create({
   small: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground },
   pressed: { opacity: 0.7 },
   bottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  chevron: { fontSize: 24, color: Colors.primary, fontFamily: Fonts.semibold },
 });

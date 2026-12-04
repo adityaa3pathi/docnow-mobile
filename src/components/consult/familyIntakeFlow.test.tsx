@@ -143,7 +143,7 @@ describe('family intake sheet', () => {
 describe('booked for you', () => {
   it('shows the consultation card as booked for the family member, without the payment', async () => {
     await render(<BookingCard booking={familyBooking()} />);
-    expect($('booked-for-you-badge')?.textContent).toBe('👪 Booked for you by Aditya');
+    expect($('booked-for-you-badge')?.textContent).toBe('Booked for you by Aditya');
     expect(document.body.textContent).not.toContain('₹');
   });
 
@@ -269,7 +269,7 @@ describe('share call link', () => {
     const share = vi.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' } as never);
     await render(<ShareCallLinkButton booking={{ doctorName: 'Sharma', patientName: 'Sunita Verma', guestJoinUrl: 'https://docnow.in/call/g-1' }} />);
 
-    expect($('share-call-link')?.textContent).toBe('🔗 Share Call Link with Sunita');
+    expect($('share-call-link')?.textContent).toBe('Share Call Link with Sunita');
     await tap($('share-call-link'));
 
     expect(share).toHaveBeenCalledWith({ message: 'Namaste! Dr. Sharma consultation link: https://docnow.in/call/g-1', url: 'https://docnow.in/call/g-1' });

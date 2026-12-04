@@ -2,6 +2,7 @@ import * as Haptics from 'expo-haptics';
 import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
+import { Check, FileText, PenLine, RotateCw } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Fonts } from '@/constants/theme';
 import type { BookingView } from '@/lib/consult/types';
@@ -58,7 +59,7 @@ export function PrescriptionTimeline({ booking, onRefresh }: Props) {
         {/* Step 1: Consultation Completed */}
         <View style={styles.stepRow}>
           <View style={[styles.stepIconBox, styles.stepCompleted]}>
-            <Text style={styles.checkIcon}>✓</Text>
+            <Check size={16} color={Colors.teal} strokeWidth={3} />
           </View>
           <View style={styles.stepContent}>
             <Text style={styles.stepTitle}>Consultation Completed</Text>
@@ -80,11 +81,11 @@ export function PrescriptionTimeline({ booking, onRefresh }: Props) {
                 : styles.stepPending,
             ]}>
             {isIssued || isNotRequired ? (
-              <Text style={styles.checkIcon}>✓</Text>
+              <Check size={16} color={Colors.teal} strokeWidth={3} />
             ) : isDrafting ? (
               <ActivityIndicator size="small" color={Colors.primary} />
             ) : (
-              <Text style={styles.pendingIcon}>✍️</Text>
+              <PenLine size={15} color={Colors.mutedForeground} />
             )}
           </View>
           <View style={styles.stepContent}>
@@ -114,9 +115,7 @@ export function PrescriptionTimeline({ booking, onRefresh }: Props) {
         {/* Step 3: Ready for Patient */}
         <View style={styles.stepRow}>
           <View style={[styles.stepIconBox, isIssued ? styles.stepCompleted : styles.stepPending]}>
-            <Text style={isIssued ? styles.checkIcon : styles.pendingIcon}>
-              {isIssued ? '✓' : '📄'}
-            </Text>
+            {isIssued ? <Check size={16} color={Colors.teal} strokeWidth={3} /> : <FileText size={15} color={Colors.mutedForeground} />}
           </View>
           <View style={styles.stepContent}>
             <Text style={styles.stepTitle}>
@@ -137,7 +136,10 @@ export function PrescriptionTimeline({ booking, onRefresh }: Props) {
           onPress={onRefresh}
           accessibilityRole="button"
           accessibilityLabel="Check prescription status again">
-          <Text style={styles.refreshBtnText}>Check Again ↻</Text>
+          <View style={styles.refreshRow}>
+            <Text style={styles.refreshBtnText}>Check Again</Text>
+            <RotateCw size={14} color={Colors.primary} />
+          </View>
         </Pressable>
       )}
     </View>
@@ -218,14 +220,6 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
     borderColor: '#cbd5e1',
   },
-  checkIcon: {
-    color: Colors.teal,
-    fontFamily: Fonts.bold,
-    fontSize: 14,
-  },
-  pendingIcon: {
-    fontFamily: Fonts.regular, fontSize: 14,
-  },
   stepContent: {
     flex: 1,
   },
@@ -252,6 +246,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.lg,
     backgroundColor: Colors.primaryTint,
   },
+  refreshRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   refreshBtnText: {
     color: Colors.primary,
     fontFamily: Fonts.bold,

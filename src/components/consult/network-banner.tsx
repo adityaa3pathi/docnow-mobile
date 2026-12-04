@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { WifiLow } from 'lucide-react-native';
 import { Pressable } from '@/components/ui/pressable';
 import { Radius, Fonts } from '@/constants/theme';
 
@@ -20,7 +21,7 @@ export function NetworkBanner({
   return (
     <View style={styles.bannerContainer} accessibilityRole="alert">
       <View style={styles.iconBox}>
-        <Text style={styles.icon}>📶</Text>
+        <WifiLow size={18} color="#f59e0b" />
       </View>
       <View style={styles.textContainer}>
         <Text style={styles.title} numberOfLines={2}>
@@ -69,9 +70,6 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(245, 158, 11, 0.2)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  icon: {
-    fontFamily: Fonts.regular, fontSize: 16,
   },
   textContainer: {
     flex: 1,
