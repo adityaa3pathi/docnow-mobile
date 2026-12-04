@@ -4,8 +4,9 @@
  */
 import type { AsyncStore } from '@/lib/consult/bookingFlow';
 import { sanitizeKey } from '@/lib/consult/idempotency';
+import { USER_KEY_PREFIXES } from '@/lib/storage-keys';
 
-const PREFIX = 'checkout-attempt:';
+const PREFIX = USER_KEY_PREFIXES.checkoutAttempt;
 
 export function attemptName(cartId: string, slotId: string): string {
     return `${PREFIX}${cartId}:${slotId}`;

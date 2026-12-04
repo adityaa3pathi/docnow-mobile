@@ -3,6 +3,8 @@
  * The pad writes two server records: the consultation note (complaints, findings, diagnosis)
  * and the prescription itself (medicines, tests, advice). Limits mirror the server's zod schemas.
  */
+import { USER_KEY_PREFIXES } from '@/lib/storage-keys';
+
 import { followUpError, type FollowUpRange } from './followUp';
 import type { ConsultRoomEvent, DoseTime, FoodTiming as ServerFoodTiming, Medicine, NoteInput, Prescription, PrescriptionInput, RecommendedTest } from './types';
 
@@ -231,7 +233,7 @@ const DRAFT_VERSION = 1;
 /** A draft older than this is from a different visit in practice, so it is not restored. */
 export const DRAFT_MAX_AGE_MS = 7 * 24 * 3_600_000;
 
-export const draftKey = (consultationId: string) => `docnow_rx_draft_${consultationId}`;
+export const draftKey = (consultationId: string) => `${USER_KEY_PREFIXES.prescriptionDraft}${consultationId}`;
 
 export function serializeDraft(d: PadDraft, now = Date.now()): string {
     return JSON.stringify({ v: DRAFT_VERSION, savedAt: now, draft: d });

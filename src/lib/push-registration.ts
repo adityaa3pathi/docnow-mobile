@@ -5,8 +5,9 @@
 import * as SecureStore from 'expo-secure-store';
 
 import { api } from '@/lib/api';
+import { USER_SECURE_KEYS } from '@/lib/storage-keys';
 
-const REGISTRATION_KEY = 'docnow_push_registration';
+const REGISTRATION_KEY = USER_SECURE_KEYS.pushRegistration;
 const UNREGISTER_TIMEOUT_MS = 5_000;
 
 export interface Registration {

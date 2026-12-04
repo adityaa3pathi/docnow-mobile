@@ -21,6 +21,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useAppActive } from '@/hooks/use-app-active';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { USER_KEYS } from '@/lib/storage-keys';
 
 export const FEATURE_KEYS = ['consult', 'push_campaigns'] as const;
 export type FeatureKey = (typeof FEATURE_KEYS)[number];
@@ -66,7 +67,7 @@ export async function fetchFeatures(signal?: AbortSignal): Promise<Features> {
 
 // ── Cache ──
 
-export const FEATURES_CACHE_KEY = 'docnow_features_v1';
+export const FEATURES_CACHE_KEY = USER_KEYS.featuresCache;
 type Cached = { userId: string; features: Features };
 
 export async function readCachedFeatures(userId: string): Promise<Features | null> {

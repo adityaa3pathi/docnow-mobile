@@ -2,9 +2,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { DEVICE_KEYS } from '@/lib/storage-keys';
+
 import { NO_CITY } from './cities';
 
-const CITY_KEY = 'docnow_selected_city';
+/** Kept across accounts: see DEVICE_KEYS for why the city is not personal. */
+const CITY_KEY = DEVICE_KEYS.city;
 
 interface LocationValue {
   selectedCity: string;

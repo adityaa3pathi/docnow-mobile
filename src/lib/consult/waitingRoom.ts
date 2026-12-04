@@ -1,4 +1,6 @@
 /** Rules for the pre-call waiting room and the doctor-delay card, kept apart from React so they can be tested. */
+import { USER_KEY_PREFIXES } from '@/lib/storage-keys';
+
 import { JOIN_LATE_MS } from './room';
 import type { BookingView, ConsultationStatus } from './types';
 
@@ -77,7 +79,7 @@ export interface PrecallNotes {
 
 export const QUESTIONS_MAX = 2000;
 export const emptyNotes = (): PrecallNotes => ({ checked: [], questions: '' });
-export const notesKey = (consultationId: string) => `docnow_precall_${consultationId}`;
+export const notesKey = (consultationId: string) => `${USER_KEY_PREFIXES.precallNotes}${consultationId}`;
 
 export function serializeNotes(n: PrecallNotes): string {
     return JSON.stringify({ v: 1, checked: n.checked, questions: n.questions.slice(0, QUESTIONS_MAX) });
