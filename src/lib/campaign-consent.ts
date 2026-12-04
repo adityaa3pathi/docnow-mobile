@@ -8,6 +8,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { api } from '@/lib/api';
 import { appVersion } from '@/lib/notifications';
+import { USER_KEY_PREFIXES } from '@/lib/storage-keys';
 
 export interface CampaignConsent {
     offers: boolean;
@@ -33,7 +34,7 @@ export const campaignConsent = {
 
 // ── The one in-context ask ─────────────────────────────
 
-const ASKED_KEY = (userId: string) => `docnow_offers_asked_${userId}`;
+const ASKED_KEY = (userId: string) => `${USER_KEY_PREFIXES.offersAsked}${userId}`;
 
 /**
  * Offers are asked about once per account on this phone, after an order went through, never on

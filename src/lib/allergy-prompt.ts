@@ -4,7 +4,9 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-const KEY = 'docnow_allergy_prompt';
+import { USER_KEYS } from '@/lib/storage-keys';
+
+const KEY = USER_KEYS.allergyPrompt;
 const digits = (mobile: string) => mobile.replace(/\D/g, '').slice(-10);
 
 export async function markAllergyPrompt(mobile: string): Promise<void> {

@@ -2,6 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 
+import { USER_KEY_PREFIXES } from '@/lib/storage-keys';
 import { attemptKey, forgetAllAttemptKeys, forgetAttemptKey } from './idempotency';
 import { clearSavedBooking, loadSavedBooking, saveBooking, type SavedBooking } from './bookingFlow';
 
@@ -14,7 +15,7 @@ export const loadActiveBooking = () => loadSavedBooking(AsyncStorage);
 export const clearActiveBooking = () => clearSavedBooking(AsyncStorage);
 
 // When a checkout was last opened per booking, in server time; kept across app restarts.
-const checkoutKeyFor = (bookingId: string) => `consult-checkout-opened:${bookingId}`;
+const checkoutKeyFor = (bookingId: string) => `${USER_KEY_PREFIXES.consultCheckoutOpened}${bookingId}`;
 export async function markCheckoutOpened(bookingId: string, atMs: number) {
   try {
     await AsyncStorage.setItem(checkoutKeyFor(bookingId), String(atMs));

@@ -17,13 +17,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Radius } from '@/constants/theme';
 import { useDoctorMe } from '@/hooks/use-doctor-me';
 import { useFeatures } from '@/lib/features';
-import { api, errorMessage } from '@/lib/api';
+import { errorMessage } from '@/lib/api';
 import { DELETE_ACCOUNT_MESSAGE, DELETE_ACCOUNT_TITLE } from '@/lib/account';
 import { account } from '@/lib/account/api';
 import { walletBalanceText } from '@/lib/account/wallet';
 import { useAuth } from '@/lib/auth';
 import { hapticNotify, NotificationFeedbackType } from '@/lib/haptics';
-import { clearPushRegistration } from '@/lib/push-registration';
 
 function MenuRow({ icon, title, sub, value, onPress }: { icon: string; title: string; sub?: string; value?: string; onPress: () => void }) {
   return (
@@ -47,7 +46,7 @@ function MenuRow({ icon, title, sub, value, onPress }: { icon: string; title: st
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { user, signOut, signOutEverywhere } = useAuth();
+  const { user, signOut, signOutEverywhere, deleteAccount: deleteAndSignOut } = useAuth();
   const doctor = useDoctorMe();
   // Dark launch: consult links (and the doctor area) show only to people consult is on for.
   const { consult, push_campaigns } = useFeatures();
@@ -63,12 +62,10 @@ export default function ProfileScreen() {
   async function deleteAccount() {
     setDeleting(true);
     try {
-      await api.delete('/api/profile');
+      // Deletes on the server, then signs out and clears everything the account left on this phone;
+      // the auth guard then shows the login screen.
+      await deleteAndSignOut();
       hapticNotify(NotificationFeedbackType.Success);
-      // The server already dropped this phone's push token; skip the call that would now be refused.
-      await clearPushRegistration();
-      // Signing out clears the saved tokens; the auth guard then shows the login screen.
-      await signOut();
     } catch (e) {
       setDeleting(false);
       hapticNotify(NotificationFeedbackType.Error);
