@@ -16,7 +16,7 @@ import { ErrorRetryState } from '@/components/tests/empty-state';
 import { PromoSection } from '@/components/tests/promo-section';
 import { SlotPicker } from '@/components/tests/slot-picker';
 import { PhlebotomistGuaranteeCard } from '@/components/tests/trust-badges';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { useTestCheckout } from '@/hooks/use-test-checkout';
 import { formatRupees } from '@/lib/consult/format';
 import {
@@ -150,7 +150,7 @@ export default function TestCheckoutScreen() {
     <KeyboardScreen style={[styles.container, { paddingTop: insets.top }]}>
       {/* Top Bar */}
       <View style={styles.header}>
-        <Pressable onPress={() => safeBack('/(tabs)/tests')} hitSlop={10} style={styles.backBtn}>
+        <Pressable accessibilityRole="button" onPress={() => safeBack('/(tabs)/tests')} hitSlop={10} style={styles.backBtn}>
           <Text style={styles.backBtnText}>‹</Text>
         </Pressable>
         <Text style={styles.headerTitle}>Review & Schedule Pickup</Text>
@@ -202,14 +202,14 @@ export default function TestCheckoutScreen() {
                       {selectedAddress.city} — {selectedAddress.pincode}
                     </Text>
                   </View>
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     onPress={() => setShowAddressSheet(true)}
                     style={styles.changeAddressBtn}>
                     <Text style={styles.changeAddressText}>Change</Text>
                   </Pressable>
                 </View>
               ) : (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={styles.addAddressTrigger}
                   onPress={() => setShowAddressSheet(true)}>
                   <Text style={styles.addAddressText}>+ Select or Add Home Address</Text>
@@ -283,7 +283,7 @@ export default function TestCheckoutScreen() {
               <Text style={styles.bottomAmount}>{formatRupees(total)}</Text>
             </View>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={[styles.payBtn, submitting && { opacity: 0.7 }]}
               disabled={submitting}
               onPress={handlePay}>
@@ -330,13 +330,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   backBtnText: {
-    fontSize: 28,
+    fontFamily: Fonts.regular, fontSize: 28,
     color: Colors.foreground,
     lineHeight: 32,
   },
   headerTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   scroll: {
@@ -362,7 +362,7 @@ const styles = StyleSheet.create({
   },
   cardStep: {
     fontSize: 10,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
     backgroundColor: Colors.primarySubtle,
     paddingHorizontal: 6,
@@ -371,7 +371,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   itemRow: {
@@ -383,17 +383,17 @@ const styles = StyleSheet.create({
   },
   testName: {
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.foreground,
   },
   patientInfo: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
     marginTop: 2,
   },
   testPrice: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginLeft: 10,
   },
@@ -406,12 +406,12 @@ const styles = StyleSheet.create({
   },
   addressLine: {
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.foreground,
     lineHeight: 20,
   },
   addressSub: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
     marginTop: 3,
   },
@@ -425,7 +425,7 @@ const styles = StyleSheet.create({
   changeAddressText: {
     color: Colors.primary,
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   addAddressTrigger: {
     borderWidth: 1.5,
@@ -438,7 +438,7 @@ const styles = StyleSheet.create({
   addAddressText: {
     color: Colors.primary,
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   billRow: {
     flexDirection: 'row',
@@ -446,12 +446,12 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   billLabel: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
   },
   billVal: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.foreground,
   },
   grandTotalRow: {
@@ -462,12 +462,12 @@ const styles = StyleSheet.create({
   },
   grandTotalLabel: {
     fontSize: 15,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   grandTotalVal: {
     fontSize: 18,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
   },
   bottomBar: {
@@ -489,12 +489,12 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   bottomLabel: {
-    fontSize: 11,
+    fontFamily: Fonts.regular, fontSize: 11,
     color: Colors.mutedForeground,
   },
   bottomAmount: {
     fontSize: 20,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   payBtn: {
@@ -509,7 +509,7 @@ const styles = StyleSheet.create({
   payBtnText: {
     color: '#fff',
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   center: {
     flex: 1,
@@ -520,7 +520,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 10,
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
     color: Colors.mutedForeground,
   },
 });

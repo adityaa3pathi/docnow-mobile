@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState, type ReactNode } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View, Platform } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
 import { Colors, Radius, Fonts } from '@/constants/theme';
@@ -39,7 +39,8 @@ export function UpdateRequired({ storeUrl, checking, onCheckAgain }: { storeUrl:
     SplashScreen.hideAsync().catch(() => {});
   }, []);
 
-  const store = storeUrl?.includes('apple.com') ? 'the App Store' : 'the Play Store';
+  // With no link the phone decides: an Android user is never sent to the App Store.
+  const store = storeUrl ? (storeUrl.includes('apple.com') ? 'the App Store' : 'the Play Store') : Platform.OS === 'ios' ? 'the App Store' : 'the Play Store';
   const open = () => {
     if (!storeUrl) return;
     setOpenFailed(false);
@@ -59,7 +60,7 @@ export function UpdateRequired({ storeUrl, checking, onCheckAgain }: { storeUrl:
           <Text style={styles.buttonText}>Update now</Text>
         </Pressable>
       ) : (
-        <Text style={styles.text}>Open the App Store and update DocNow.</Text>
+        <Text style={styles.text}>Open {store} and update DocNow.</Text>
       )}
       {openFailed ? <Text style={styles.text}>Could not open {store}. Open it yourself and search for DocNow.</Text> : null}
       <Pressable

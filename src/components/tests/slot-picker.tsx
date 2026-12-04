@@ -9,7 +9,7 @@ import {
 
 import { Pressable } from '@/components/ui/pressable';
 import { SlotPillsSkeleton } from '@/components/tests/test-card-skeleton';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';
 import { addressesApi, locationApi, slotsApi } from '@/lib/tests/api';
 import type { Address, Slot } from '@/lib/tests/types';
@@ -245,7 +245,7 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
         {dateOptions.map((opt) => {
           const isSelected = opt.dateStr === selectedDate;
           return (
-            <Pressable
+            <Pressable accessibilityRole="button"
               key={opt.dateStr}
               onPress={() => {
                 setSelectedDate(opt.dateStr);
@@ -294,7 +294,7 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
                   const isSelected = selectedSlot?.stm_id === s.stm_id;
                   const isFasting = s.slot_time.startsWith('06') || s.slot_time.startsWith('07') || s.slot_time.startsWith('08');
                   return (
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       key={s.stm_id}
                       testID={`slot-${s.stm_id}`}
                       onPress={() => handlePickSlot(s)}
@@ -322,7 +322,7 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
                 {afternoon.map((s) => {
                   const isSelected = selectedSlot?.stm_id === s.stm_id;
                   return (
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       key={s.stm_id}
                       testID={`slot-${s.stm_id}`}
                       onPress={() => handlePickSlot(s)}
@@ -345,7 +345,7 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
                 {evening.map((s) => {
                   const isSelected = selectedSlot?.stm_id === s.stm_id;
                   return (
-                    <Pressable
+                    <Pressable accessibilityRole="button"
                       key={s.stm_id}
                       testID={`slot-${s.stm_id}`}
                       onPress={() => handlePickSlot(s)}
@@ -384,18 +384,18 @@ const styles = StyleSheet.create({
     borderColor: Colors.warning,
   },
   timerText: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.primary,
   },
   timerTextWarning: {
     color: Colors.warning,
   },
   timerBold: {
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   sectionTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginBottom: 10,
     marginTop: 6,
@@ -421,17 +421,17 @@ const styles = StyleSheet.create({
   },
   dayName: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.foreground,
   },
   monthDay: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
     marginTop: 3,
   },
   textActive: {
     color: '#fff',
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
   slotsContainer: {
     marginTop: 6,
@@ -441,7 +441,7 @@ const styles = StyleSheet.create({
   },
   groupTitle: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.mutedForeground,
     marginBottom: 8,
   },
@@ -468,7 +468,7 @@ const styles = StyleSheet.create({
   },
   slotText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.foreground,
   },
   fastingBadge: {
@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
   },
   fastingText: {
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.warning,
   },
   emptyBox: {
@@ -493,7 +493,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
     textAlign: 'center',
   },
@@ -508,6 +508,6 @@ const styles = StyleSheet.create({
   retryText: {
     color: '#fff',
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
 });

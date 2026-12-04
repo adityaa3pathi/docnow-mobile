@@ -11,7 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/ui/pressable';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { patientsApi } from '@/lib/tests/api';
 import type { Patient } from '@/lib/tests/types';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
@@ -170,7 +170,7 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
     <BottomSheet visible={visible} onClose={close} style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
       <View style={styles.header}>
         <Text style={styles.title}>{isEditing ? (editingId ? 'Edit Member' : 'Add Family Member') : 'Select Patient'}</Text>
-        <Pressable onPress={isEditing ? () => setIsEditing(false) : close} hitSlop={10}>
+        <Pressable accessibilityRole="button" onPress={isEditing ? () => setIsEditing(false) : close} hitSlop={10}>
           <Text style={styles.closeBtn}>{isEditing ? 'Back' : 'Done'}</Text>
         </Pressable>
       </View>
@@ -193,7 +193,7 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
           <Text style={styles.label}>Relationship</Text>
           <View style={styles.pillRow}>
             {RELATIONS.map((r) => (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={r}
                 onPress={() => setRelation(r)}
                 style={[styles.pill, relation === r && styles.pillActive]}>
@@ -218,7 +218,7 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
               <Text style={styles.label}>Gender</Text>
               <View style={styles.genderRow}>
                 {GENDERS.map((g) => (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     key={g}
                     onPress={() => setGender(g)}
                     style={[styles.genderPill, gender === g && styles.pillActive]}>
@@ -229,7 +229,7 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
             </View>
           </View>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.saveBtn, saving && { opacity: 0.7 }]}
             disabled={saving}
             onPress={handleSave}>
@@ -248,7 +248,7 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
               <View
                 key={p.id}
                 style={[styles.patientCard, isSelected && styles.patientCardSelected]}>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={styles.patientInfo}
                   onPress={() => {
                     onSelect(p);
@@ -271,11 +271,11 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
                 </Pressable>
 
                 <View style={styles.cardActions}>
-                  <Pressable onPress={() => handleStartEdit(p)} hitSlop={8}>
+                  <Pressable accessibilityRole="button" onPress={() => handleStartEdit(p)} hitSlop={8}>
                     <Text style={styles.actionLink}>Edit</Text>
                   </Pressable>
                   {p.relation.toLowerCase() !== 'self' && (
-                    <Pressable onPress={() => handleDelete(p)} hitSlop={8}>
+                    <Pressable accessibilityRole="button" onPress={() => handleDelete(p)} hitSlop={8}>
                       <Text style={[styles.actionLink, { color: Colors.destructive }]}>Delete</Text>
                     </Pressable>
                   )}
@@ -284,7 +284,7 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
             );
           })}
 
-          <Pressable style={styles.addMemberBtn} onPress={handleStartAdd}>
+          <Pressable accessibilityRole="button" style={styles.addMemberBtn} onPress={handleStartAdd}>
             <Text style={styles.addMemberText}>+ Add New Family Member</Text>
           </Pressable>
         </ScrollView>
@@ -311,12 +311,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   closeBtn: {
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.primary,
   },
   loadingBox: {
@@ -353,16 +353,16 @@ const styles = StyleSheet.create({
   },
   avatarText: {
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
   },
   patientName: {
     fontSize: 16,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.foreground,
   },
   patientSub: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
     marginTop: 2,
   },
@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
   checkText: {
     color: '#fff',
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   cardActions: {
     flexDirection: 'row',
@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
   },
   actionLink: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.primary,
   },
   addMemberBtn: {
@@ -406,14 +406,14 @@ const styles = StyleSheet.create({
   addMemberText: {
     color: Colors.primary,
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
   formScroll: {
     padding: 20,
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.foreground,
     marginBottom: 6,
     marginTop: 12,
@@ -424,7 +424,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 15,
+    fontFamily: Fonts.regular, fontSize: 15,
     color: Colors.foreground,
     backgroundColor: Colors.cardMuted,
   },
@@ -448,11 +448,11 @@ const styles = StyleSheet.create({
   pillText: {
     fontSize: 13,
     color: Colors.foreground,
-    fontWeight: '500',
+    fontFamily: Fonts.medium,
   },
   pillTextActive: {
     color: '#fff',
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
   row: {
     flexDirection: 'row',
@@ -482,6 +482,6 @@ const styles = StyleSheet.create({
   saveBtnText: {
     color: '#fff',
     fontSize: 16,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
 });

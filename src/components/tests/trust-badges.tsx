@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 
 const ACCREDITATIONS = [
   { icon: '🏅', title: 'NABL', sub: 'Accredited' },
@@ -118,18 +118,18 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   badgeIcon: {
-    fontSize: 16,
+    fontFamily: Fonts.regular, fontSize: 16,
   },
   badgeTextWrap: {
     flexShrink: 1,
   },
   badgeTitle: {
     fontSize: 12,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
   },
   badgeSub: {
-    fontSize: 10,
+    fontFamily: Fonts.regular, fontSize: 10,
     color: Colors.mutedForeground,
   },
   separator: {
@@ -147,11 +147,11 @@ const styles = StyleSheet.create({
   },
   compactText: {
     fontSize: 11,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.teal,
   },
   compactDot: {
-    fontSize: 11,
+    fontFamily: Fonts.regular, fontSize: 11,
     color: Colors.mutedForeground,
   },
   card: {
@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
     flexShrink: 1,
   },
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   },
   verifiedText: {
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.teal,
   },
   guaranteeRow: {
@@ -203,15 +203,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   iconText: {
-    fontSize: 18,
+    fontFamily: Fonts.regular, fontSize: 18,
   },
   guaranteeTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   guaranteeBody: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
     marginTop: 2,
     lineHeight: 17,

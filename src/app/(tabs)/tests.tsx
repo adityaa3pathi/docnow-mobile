@@ -1,20 +1,21 @@
 import { router, useFocusEffect } from 'expo-router';
+import { ChevronRight, House, ShoppingCart, X } from 'lucide-react-native';
 import React, { useCallback, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Pressable,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Pressable } from '@/components/ui/pressable';
 import { EmptyState } from '@/components/tests/empty-state';
 import { PatientSheet } from '@/components/tests/patient-sheet';
 import { CartItemSkeleton } from '@/components/tests/test-card-skeleton';
 import { AccreditationBanner } from '@/components/tests/trust-badges';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { formatRupees } from '@/lib/consult/format';
 import { hapticImpact, ImpactFeedbackStyle } from '@/lib/haptics';
 import {
@@ -23,6 +24,7 @@ import {
   SAMPLE_COLLECTION_FEE_THRESHOLD,
 } from '@/lib/tests/api';
 import { useCart } from '@/lib/tests/cart-context';
+import { useConsultOn } from '@/lib/features';
 import type { CartItem, Patient } from '@/lib/tests/types';
 import Animated from 'react-native-reanimated';
 import { Motion } from '@/constants/motion';
@@ -30,6 +32,7 @@ import { pushOnce } from '@/lib/navigation';
 
 export default function TestsCartScreen() {
   const insets = useSafeAreaInsets();
+  const consultOn = useConsultOn();
   const {
     cart,
     items,
@@ -116,22 +119,24 @@ export default function TestsCartScreen() {
             <Text style={styles.itemPrice}>{formatRupees(item.price)}</Text>
           </View>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             onPress={() => handleRemove(item.id)}
             disabled={isRemoving}
-            hitSlop={10}
-            style={styles.removeBtn}>
+            style={styles.removeBtn}
+            accessibilityLabel={`Remove ${item.testName}`}
+            accessibilityState={{ busy: isRemoving, disabled: isRemoving }}>
             {isRemoving ? (
               <ActivityIndicator size="small" color={Colors.destructive} />
             ) : (
-              <Text style={styles.removeBtnText}>✕</Text>
+              <X size={18} color={Colors.mutedForeground} />
             )}
           </Pressable>
         </View>
 
         {/* Patient Assignment Selector */}
-        <Pressable
+        <Pressable accessibilityRole="button"
           style={styles.patientRow}
+          accessibilityLabel={`Patient for ${item.testName}: ${item.patient?.name ?? 'Self'}. Change`}
           onPress={() => {
             setAssigningItem(item);
             setShowPatientSheet(true);
@@ -142,7 +147,10 @@ export default function TestsCartScreen() {
               {item.patient?.name ? `${item.patient.name} (${item.patient.relation})` : 'Self (Tap to change)'}
             </Text>
           </View>
-          <Text style={styles.changeLink}>Change ›</Text>
+          <View style={styles.changeRow}>
+            <Text style={styles.changeLink}>Change</Text>
+            <ChevronRight size={14} color={Colors.primary} />
+          </View>
         </Pressable>
       </Animated.View>
     );
@@ -152,9 +160,9 @@ export default function TestsCartScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Top Bar */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Diagnostic Cart</Text>
+        <Text style={styles.headerTitle} accessibilityRole="header">Lab Test Cart</Text>
         {items.length > 0 && (
-          <Pressable onPress={handleClearCart} hitSlop={10}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Clear cart" onPress={handleClearCart} hitSlop={12}>
             <Text style={styles.clearText}>Clear</Text>
           </Pressable>
         )}
@@ -165,13 +173,13 @@ export default function TestsCartScreen() {
       ) : items.length === 0 ? (
         <View style={styles.emptyContainer}>
           <EmptyState
-            icon="🛒"
+            icon={ShoppingCart}
             title="Your diagnostic cart is empty"
             subtitle="Save up to 70% on preventive health checkups with free certified home collection."
             actionLabel="Browse Tests & Health Packages"
             onAction={() => router.push({ pathname: '/tests/explore', params: { segment: 'tests' } })}
-            secondaryLabel="Consult a Doctor First ›"
-            onSecondaryAction={() => router.push('/(tabs)')}
+            secondaryLabel={consultOn ? 'Consult a Doctor First' : undefined}
+            onSecondaryAction={() => router.push('/(tabs)/doctors')}
             style={styles.emptyStateFill}
           />
           <AccreditationBanner style={styles.emptyBanner} />
@@ -187,7 +195,7 @@ export default function TestsCartScreen() {
             ListHeaderComponent={
               <View style={styles.listHeader}>
                 <View style={styles.deliveryNotice}>
-                  <Text style={styles.noticeIcon}>🏠</Text>
+                  <House size={18} color={Colors.primary} />
                   <Text style={styles.noticeText}>
                     Free home sample collection by NABL & CAP accredited partners
                   </Text>
@@ -196,7 +204,7 @@ export default function TestsCartScreen() {
                 {shortfall > 0 && (
                   <View style={styles.shortfallBox}>
                     <Text style={styles.shortfallText}>
-                      Add tests worth <Text style={{ fontWeight: '700' }}>{formatRupees(shortfall)}</Text> more for <Text style={{ fontWeight: '700', color: Colors.success }}>FREE</Text> home collection!
+                      Add tests worth <Text style={{ fontFamily: Fonts.bold }}>{formatRupees(shortfall)}</Text> more for <Text style={{ fontFamily: Fonts.bold, color: Colors.success }}>FREE</Text> home collection!
                     </Text>
                   </View>
                 )}
@@ -223,7 +231,7 @@ export default function TestsCartScreen() {
                   <Text style={styles.totalVal}>{formatRupees(total)}</Text>
                 </View>
 
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={styles.addMoreBtn}
                   onPress={() => router.push({ pathname: '/tests/explore', params: { segment: 'tests' } })}>
                   <Text style={styles.addMoreText}>+ Add More Tests</Text>
@@ -245,10 +253,11 @@ export default function TestsCartScreen() {
                 <Text style={styles.bottomTotal}>{formatRupees(total)}</Text>
               </View>
 
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={styles.checkoutBtn}
                 onPress={() => pushOnce('/tests/checkout')}>
-                <Text style={styles.checkoutBtnText}>Select Slot & Address ›</Text>
+                <Text style={styles.checkoutBtnText}>Select Slot & Address</Text>
+                <ChevronRight size={16} color={Colors.onPrimary} />
               </Pressable>
             </View>
           </Animated.View>
@@ -286,12 +295,12 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   clearText: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.destructive,
   },
   emptyContainer: {
@@ -319,12 +328,9 @@ const styles = StyleSheet.create({
     padding: 12,
     gap: 8,
   },
-  noticeIcon: {
-    fontSize: 16,
-  },
   noticeText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.teal,
     flex: 1,
   },
@@ -335,7 +341,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   shortfallText: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.warning,
     textAlign: 'center',
   },
@@ -354,31 +360,29 @@ const styles = StyleSheet.create({
   },
   itemName: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     lineHeight: 20,
   },
   itemPrice: {
     fontSize: 16,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
     marginTop: 4,
   },
   removeBtn: {
-    width: 28,
-    height: 28,
+    width: 44,
+    height: 44,
+    marginTop: -8,
+    marginRight: -8,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  removeBtnText: {
-    fontSize: 16,
-    color: Colors.mutedForeground,
-    fontWeight: '600',
   },
   patientRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    minHeight: 44,
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
@@ -391,17 +395,22 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   patientLabel: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
   },
   patientValue: {
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.foreground,
+  },
+  changeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
   },
   changeLink: {
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.primary,
   },
   summaryCard: {
@@ -414,7 +423,7 @@ const styles = StyleSheet.create({
   },
   summaryTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginBottom: 12,
   },
@@ -424,12 +433,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   summaryLabel: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
   },
   summaryVal: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.foreground,
   },
   totalRow: {
@@ -441,12 +450,12 @@ const styles = StyleSheet.create({
   },
   totalLabel: {
     fontSize: 15,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   totalVal: {
     fontSize: 18,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
   },
   addMoreBtn: {
@@ -460,7 +469,7 @@ const styles = StyleSheet.create({
   addMoreText: {
     color: Colors.primary,
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   bottomBar: {
     position: 'absolute',
@@ -489,12 +498,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   bottomTotalLabel: {
-    fontSize: 11,
+    fontFamily: Fonts.regular, fontSize: 11,
     color: Colors.mutedForeground,
   },
   bottomTotal: {
     fontSize: 20,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   checkoutBtn: {
@@ -502,12 +511,15 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     paddingHorizontal: 22,
     paddingVertical: 12,
+    minHeight: 44,
+    flexDirection: 'row',
+    gap: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   checkoutBtnText: {
     color: '#fff',
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
 });

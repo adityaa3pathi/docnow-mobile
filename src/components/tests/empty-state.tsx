@@ -1,3 +1,4 @@
+import { FlaskConical, type LucideIcon, RefreshCw, WifiOff } from 'lucide-react-native';
 import React from 'react';
 import {
   ActivityIndicator,
@@ -9,10 +10,10 @@ import {
 } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 
 interface EmptyStateProps {
-  icon?: string;
+  icon?: LucideIcon;
   title: string;
   subtitle?: string;
   actionLabel?: string;
@@ -23,7 +24,7 @@ interface EmptyStateProps {
 }
 
 export function EmptyState({
-  icon = '🧪',
+  icon: Icon = FlaskConical,
   title,
   subtitle,
   actionLabel,
@@ -34,10 +35,10 @@ export function EmptyState({
 }: EmptyStateProps) {
   return (
     <View style={[styles.container, style]}>
-      {/* Layered rings give the emoji a lightweight "illustration" feel */}
+      {/* Layered rings give the icon a lightweight "illustration" feel */}
       <View style={styles.ringOuter}>
         <View style={styles.ringInner}>
-          <Text style={styles.icon}>{icon}</Text>
+          <Icon size={40} color={Colors.primary} />
         </View>
       </View>
 
@@ -87,7 +88,7 @@ export function ErrorRetryState({
     <View style={[styles.container, style]}>
       <View style={styles.errorCard}>
         <View style={styles.errorIconWrap}>
-          <Text style={styles.errorIcon}>📡</Text>
+          <WifiOff size={28} color={Colors.primary} />
         </View>
         <Text style={styles.errorTitle} accessibilityRole="header">
           {title}
@@ -102,7 +103,10 @@ export function ErrorRetryState({
           {retrying ? (
             <ActivityIndicator color={Colors.primary} size="small" />
           ) : (
-            <Text style={styles.retryBtnText}>Try Again ↻</Text>
+            <>
+              <RefreshCw size={16} color={Colors.primary} />
+              <Text style={styles.retryBtnText}>Try again</Text>
+            </>
           )}
         </Pressable>
       </View>
@@ -133,18 +137,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  icon: {
-    fontSize: 40,
-  },
   title: {
     fontSize: 18,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginTop: 20,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
     color: Colors.mutedForeground,
     marginTop: 8,
     textAlign: 'center',
@@ -163,7 +164,7 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     color: Colors.primaryForeground,
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   secondaryBtn: {
     marginTop: 12,
@@ -173,7 +174,7 @@ const styles = StyleSheet.create({
   secondaryBtnText: {
     color: Colors.primary,
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
   pressed: {
     opacity: 0.75,
@@ -195,18 +196,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  errorIcon: {
-    fontSize: 28,
-  },
   errorTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginTop: 14,
     textAlign: 'center',
   },
   errorMessage: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
     marginTop: 6,
     textAlign: 'center',
@@ -220,11 +218,15 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     paddingHorizontal: 28,
     minWidth: 150,
+    minHeight: 44,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
     alignItems: 'center',
   },
   retryBtnText: {
     color: Colors.primary,
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
 });

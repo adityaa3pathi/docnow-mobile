@@ -1,4 +1,5 @@
 import { useFocusEffect } from 'expo-router';
+import { CalendarDays, ChevronRight, FileText, FlaskConical, Stethoscope } from 'lucide-react-native';
 import React, { useCallback, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -14,10 +15,15 @@ import { Colors, Radius, Fonts } from '@/constants/theme';
 import { consult } from '@/lib/consult/api';
 import { formatPaise, formatRupees } from '@/lib/consult/format';
 import { bookingTotalPaise } from '@/lib/consult/price';
+import { statusInfo, toneColors } from '@/lib/consult/status';
+import { formatIstDateTime } from '@/lib/consult/time';
 import type { BookingView } from '@/lib/consult/types';
 import { useFeatures } from '@/lib/features';
+import { formatSlotDate } from '@/lib/lab/bookings';
+import { getLabStatusDisplay } from '@/lib/lab/status';
 import { bookingsApi } from '@/lib/tests/api';
 import type { TestBooking } from '@/lib/tests/types';
+import { humanize } from '@/lib/labels';
 import { pushOnce } from '@/lib/navigation';
 
 export default function HealthScreen() {
@@ -72,20 +78,28 @@ export default function HealthScreen() {
 
       {/* Segmented Control */}
       {consultOn ? (
-      <View style={styles.tabBar}>
+      <View style={styles.tabBar} accessibilityRole="tablist">
         <Pressable
           style={[styles.tabBtn, tab === 'consultations' && styles.tabBtnActive]}
-          onPress={() => setTab('consultations')}>
+          onPress={() => setTab('consultations')}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: tab === 'consultations' }}
+          accessibilityLabel={`Consultations, ${consultations.length}`}>
+          <Stethoscope size={16} color={tab === 'consultations' ? Colors.onPrimary : Colors.mutedForeground} />
           <Text style={[styles.tabText, tab === 'consultations' && styles.tabTextActive]}>
-            🩺 Consultations ({consultations.length})
+            Consultations ({consultations.length})
           </Text>
         </Pressable>
 
         <Pressable
           style={[styles.tabBtn, tab === 'tests' && styles.tabBtnActive]}
-          onPress={() => setTab('tests')}>
+          onPress={() => setTab('tests')}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: tab === 'tests' }}
+          accessibilityLabel={`Lab tests, ${testBookings.length}`}>
+          <FlaskConical size={16} color={tab === 'tests' ? Colors.onPrimary : Colors.mutedForeground} />
           <Text style={[styles.tabText, tab === 'tests' && styles.tabTextActive]}>
-            🧪 Lab Tests ({testBookings.length})
+            Lab Tests ({testBookings.length})
           </Text>
         </Pressable>
       </View>
@@ -99,14 +113,15 @@ export default function HealthScreen() {
       ) : tab === 'consultations' ? (
         consultations.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Text style={styles.emptyEmoji}>🩺</Text>
+            <Stethoscope size={44} color={Colors.primary} style={styles.emptyIcon} />
             <Text style={styles.emptyTitle}>No consultations yet</Text>
             <Text style={styles.emptySub}>
               Schedule a video consultation with verified specialists. Your digital prescriptions will be saved here.
             </Text>
             <Pressable
               style={styles.actionBtn}
-              onPress={() => pushOnce('/(tabs)')}>
+              onPress={() => pushOnce('/(tabs)/doctors')}
+              accessibilityRole="button">
               <Text style={styles.actionBtnText}>Find a Doctor</Text>
             </Pressable>
           </View>
@@ -115,51 +130,54 @@ export default function HealthScreen() {
             data={consultations}
             keyExtractor={(c) => c.consultationId}
             contentContainerStyle={styles.listContent}
-            renderItem={({ item }) => (
+            renderItem={({ item }) => {
+              const status = statusInfo(item.status) ?? { label: humanize(item.status), tone: 'muted' as const };
+              const when = formatIstDateTime(item.startsAt);
+              return (
               <Pressable
                 style={styles.card}
-                onPress={() => pushOnce({ pathname: '/consult/booking/[id]', params: { id: item.consultationId } })}>
+                onPress={() => pushOnce({ pathname: '/consult/booking/[id]', params: { id: item.consultationId } })}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.doctorName}, ${item.specialty}, ${when} Indian time, ${status.label}`}
+                accessibilityHint="Opens the consultation and prescription">
                 <View style={styles.cardTop}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.doctorName}>{item.doctorName}</Text>
                     <Text style={styles.specialty}>{item.specialty}</Text>
                   </View>
-                  <View style={styles.statusPill}>
-                    <Text style={styles.statusPillText}>{item.status}</Text>
+                  <View style={[styles.statusPill, { backgroundColor: toneColors[status.tone].bg }]}>
+                    <Text style={[styles.statusPillText, { color: toneColors[status.tone].fg }]}>{status.label}</Text>
                   </View>
                 </View>
 
                 <View style={styles.timeRow}>
-                  <Text style={styles.timeText}>
-                    📅 {new Date(item.startsAt).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })} • {new Date(item.startsAt).toLocaleTimeString('en-US', {
-                      hour: '2-digit',
-                      minute: '2-digit',
-                    })}
-                  </Text>
+                  <CalendarDays size={14} color={Colors.mutedForeground} />
+                  <Text style={styles.timeText}>{when} (Indian time)</Text>
                 </View>
 
                 <View style={styles.cardBottom}>
                   <Text style={styles.feeText}>{formatPaise(bookingTotalPaise(item))}</Text>
-                  <Text style={styles.viewLink}>View Details & Prescription ›</Text>
+                  <View style={styles.linkRow}>
+                    <Text style={styles.viewLink}>View Details & Prescription</Text>
+                    <ChevronRight size={16} color={Colors.primary} />
+                  </View>
                 </View>
               </Pressable>
-            )}
+              );
+            }}
           />
         )
       ) : testBookings.length === 0 ? (
         <View style={styles.emptyBox}>
-          <Text style={styles.emptyEmoji}>🧪</Text>
+          <FlaskConical size={44} color={Colors.primary} style={styles.emptyIcon} />
           <Text style={styles.emptyTitle}>No lab tests booked</Text>
           <Text style={styles.emptySub}>
             Book at-home diagnostic blood tests and full-body health checkup packages.
           </Text>
           <Pressable
             style={styles.actionBtn}
-            onPress={() => pushOnce({ pathname: '/tests/explore', params: { segment: 'tests' } })}>
+            onPress={() => pushOnce({ pathname: '/tests/explore', params: { segment: 'tests' } })}
+            accessibilityRole="button">
             <Text style={styles.actionBtnText}>Explore Lab Tests</Text>
           </Pressable>
         </View>
@@ -168,17 +186,22 @@ export default function HealthScreen() {
           data={testBookings}
           keyExtractor={(b) => b.id}
           contentContainerStyle={styles.listContent}
-          renderItem={({ item }) => (
+          renderItem={({ item }) => {
+            const status = getLabStatusDisplay(item.status, undefined, item.partnerStatus);
+            return (
             <View style={styles.card}>
               <View style={styles.cardTop}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.doctorName}>Home Sample Collection</Text>
-                  <Text style={styles.specialty}>
-                    📅 {item.slotDate} • {item.slotTime}
-                  </Text>
+                  <View style={styles.timeRow}>
+                    <CalendarDays size={14} color={Colors.mutedForeground} />
+                    <Text style={styles.specialty}>
+                      {formatSlotDate(item.slotDate)} • {item.slotTime}
+                    </Text>
+                  </View>
                 </View>
-                <View style={[styles.statusPill, { backgroundColor: Colors.tealTint }]}>
-                  <Text style={[styles.statusPillText, { color: Colors.teal }]}>{item.status}</Text>
+                <View style={[styles.statusPill, { backgroundColor: toneColors[status.tone].bg }]}>
+                  <Text style={[styles.statusPillText, { color: toneColors[status.tone].fg }]}>{status.label}</Text>
                 </View>
               </View>
 
@@ -196,8 +219,10 @@ export default function HealthScreen() {
                     <Pressable
                       key={rep.id}
                       style={styles.pdfBtn}
-                      onPress={() => handleDownloadReport(rep.id)}>
-                      <Text style={styles.pdfBtnText}>📄 Download Official Lab Report (PDF)</Text>
+                      onPress={() => handleDownloadReport(rep.id)}
+                      accessibilityRole="button">
+                      <FileText size={16} color={Colors.primary} />
+                      <Text style={styles.pdfBtnText}>Download Official Lab Report (PDF)</Text>
                     </Pressable>
                   ))}
                 </View>
@@ -205,12 +230,18 @@ export default function HealthScreen() {
 
               <View style={styles.cardBottom}>
                 <Text style={styles.feeText}>{formatRupees(item.finalAmount)}</Text>
-                <Pressable onPress={() => pushOnce('/tests/bookings')}>
-                  <Text style={styles.viewLink}>Track Order ›</Text>
+                <Pressable
+                  style={styles.linkRow}
+                  onPress={() => pushOnce('/tests/bookings')}
+                  accessibilityRole="link"
+                  hitSlop={12}>
+                  <Text style={styles.viewLink}>Track Order</Text>
+                  <ChevronRight size={16} color={Colors.primary} />
                 </Pressable>
               </View>
             </View>
-          )}
+            );
+          }}
         />
       )}
     </View>
@@ -250,6 +281,10 @@ const styles = StyleSheet.create({
   },
   tabBtn: {
     flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 44,
     paddingVertical: 10,
     borderRadius: Radius.md,
     backgroundColor: Colors.cardMuted,
@@ -306,7 +341,15 @@ const styles = StyleSheet.create({
     color: Colors.primary,
   },
   timeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     marginTop: 10,
+  },
+  linkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
   },
   timeText: {
     fontSize: 13,
@@ -328,6 +371,10 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   pdfBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 44,
     backgroundColor: Colors.primarySubtle,
     borderRadius: Radius.sm,
     paddingVertical: 8,
@@ -375,8 +422,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 30,
   },
-  emptyEmoji: {
-    fontFamily: Fonts.regular, fontSize: 48,
+  emptyIcon: {
+    marginBottom: 4,
   },
   emptyTitle: {
     fontSize: 18,

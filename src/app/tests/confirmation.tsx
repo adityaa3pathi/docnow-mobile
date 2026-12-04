@@ -11,7 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/ui/pressable';
 import { OffersAsk } from '@/components/notifications/offers-ask';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { formatRupees } from '@/lib/consult/format';
 import { bookingsApi } from '@/lib/tests/api';
 import type { TestBooking } from '@/lib/tests/types';
@@ -78,7 +78,7 @@ export default function BookingConfirmationScreen() {
 
             <View style={styles.row}>
               <Text style={styles.label}>Total Amount Paid</Text>
-              <Text style={[styles.val, { color: Colors.primary, fontWeight: '800' }]}>
+              <Text style={[styles.val, { color: Colors.primary, fontFamily: Fonts.bold }]}>
                 {formatRupees(booking.finalAmount)}
               </Text>
             </View>
@@ -124,13 +124,13 @@ export default function BookingConfirmationScreen() {
 
         {/* Navigation Action Buttons */}
         <View style={styles.actions}>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.primaryBtn}
             onPress={() => router.replace('/tests/bookings')}>
             <Text style={styles.primaryBtnText}>View & Track Booking ›</Text>
           </Pressable>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.secondaryBtn}
             onPress={() => router.replace('/(tabs)')}>
             <Text style={styles.secondaryBtnText}>Back to Home</Text>
@@ -169,17 +169,17 @@ const styles = StyleSheet.create({
   iconText: {
     color: '#fff',
     fontSize: 36,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
   },
   title: {
     fontSize: 22,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginTop: 16,
     textAlign: 'center',
   },
   sub: {
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
     color: Colors.mutedForeground,
     textAlign: 'center',
     marginTop: 8,
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   },
   idText: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
   },
   detailsCard: {
@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
   },
   cardHeading: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginBottom: 14,
   },
@@ -221,12 +221,12 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   label: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
   },
   val: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.foreground,
   },
   timelineCard: {
@@ -260,11 +260,11 @@ const styles = StyleSheet.create({
   },
   stepTitle: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   stepSub: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
     marginTop: 2,
     lineHeight: 17,
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   primaryBtnText: {
     color: '#fff',
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   secondaryBtn: {
     paddingVertical: 12,
@@ -292,6 +292,6 @@ const styles = StyleSheet.create({
   secondaryBtnText: {
     color: Colors.mutedForeground,
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
 });

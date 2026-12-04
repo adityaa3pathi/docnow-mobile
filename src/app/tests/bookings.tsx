@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/ui/pressable';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { errorMessage } from '@/lib/api';
 import { formatRupees } from '@/lib/consult/format';
 import { bookingsApi, invoicesApi } from '@/lib/tests/api';
@@ -170,7 +170,7 @@ export default function TestBookingsScreen() {
               <Text style={styles.phleboName}>{item.phleboName}</Text>
             </View>
             {item.phleboPhone && (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 style={styles.callBtn}
                 onPress={() => Linking.openURL(`tel:${item.phleboPhone}`)}>
                 <Text style={styles.callBtnText}>📞 Call</Text>
@@ -184,7 +184,7 @@ export default function TestBookingsScreen() {
           <View style={styles.reportSection}>
             <Text style={styles.reportSectionTitle}>Certified Lab Reports</Text>
             {item.reports.map((rep) => (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={rep.id}
                 style={styles.downloadBtn}
                 onPress={() => handleDownloadReport(rep.id)}>
@@ -210,7 +210,7 @@ export default function TestBookingsScreen() {
             </Pressable>
 
             {!isCancelled && !isCompleted && (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 onPress={() => handleCancelBooking(item)}
                 disabled={isCancelling}
                 hitSlop={8}
@@ -232,7 +232,7 @@ export default function TestBookingsScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Pressable onPress={() => safeBack('/(tabs)/profile')} hitSlop={10} style={styles.backBtn}>
+        <Pressable accessibilityRole="button" onPress={() => safeBack('/(tabs)/profile')} hitSlop={10} style={styles.backBtn}>
           <Text style={styles.backBtnText}>‹</Text>
         </Pressable>
         <Text style={styles.headerTitle}>My Diagnostic Bookings</Text>
@@ -251,7 +251,7 @@ export default function TestBookingsScreen() {
           <Text style={styles.emptySub}>
             Your scheduled at-home blood test appointments and lab reports will appear here.
           </Text>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.bookBtn}
             onPress={() => router.push({ pathname: '/tests/explore', params: { segment: 'tests' } })}>
             <Text style={styles.bookBtnText}>Explore Tests & Packages</Text>
@@ -293,13 +293,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   backBtnText: {
-    fontSize: 28,
+    fontFamily: Fonts.regular, fontSize: 28,
     color: Colors.foreground,
     lineHeight: 32,
   },
   headerTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   listContent: {
@@ -320,11 +320,11 @@ const styles = StyleSheet.create({
   },
   slotDate: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   slotTime: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
     marginTop: 2,
   },
@@ -342,11 +342,11 @@ const styles = StyleSheet.create({
   },
   statusText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
   },
   addressText: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
     marginTop: 8,
   },
@@ -363,12 +363,12 @@ const styles = StyleSheet.create({
   },
   itemName: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.foreground,
     flex: 1,
   },
   itemPatient: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
     marginLeft: 6,
   },
@@ -383,11 +383,11 @@ const styles = StyleSheet.create({
   phleboLabel: {
     fontSize: 11,
     color: Colors.teal,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
   phleboName: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginTop: 2,
   },
@@ -400,14 +400,14 @@ const styles = StyleSheet.create({
   callBtnText: {
     color: '#fff',
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   reportSection: {
     marginTop: 12,
   },
   reportSectionTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginBottom: 6,
   },
@@ -422,7 +422,7 @@ const styles = StyleSheet.create({
   downloadBtnText: {
     color: Colors.primary,
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   cardFooter: {
     flexDirection: 'row',
@@ -435,7 +435,7 @@ const styles = StyleSheet.create({
   },
   amountText: {
     fontSize: 16,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   actionRow: {
@@ -446,7 +446,7 @@ const styles = StyleSheet.create({
   invoiceLink: {
     fontSize: 13,
     color: Colors.mutedForeground,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
   cancelBtn: {
     paddingHorizontal: 6,
@@ -454,7 +454,7 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.destructive,
   },
   centerBox: {
@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 10,
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
     color: Colors.mutedForeground,
   },
   emptyBox: {
@@ -475,16 +475,16 @@ const styles = StyleSheet.create({
     padding: 30,
   },
   emptyEmoji: {
-    fontSize: 48,
+    fontFamily: Fonts.regular, fontSize: 48,
   },
   emptyTitle: {
     fontSize: 18,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginTop: 12,
   },
   emptySub: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
     textAlign: 'center',
     marginTop: 6,
@@ -500,6 +500,6 @@ const styles = StyleSheet.create({
   bookBtnText: {
     color: '#fff',
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
 });

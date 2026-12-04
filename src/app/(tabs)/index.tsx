@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   BadgeCheck,
-  Bell,
+  CalendarDays,
   ChevronDown,
   ChevronRight,
   FlaskConical,
@@ -179,7 +179,7 @@ export default function HomeScreen() {
         <View style={styles.topActions}>
           {consultOn ? (
             <IconButton label={upcoming ? `My consultations, ${upcoming} upcoming` : 'My consultations'} onPress={() => pushOnce('/consult/my')} dot={upcoming > 0}>
-              <Bell size={22} color={Colors.foreground} strokeWidth={2} />
+              <CalendarDays size={22} color={Colors.foreground} strokeWidth={2} />
             </IconButton>
           ) : null}
           <IconButton label={cartCount ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'Cart'} onPress={() => pushOnce('/(tabs)/tests')} badge={cartCount}>

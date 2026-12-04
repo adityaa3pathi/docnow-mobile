@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
-import { Colors, FontScale, Radius, Shadow } from '@/constants/theme';
+import { Colors, FontScale, Radius, Shadow, Fonts } from '@/constants/theme';
 import { formatRupees } from '@/lib/consult/format';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';
 import { useCart } from '@/lib/tests/cart-context';
@@ -109,21 +109,21 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   icon: { width: 40, height: 40, borderRadius: Radius.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.tealTint },
   off: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: Radius.sm, backgroundColor: Colors.successTint },
-  offText: { fontSize: 11, fontWeight: '800', color: Colors.success },
-  name: { fontSize: FontScale.body + 1, fontWeight: '800', color: Colors.foreground, lineHeight: 20, minHeight: 40 },
-  params: { fontSize: FontScale.caption, fontWeight: '700', color: Colors.teal },
+  offText: { fontSize: 11, fontFamily: Fonts.bold, color: Colors.success },
+  name: { fontSize: FontScale.body + 1, fontFamily: Fonts.bold, color: Colors.foreground, lineHeight: 20, minHeight: 40 },
+  params: { fontSize: FontScale.caption, fontFamily: Fonts.bold, color: Colors.teal },
   meta: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tag: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 7, paddingVertical: 3, borderRadius: Radius.full, maxWidth: '100%' },
   tagWarn: { backgroundColor: Colors.warningTint },
   tagOk: { backgroundColor: Colors.successTint },
   tagMuted: { backgroundColor: Colors.cardMuted },
-  tagText: { fontSize: 11, fontWeight: '700', flexShrink: 1 },
+  tagText: { fontSize: 11, fontFamily: Fonts.bold, flexShrink: 1 },
   footer: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 'auto', paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },
-  price: { fontSize: FontScale.title + 1, fontWeight: '800', color: Colors.foreground },
-  mrp: { fontSize: FontScale.caption, color: Colors.mutedForeground, textDecorationLine: 'line-through' },
+  price: { fontSize: FontScale.title + 1, fontFamily: Fonts.bold, color: Colors.foreground },
+  mrp: { fontFamily: Fonts.regular, fontSize: FontScale.caption, color: Colors.mutedForeground, textDecorationLine: 'line-through' },
   add: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, minWidth: 72, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Radius.md, backgroundColor: Colors.primary },
   addPressed: { backgroundColor: Colors.primaryDark },
-  addText: { color: Colors.primaryForeground, fontWeight: '800', fontSize: FontScale.body - 1 },
+  addText: { color: Colors.primaryForeground, fontFamily: Fonts.bold, fontSize: FontScale.body - 1 },
   added: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, paddingHorizontal: 12, borderRadius: Radius.md, backgroundColor: Colors.successTint },
-  addedText: { color: Colors.success, fontWeight: '800', fontSize: FontScale.body - 1 },
+  addedText: { color: Colors.success, fontFamily: Fonts.bold, fontSize: FontScale.body - 1 },
 });

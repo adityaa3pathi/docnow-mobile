@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { BadgeCheck, Check, ChevronLeft, ChevronRight, Clock, Droplet, FlaskConical, House, Info, ShoppingCart } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -13,7 +14,7 @@ import { Pressable } from '@/components/ui/pressable';
 import { EmptyState, ErrorRetryState } from '@/components/tests/empty-state';
 import { TestDetailSkeleton } from '@/components/tests/test-card-skeleton';
 import { PhlebotomistGuaranteeCard } from '@/components/tests/trust-badges';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { formatRupees } from '@/lib/consult/format';
 import { hapticNotify, NotificationFeedbackType } from '@/lib/haptics';
 import { catalogApi } from '@/lib/tests/api';
@@ -91,7 +92,7 @@ export default function TestDetailScreen() {
           />
         ) : (
           <EmptyState
-            icon="🧪"
+            icon={FlaskConical}
             title="Test not found"
             subtitle="This test may have been discontinued or is unavailable right now."
             actionLabel="Browse All Tests"
@@ -107,6 +108,7 @@ export default function TestDetailScreen() {
   const price = item.discountedPrice ?? item.displayPrice;
   const hasDiscount = item.discountedPrice !== null && item.discountedPrice < item.displayPrice;
   const count = getItemCount(item.partnerCode);
+  const fastingAdvice = item.detailsData?.fastingAdvice?.trim();
   const discountPercent = hasDiscount
     ? Math.round(((item.displayPrice - item.discountedPrice!) / item.displayPrice) * 100)
     : 0;
@@ -115,17 +117,17 @@ export default function TestDetailScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Top Bar */}
       <View style={styles.header}>
-        <Pressable onPress={() => safeBack()} hitSlop={10} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>‹</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => safeBack()} style={styles.backBtn}>
+          <ChevronLeft size={26} color={Colors.foreground} />
         </Pressable>
         <Text style={styles.headerTitle} numberOfLines={1}>
           {item.name}
         </Text>
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => router.push('/(tabs)/tests')}
-          hitSlop={10}
-          style={styles.cartIconBox}>
-          <Text style={styles.cartIconText}>🛒</Text>
+          style={styles.cartIconBox}
+          accessibilityLabel={cartCount > 0 ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'Cart'}>
+          <ShoppingCart size={22} color={Colors.foreground} />
           {cartCount > 0 && (
             <View style={styles.cartBadge}>
               <Text style={styles.cartBadgeText}>{cartCount}</Text>
@@ -141,7 +143,8 @@ export default function TestDetailScreen() {
             <Text style={styles.typeBadgeText}>{item.type}</Text>
           </View>
           <View style={styles.certBadge}>
-            <Text style={styles.certBadgeText}>✓ NABL & CAP Certified Partner</Text>
+            <BadgeCheck size={12} color={Colors.success} />
+            <Text style={styles.certBadgeText}>NABL & CAP Certified Partner</Text>
           </View>
         </View>
 
@@ -169,7 +172,7 @@ export default function TestDetailScreen() {
         <View style={styles.infoGrid}>
           {item.sampleType && (
             <View style={styles.infoCard}>
-              <Text style={styles.infoIcon}>🩸</Text>
+              <Droplet size={20} color={Colors.primary} />
               <Text style={styles.infoLabel}>Sample Type</Text>
               <Text style={styles.infoVal}>{item.sampleType}</Text>
             </View>
@@ -177,14 +180,14 @@ export default function TestDetailScreen() {
 
           {item.reportTime && (
             <View style={styles.infoCard}>
-              <Text style={styles.infoIcon}>⏱</Text>
+              <Clock size={20} color={Colors.primary} />
               <Text style={styles.infoLabel}>Report Delivery</Text>
               <Text style={styles.infoVal}>{item.reportTime}</Text>
             </View>
           )}
 
           <View style={styles.infoCard}>
-            <Text style={styles.infoIcon}>🏠</Text>
+            <House size={20} color={Colors.primary} />
             <Text style={styles.infoLabel}>Collection Mode</Text>
             <Text style={styles.infoVal}>At Home</Text>
           </View>
@@ -192,16 +195,16 @@ export default function TestDetailScreen() {
 
         <PhlebotomistGuaranteeCard style={styles.guaranteeCard} />
 
-        {/* Fasting Advisory */}
-        <View style={styles.advisoryCard}>
-          <Text style={styles.advisoryIcon}>ℹ️</Text>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.advisoryTitle}>Fasting Instructions</Text>
-            <Text style={styles.advisoryText}>
-              Overnight 10-12 hours fasting is advised for lipid and glucose panels. Water is permitted.
-            </Text>
+        {/* Fasting advice comes from the lab, per test; a test with none (urine, most hormone tests) shows no card. */}
+        {fastingAdvice ? (
+          <View style={styles.advisoryCard}>
+            <Info size={18} color={Colors.primary} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.advisoryTitle}>Fasting</Text>
+              <Text style={styles.advisoryText}>{fastingAdvice}</Text>
+            </View>
           </View>
-        </View>
+        ) : null}
 
         {/* Parameters Included */}
         {item.parameters && (
@@ -216,7 +219,10 @@ export default function TestDetailScreen() {
         {/* Partner Trust Assurance */}
         <View style={styles.trustSection}>
           <Text style={styles.trustTitle}>DocNow Diagnostic Promise</Text>
-          <Text style={styles.trustPoint}>✓ Digital reports accessible anytime in your health records</Text>
+          <View style={styles.trustRow}>
+            <Check size={14} color={Colors.success} />
+            <Text style={styles.trustPoint}>Digital reports accessible anytime in your health records</Text>
+          </View>
         </View>
       </ScrollView>
 
@@ -236,9 +242,11 @@ export default function TestDetailScreen() {
 
         {count > 0 ? (
           <View style={styles.actionButtonGroup}>
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={[styles.addFamilyBtn, adding && { opacity: 0.7 }]}
               disabled={adding}
+              accessibilityLabel={`Add ${item.name} for a family member`}
+              accessibilityState={{ busy: adding, disabled: adding }}
               onPress={handleAddToCart}>
               {adding ? (
                 <ActivityIndicator color={Colors.primary} size="small" />
@@ -247,14 +255,15 @@ export default function TestDetailScreen() {
               )}
             </Pressable>
 
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={styles.goToCartBtn}
               onPress={() => router.push('/(tabs)/tests')}>
-              <Text style={styles.goToCartBtnText}>Go to Cart{count > 1 ? ` (${count})` : ''} ›</Text>
+              <Text style={styles.goToCartBtnText}>Go to Cart{count > 1 ? ` (${count})` : ''}</Text>
+              <ChevronRight size={16} color={Colors.onPrimary} />
             </Pressable>
           </View>
         ) : (
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.actionBtn, adding && { opacity: 0.7 }]}
             disabled={adding}
             onPress={handleAddToCart}>
@@ -286,19 +295,14 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   backBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backBtnText: {
-    fontSize: 28,
-    color: Colors.foreground,
-    lineHeight: 32,
-  },
   headerTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     flex: 1,
     textAlign: 'center',
@@ -319,10 +323,13 @@ const styles = StyleSheet.create({
   },
   typeBadgeText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
   },
   certBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: Colors.tealTint,
     paddingHorizontal: 8,
     paddingVertical: 4,
@@ -330,17 +337,17 @@ const styles = StyleSheet.create({
   },
   certBadgeText: {
     fontSize: 11,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.teal,
   },
   title: {
     fontSize: 22,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     lineHeight: 28,
   },
   desc: {
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
     color: Colors.mutedForeground,
     marginTop: 8,
     lineHeight: 20,
@@ -360,17 +367,17 @@ const styles = StyleSheet.create({
   },
   price: {
     fontSize: 24,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   mrp: {
-    fontSize: 16,
+    fontFamily: Fonts.regular, fontSize: 16,
     color: Colors.mutedForeground,
     textDecorationLine: 'line-through',
   },
   discountBadge: {
     fontSize: 12,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.success,
     marginTop: 4,
   },
@@ -381,7 +388,7 @@ const styles = StyleSheet.create({
     borderTopColor: Colors.border,
   },
   guaranteeText: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
   },
   infoGrid: {
@@ -391,6 +398,7 @@ const styles = StyleSheet.create({
   },
   infoCard: {
     flex: 1,
+    gap: 4,
     backgroundColor: Colors.card,
     borderRadius: Radius.md,
     borderWidth: 1,
@@ -398,17 +406,13 @@ const styles = StyleSheet.create({
     padding: 12,
     alignItems: 'center',
   },
-  infoIcon: {
-    fontSize: 20,
-    marginBottom: 4,
-  },
   infoLabel: {
-    fontSize: 11,
+    fontFamily: Fonts.regular, fontSize: 11,
     color: Colors.mutedForeground,
   },
   infoVal: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginTop: 2,
     textAlign: 'center',
@@ -423,16 +427,13 @@ const styles = StyleSheet.create({
     marginTop: 16,
     gap: 10,
   },
-  advisoryIcon: {
-    fontSize: 18,
-  },
   advisoryTitle: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.warning,
   },
   advisoryText: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.foreground,
     marginTop: 2,
     lineHeight: 17,
@@ -442,7 +443,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginBottom: 10,
   },
@@ -454,7 +455,7 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   paramText: {
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
     color: Colors.foreground,
     lineHeight: 20,
   },
@@ -468,12 +469,18 @@ const styles = StyleSheet.create({
   },
   trustTitle: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
     marginBottom: 8,
   },
+  trustRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 6,
+  },
   trustPoint: {
-    fontSize: 13,
+    flex: 1,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.foreground,
     lineHeight: 20,
     marginBottom: 4,
@@ -481,7 +488,7 @@ const styles = StyleSheet.create({
   addError: {
     width: '100%',
     marginBottom: 8,
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.destructive,
   },
   bottomBar: {
@@ -504,12 +511,12 @@ const styles = StyleSheet.create({
     elevation: 8,
   },
   bottomPriceLabel: {
-    fontSize: 11,
+    fontFamily: Fonts.regular, fontSize: 11,
     color: Colors.mutedForeground,
   },
   bottomPrice: {
     fontSize: 20,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   actionBtn: {
@@ -524,17 +531,14 @@ const styles = StyleSheet.create({
   actionBtnText: {
     color: '#fff',
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   cartIconBox: {
     position: 'relative',
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  cartIconText: {
-    fontSize: 20,
   },
   cartBadge: {
     position: 'absolute',
@@ -551,7 +555,7 @@ const styles = StyleSheet.create({
   cartBadgeText: {
     color: '#fff',
     fontSize: 10,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
   },
   actionButtonGroup: {
     flexDirection: 'row',
@@ -571,20 +575,23 @@ const styles = StyleSheet.create({
   addFamilyBtnText: {
     color: Colors.primary,
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   goToCartBtn: {
     backgroundColor: Colors.primary,
     borderRadius: Radius.md,
     paddingHorizontal: 16,
     paddingVertical: 11,
+    minHeight: 44,
+    flexDirection: 'row',
+    gap: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
   goToCartBtnText: {
     color: '#fff',
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   center: {
     flex: 1,

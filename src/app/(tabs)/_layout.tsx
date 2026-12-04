@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { BriefcaseMedical, FileText, FlaskConical, House, Stethoscope, User, type LucideIcon } from 'lucide-react-native';
+import { BriefcaseMedical, FileText, House, ShoppingCart, Stethoscope, User, type LucideIcon } from 'lucide-react-native';
 import React from 'react';
 import { StyleSheet, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -56,10 +56,11 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="tests"
         options={{
-          title: 'Tests',
+          // The tab is the lab-test cart, so it is named for what it opens; tests are browsed from Home.
+          title: 'Cart',
           tabBarBadge: cartCount > 0 ? cartCount : undefined,
           tabBarBadgeStyle: styles.badge,
-          tabBarIcon: tabIcon(FlaskConical),
+          tabBarIcon: tabIcon(ShoppingCart),
         }}
       />
       <Tabs.Screen name="health" options={{ title: 'Records', tabBarIcon: tabIcon(FileText) }} />

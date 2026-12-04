@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { Pressable } from '@/components/ui/pressable';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { promosApi } from '@/lib/tests/api';
 import type { AvailablePromo, PromoValidationResult } from '@/lib/tests/types';
 
@@ -86,7 +86,7 @@ export function PromoSection({ cartAmount, appliedPromo, onApply }: Props) {
               You save ₹{Math.round(appliedPromo.discountAmount)} with this coupon!
             </Text>
           </View>
-          <Pressable onPress={handleRemove} hitSlop={10}>
+          <Pressable accessibilityRole="button" onPress={handleRemove} hitSlop={10}>
             <Text style={styles.removeText}>Remove</Text>
           </Pressable>
         </View>
@@ -101,7 +101,7 @@ export function PromoSection({ cartAmount, appliedPromo, onApply }: Props) {
               value={code}
               onChangeText={setCode}
             />
-            <Pressable
+            <Pressable accessibilityRole="button"
               style={[styles.applyBtn, (!code.trim() || loading) && styles.applyBtnDisabled]}
               disabled={!code.trim() || loading}
               onPress={() => handleApply()}>
@@ -116,7 +116,7 @@ export function PromoSection({ cartAmount, appliedPromo, onApply }: Props) {
           {availablePromos.length > 0 && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.promoList}>
               {availablePromos.map((p) => (
-                <Pressable
+                <Pressable accessibilityRole="button"
                   key={p.id}
                   style={styles.couponCard}
                   onPress={() => handleApply(p.code)}>
@@ -149,7 +149,7 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     marginBottom: 10,
   },
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.foreground,
     backgroundColor: Colors.card,
   },
@@ -182,7 +182,7 @@ const styles = StyleSheet.create({
   applyBtnText: {
     color: '#fff',
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   appliedCard: {
     flexDirection: 'row',
@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
   },
   appliedCode: {
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.success,
   },
   appliedBadge: {
@@ -212,16 +212,16 @@ const styles = StyleSheet.create({
   appliedBadgeText: {
     color: '#fff',
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   appliedSavings: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.foreground,
     marginTop: 4,
   },
   removeText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.destructive,
     marginLeft: 12,
   },
@@ -245,22 +245,22 @@ const styles = StyleSheet.create({
   },
   couponCode: {
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
   },
   couponDiscount: {
     fontSize: 11,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.success,
   },
   couponMin: {
-    fontSize: 10,
+    fontFamily: Fonts.regular, fontSize: 10,
     color: Colors.mutedForeground,
     marginTop: 4,
   },
   tapToApply: {
     fontSize: 11,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.primary,
     marginTop: 8,
   },

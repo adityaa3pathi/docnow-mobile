@@ -341,7 +341,7 @@ export default function BookingScreen() {
           ) : booking.status === 'IN_PROGRESS' || booking.status === 'WAITING' ? (
             <View style={styles.waitingCard}>
               <Text style={styles.waitingText}>Your prescription will appear here once the doctor signs and issues it.</Text>
-              <Pressable style={styles.refreshBtn} onPress={() => void flow.refetch()}>
+              <Pressable accessibilityRole="button" style={styles.refreshBtn} onPress={() => void flow.refetch()}>
                 <Text style={styles.refreshBtnText}>Check again</Text>
               </Pressable>
             </View>

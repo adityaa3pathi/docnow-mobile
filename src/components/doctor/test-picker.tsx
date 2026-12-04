@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { Colors, Radius } from '@/constants/theme';
+import { Pressable } from '@/components/ui/pressable';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { catalog, MAX_TESTS, toggleTestCode } from '@/lib/consult/api';
 
 interface Props {
@@ -107,11 +108,11 @@ const styles = StyleSheet.create({
   wrap: { gap: 8 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: Radius.full, backgroundColor: '#efe9f8' },
-  chipText: { color: Colors.primary, fontWeight: '600' },
-  input: { backgroundColor: '#f3f3f5', borderRadius: Radius.xl, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontSize: 16, color: Colors.foreground },
+  chipText: { color: Colors.primary, fontFamily: Fonts.semibold },
+  input: { backgroundColor: '#f3f3f5', borderRadius: Radius.xl, paddingHorizontal: 14, paddingVertical: 12, minHeight: 48, fontFamily: Fonts.regular, fontSize: 16, color: Colors.foreground },
   list: { borderWidth: 1, borderColor: Colors.muted, borderRadius: Radius.xl, overflow: 'hidden', backgroundColor: Colors.background },
   scroll: { maxHeight: 300 },
-  cap: { padding: 10, backgroundColor: '#fef3c7', color: '#92400e', fontSize: 12, fontWeight: '600' },
+  cap: { padding: 10, backgroundColor: '#fef3c7', color: '#92400e', fontSize: 12, fontFamily: Fonts.semibold },
   empty: { padding: 16, textAlign: 'center', color: Colors.mutedForeground },
   error: { padding: 16, textAlign: 'center', color: Colors.destructive },
   loading: { padding: 16 },
@@ -119,11 +120,11 @@ const styles = StyleSheet.create({
   off: { opacity: 0.5 },
   box: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: '#d1d5db', alignItems: 'center', justifyContent: 'center' },
   boxOn: { borderColor: Colors.primary, backgroundColor: Colors.primary },
-  tick: { color: Colors.primaryForeground, fontWeight: '800' },
+  tick: { color: Colors.primaryForeground, fontFamily: Fonts.bold },
   rowText: { flex: 1 },
-  name: { fontWeight: '600', color: Colors.foreground },
-  code: { fontSize: 12, color: Colors.mutedForeground },
+  name: { fontFamily: Fonts.semibold, color: Colors.foreground },
+  code: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground },
   footer: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.muted },
-  count: { fontSize: 12, color: Colors.mutedForeground },
-  done: { color: Colors.primary, fontWeight: '700' },
+  count: { fontFamily: Fonts.regular, fontSize: 12, color: Colors.mutedForeground },
+  done: { color: Colors.primary, fontFamily: Fonts.bold },
 });

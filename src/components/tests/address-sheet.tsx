@@ -11,7 +11,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/ui/pressable';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { addressesApi, locationApi } from '@/lib/tests/api';
 import type { Address } from '@/lib/tests/types';
 import { BottomSheet } from '@/components/ui/bottom-sheet';
@@ -161,7 +161,7 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
     <BottomSheet visible={visible} onClose={close} style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
       <View style={styles.header}>
         <Text style={styles.title}>{isAdding ? 'Add Sample Collection Address' : 'Sample Pickup Address'}</Text>
-        <Pressable onPress={isAdding ? () => setIsAdding(false) : close} hitSlop={10}>
+        <Pressable accessibilityRole="button" onPress={isAdding ? () => setIsAdding(false) : close} hitSlop={10}>
           <Text style={styles.closeBtn}>{isAdding ? 'Back' : 'Done'}</Text>
         </Pressable>
       </View>
@@ -210,7 +210,7 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
             Home sample collection will be conducted at this address by Healthians certified technicians.
           </Text>
 
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={[styles.saveBtn, saving && { opacity: 0.7 }]}
             disabled={saving}
             onPress={handleSaveAddress}>
@@ -227,7 +227,7 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
             const isSelected = a.id === selectedId;
             return (
               <View key={a.id} style={[styles.card, isSelected && styles.cardSelected]}>
-                <Pressable
+                <Pressable accessibilityRole="button"
                   style={styles.cardInfo}
                   onPress={() => {
                     onSelect(a);
@@ -247,7 +247,7 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
                 </Pressable>
 
                 <View style={styles.cardActions}>
-                  <Pressable onPress={() => handleDeleteAddress(a)} hitSlop={8}>
+                  <Pressable accessibilityRole="button" onPress={() => handleDeleteAddress(a)} hitSlop={8}>
                     <Text style={[styles.actionLink, { color: Colors.destructive }]}>Delete</Text>
                   </Pressable>
                 </View>
@@ -255,7 +255,7 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
             );
           })}
 
-          <Pressable style={styles.addBtn} onPress={() => setIsAdding(true)}>
+          <Pressable accessibilityRole="button" style={styles.addBtn} onPress={() => setIsAdding(true)}>
             <Text style={styles.addBtnText}>+ Add New Address</Text>
           </Pressable>
         </ScrollView>
@@ -282,12 +282,12 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   closeBtn: {
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.primary,
   },
   loadingBox: {
@@ -315,12 +315,12 @@ const styles = StyleSheet.create({
   },
   addressLine: {
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.foreground,
     lineHeight: 21,
   },
   addressSub: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
     marginTop: 3,
   },
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
   checkText: {
     color: '#fff',
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   cardActions: {
     flexDirection: 'row',
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   },
   actionLink: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
   addBtn: {
     borderWidth: 1.5,
@@ -363,14 +363,14 @@ const styles = StyleSheet.create({
   addBtnText: {
     color: Colors.primary,
     fontSize: 15,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
   formScroll: {
     padding: 20,
   },
   label: {
     fontSize: 13,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.foreground,
     marginBottom: 6,
     marginTop: 12,
@@ -381,7 +381,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 15,
+    fontFamily: Fonts.regular, fontSize: 15,
     color: Colors.foreground,
     backgroundColor: Colors.cardMuted,
   },
@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   helperNote: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
     marginTop: 10,
     lineHeight: 18,
@@ -406,6 +406,6 @@ const styles = StyleSheet.create({
   saveBtnText: {
     color: '#fff',
     fontSize: 16,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
   },
 });

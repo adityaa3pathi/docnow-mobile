@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
+import { Check, ChevronLeft, ChevronRight, Clock, Droplet, Search, ShoppingCart, Stethoscope } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -19,7 +20,7 @@ import { LoadingBlock } from '@/components/consult/states';
 import { EmptyState, ErrorRetryState } from '@/components/tests/empty-state';
 import { TestCardSkeleton } from '@/components/tests/test-card-skeleton';
 import { AccreditationBanner } from '@/components/tests/trust-badges';
-import { Colors, Radius } from '@/constants/theme';
+import { Colors, Radius, Fonts } from '@/constants/theme';
 import { consult } from '@/lib/consult/api';
 import { searchDoctors } from '@/lib/consult/doctorSearch';
 import { formatRupees } from '@/lib/consult/format';
@@ -157,7 +158,7 @@ export default function ExploreTestsScreen() {
     const hasDiscount = item.discountedPrice !== null && item.discountedPrice < item.displayPrice;
 
     return (
-      <Pressable
+      <Pressable accessibilityRole="button"
         key={item.id}
         testID={`product-${item.partnerCode}`}
         style={styles.card}
@@ -185,10 +186,16 @@ export default function ExploreTestsScreen() {
 
         <View style={styles.metaRow}>
           {item.sampleType && (
-            <Text style={styles.metaText}>🩸 {item.sampleType}</Text>
+            <View style={styles.metaItem}>
+              <Droplet size={12} color={Colors.mutedForeground} />
+              <Text style={styles.metaText}>{item.sampleType}</Text>
+            </View>
           )}
           {item.reportTime && (
-            <Text style={styles.metaText}>⏱ {item.reportTime}</Text>
+            <View style={styles.metaItem}>
+              <Clock size={12} color={Colors.mutedForeground} />
+              <Text style={styles.metaText}>{item.reportTime}</Text>
+            </View>
           )}
         </View>
 
@@ -202,14 +209,16 @@ export default function ExploreTestsScreen() {
 
           {count > 0 ? (
             <View style={styles.actionButtonGroup}>
-              <View style={styles.addedBadge}>
-                <Text style={styles.addedBadgeText}>✓ Added{count > 1 ? ` (${count})` : ''}</Text>
+              <View style={styles.addedBadge} accessibilityLabel={`In cart${count > 1 ? `, ${count}` : ''}`}>
+                <Check size={12} color="#065F46" />
+                <Text style={styles.addedBadgeText}>Added{count > 1 ? ` (${count})` : ''}</Text>
               </View>
-              <Pressable
+              <Pressable accessibilityRole="button"
                 testID={`product-add-${item.partnerCode}`}
                 style={[styles.addFamilyBtn, isAdding && styles.addBtnDisabled]}
                 disabled={isAdding}
-                hitSlop={5}
+                accessibilityLabel={`Add ${item.name} for a family member`}
+                accessibilityState={{ busy: isAdding, disabled: isAdding }}
                 onPress={() => handleAddToCart(item)}>
                 {isAdding ? (
                   <ActivityIndicator color={Colors.primary} size="small" />
@@ -219,10 +228,12 @@ export default function ExploreTestsScreen() {
               </Pressable>
             </View>
           ) : (
-            <Pressable
+            <Pressable accessibilityRole="button"
               testID={`product-add-${item.partnerCode}`}
               style={[styles.addBtn, isAdding && styles.addBtnDisabled]}
               disabled={isAdding}
+              accessibilityLabel={`Add ${item.name} to cart`}
+              accessibilityState={{ busy: isAdding, disabled: isAdding }}
               onPress={() => handleAddToCart(item)}>
               {isAdding ? (
                 <ActivityIndicator color="#fff" size="small" />
@@ -246,14 +257,14 @@ export default function ExploreTestsScreen() {
       {/* Top Header */}
       <View style={styles.header}>
         <Pressable onPress={() => safeBack()} hitSlop={10} style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Go back">
-          <Text style={styles.backBtnText}>‹</Text>
+          <ChevronLeft size={26} color={Colors.foreground} />
         </Pressable>
         <Text style={styles.headerTitle}>Search</Text>
-        <Pressable
+        <Pressable accessibilityRole="button"
           onPress={() => pushOnce('/(tabs)/tests')}
-          hitSlop={10}
-          style={styles.cartIconBox}>
-          <Text style={styles.cartIconText}>🛒</Text>
+          style={styles.cartIconBox}
+          accessibilityLabel={cartCount > 0 ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'Cart'}>
+          <ShoppingCart size={22} color={Colors.foreground} />
           {cartCount > 0 && (
             <View style={styles.cartBadge}>
               <Text style={styles.cartBadgeText}>{cartCount}</Text>
@@ -301,9 +312,10 @@ export default function ExploreTestsScreen() {
           {TYPES.map((t) => {
             const isActive = selectedType === t.value;
             return (
-              <Pressable
+              <Pressable accessibilityRole="button"
                 key={t.value}
                 onPress={() => setSelectedType(t.value)}
+                accessibilityState={{ selected: isActive }}
                 style={[styles.typePill, isActive && styles.typePillActive]}>
                 <Text style={[styles.typePillText, isActive && styles.typePillTextActive]}>{t.label}</Text>
               </Pressable>
@@ -332,8 +344,9 @@ export default function ExploreTestsScreen() {
               renderItem={({ item }) => {
                 const isActive = selectedCategory === item.slug;
                 return (
-                  <Pressable
+                  <Pressable accessibilityRole="button"
                     onPress={() => setSelectedCategory(item.slug)}
+                    accessibilityState={{ selected: isActive }}
                     style={[styles.catPill, isActive && styles.catPillActive]}>
                     <Text style={[styles.catPillText, isActive && styles.catPillTextActive]}>
                       {item.name}
@@ -361,7 +374,7 @@ export default function ExploreTestsScreen() {
           />
         ) : products.length === 0 ? (
           <EmptyState
-            icon="🔍"
+            icon={Search}
             title="No tests matching your query"
             subtitle="Try checking for generic test names like CBC, Thyroid, or Vitamin D"
             actionLabel="Clear Filters"
@@ -415,7 +428,7 @@ export default function ExploreTestsScreen() {
               <ErrorRetryState title="Couldn’t load doctors" onRetry={() => void doctors.refetch()} />
             ) : (
               <EmptyState
-              icon="🩺"
+              icon={Stethoscope}
               title="No doctors match your search"
               subtitle="Try a specialty like Dermatology, or a symptom like fever or acne"
               actionLabel={specialtyId ? 'Show all specialties' : 'Clear search'}
@@ -434,8 +447,9 @@ export default function ExploreTestsScreen() {
               <View style={styles.sectionHead}>
                 <Text style={styles.sectionTitle} testID="section-doctors">Doctors ({matchedDoctors.length})</Text>
                 {matchedDoctors.length > ALL_DOCTORS_PREVIEW ? (
-                  <Pressable testID="view-all-doctors" onPress={() => setSegment('doctors')} hitSlop={8} accessibilityRole="button">
-                    <Text style={styles.viewAll}>View all ›</Text>
+                  <Pressable testID="view-all-doctors" style={styles.viewAllBtn} onPress={() => setSegment('doctors')} hitSlop={8} accessibilityRole="button">
+                    <Text style={styles.viewAll}>View all</Text>
+                    <ChevronRight size={14} color={Colors.primary} />
                   </Pressable>
                 ) : null}
               </View>
@@ -457,8 +471,9 @@ export default function ExploreTestsScreen() {
             <View style={[styles.section, loading && styles.stale]}>
               <View style={styles.sectionHead}>
                 <Text style={styles.sectionTitle} testID="section-tests">Lab Tests & Packages ({products.length})</Text>
-                <Pressable testID="view-all-tests" onPress={() => setSegment('tests')} hitSlop={8} accessibilityRole="button">
-                  <Text style={styles.viewAll}>Filters ›</Text>
+                <Pressable testID="view-all-tests" style={styles.viewAllBtn} onPress={() => setSegment('tests')} hitSlop={8} accessibilityRole="button">
+                  <Text style={styles.viewAll}>Filters</Text>
+                  <ChevronRight size={14} color={Colors.primary} />
                 </Pressable>
               </View>
               {products.map((item) => renderProduct({ item }))}
@@ -470,7 +485,7 @@ export default function ExploreTestsScreen() {
               <ErrorRetryState title="Couldn’t load results" onRetry={() => setReloadKey((k) => k + 1)} />
             ) : (
               <EmptyState
-                icon="🔍"
+                icon={Search}
                 title={search.trim() ? `No results for “${search.trim()}”` : 'Nothing to show yet'}
                 subtitle="Try a doctor’s name, a specialty, a symptom like fever, or a test like CBC or Thyroid"
                 actionLabel="Clear Search"
@@ -492,10 +507,11 @@ export default function ExploreTestsScreen() {
             <Text style={styles.floatingCount}>{cartCount} {cartCount === 1 ? 'item' : 'items'} in cart</Text>
             <Text style={styles.floatingSub}>Sample collection at home</Text>
           </View>
-          <Pressable
+          <Pressable accessibilityRole="button"
             style={styles.floatingBtn}
             onPress={() => pushOnce('/(tabs)/tests')}>
-            <Text style={styles.floatingBtnText}>View Cart ›</Text>
+            <Text style={styles.floatingBtnText}>View Cart</Text>
+            <ChevronRight size={16} color={Colors.primary} />
           </Pressable>
         </Animated.View>
       )}
@@ -530,12 +546,12 @@ const styles = StyleSheet.create({
   },
   segmentText: {
     fontSize: 14,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.mutedForeground,
   },
   segmentTextActive: {
     color: Colors.primary,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
   },
   section: {
     marginBottom: 12,
@@ -548,12 +564,17 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 17,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
+  },
+  viewAllBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 44,
   },
   viewAll: {
     fontSize: 13,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
   },
   doctorsHead: {
@@ -581,27 +602,22 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   backBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  backBtnText: {
-    fontSize: 28,
-    color: Colors.foreground,
-    lineHeight: 32,
-  },
   headerTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   cartIconBox: {
     position: 'relative',
-    padding: 6,
-  },
-  cartIconText: {
-    fontSize: 22,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cartBadge: {
     position: 'absolute',
@@ -618,7 +634,7 @@ const styles = StyleSheet.create({
   cartBadgeText: {
     color: '#fff',
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   searchBox: {
     paddingHorizontal: 16,
@@ -631,7 +647,7 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     paddingHorizontal: 14,
     paddingVertical: 10,
-    fontSize: 14,
+    fontFamily: Fonts.regular, fontSize: 14,
     color: Colors.foreground,
     borderWidth: 1,
     borderColor: Colors.border,
@@ -645,6 +661,8 @@ const styles = StyleSheet.create({
   },
   typePill: {
     flex: 1,
+    minHeight: 44,
+    justifyContent: 'center',
     paddingVertical: 7,
     borderRadius: Radius.full,
     backgroundColor: Colors.cardMuted,
@@ -655,7 +673,7 @@ const styles = StyleSheet.create({
   },
   typePillText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontFamily: Fonts.semibold,
     color: Colors.mutedForeground,
   },
   typePillTextActive: {
@@ -669,34 +687,37 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   catPill: {
-    paddingHorizontal: 12,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: Radius.full,
+    borderWidth: 1,
+    borderColor: 'transparent',
     backgroundColor: Colors.cardMuted,
     marginRight: 8,
   },
   catPillActive: {
     backgroundColor: Colors.primarySubtle,
-    borderWidth: 1,
     borderColor: Colors.primary,
   },
   catError: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
     paddingVertical: 6,
   },
   catRetry: {
     color: Colors.primary,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   catPillText: {
     fontSize: 12,
-    fontWeight: '500',
+    fontFamily: Fonts.medium,
     color: Colors.foreground,
   },
   catPillTextActive: {
     color: Colors.primary,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   listContent: {
     padding: 16,
@@ -706,7 +727,7 @@ const styles = StyleSheet.create({
   },
   addError: {
     marginTop: 8,
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.destructive,
   },
   card: {
@@ -735,7 +756,7 @@ const styles = StyleSheet.create({
   },
   typeBadgeText: {
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.primary,
   },
   paramBadge: {
@@ -746,17 +767,17 @@ const styles = StyleSheet.create({
   },
   paramBadgeText: {
     fontSize: 10,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.teal,
   },
   productName: {
     fontSize: 16,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
     lineHeight: 22,
   },
   productDesc: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
     marginTop: 4,
     lineHeight: 18,
@@ -766,8 +787,13 @@ const styles = StyleSheet.create({
     gap: 16,
     marginTop: 8,
   },
+  metaItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
   metaText: {
-    fontSize: 12,
+    fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
   },
   cardFooter: {
@@ -786,11 +812,11 @@ const styles = StyleSheet.create({
   },
   priceText: {
     fontSize: 18,
-    fontWeight: '800',
+    fontFamily: Fonts.bold,
     color: Colors.foreground,
   },
   mrpText: {
-    fontSize: 13,
+    fontFamily: Fonts.regular, fontSize: 13,
     color: Colors.mutedForeground,
     textDecorationLine: 'line-through',
   },
@@ -800,7 +826,9 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: Radius.md,
     minWidth: 70,
+    minHeight: 44,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   addBtnDisabled: {
     opacity: 0.7,
@@ -808,7 +836,7 @@ const styles = StyleSheet.create({
   addBtnText: {
     color: '#fff',
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   actionButtonGroup: {
     flexDirection: 'row',
@@ -816,6 +844,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   addedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: '#EDFDF5',
     borderWidth: 1,
     borderColor: '#A7F3D0',
@@ -826,7 +857,7 @@ const styles = StyleSheet.create({
   addedBadgeText: {
     color: '#065F46',
     fontSize: 11,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   addFamilyBtn: {
     backgroundColor: '#F3E8FF',
@@ -834,6 +865,7 @@ const styles = StyleSheet.create({
     borderColor: Colors.primary,
     paddingHorizontal: 8,
     paddingVertical: 7,
+    minHeight: 44,
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
@@ -841,7 +873,7 @@ const styles = StyleSheet.create({
   addFamilyBtnText: {
     color: Colors.primary,
     fontSize: 11,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   floatingCart: {
     position: 'absolute',
@@ -862,14 +894,18 @@ const styles = StyleSheet.create({
   floatingCount: {
     color: '#fff',
     fontSize: 15,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
   floatingSub: {
     color: 'rgba(255, 255, 255, 0.7)',
-    fontSize: 11,
+    fontFamily: Fonts.regular, fontSize: 11,
     marginTop: 2,
   },
   floatingBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    minHeight: 44,
     backgroundColor: '#fff',
     paddingHorizontal: 14,
     paddingVertical: 8,
@@ -878,6 +914,6 @@ const styles = StyleSheet.create({
   floatingBtnText: {
     color: Colors.primary,
     fontSize: 13,
-    fontWeight: '700',
+    fontFamily: Fonts.bold,
   },
 });

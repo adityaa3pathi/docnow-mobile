@@ -1,6 +1,28 @@
 import { useQuery } from '@tanstack/react-query';
 import Constants from 'expo-constants';
-import { Trash } from 'lucide-react-native';
+import {
+  Activity,
+  Bell,
+  BriefcaseMedical,
+  ChevronRight,
+  FileText,
+  FlaskConical,
+  FolderOpen,
+  Gift,
+  HeartPulse,
+  Info,
+  KeyRound,
+  type LucideIcon,
+  MapPin,
+  MessageCircle,
+  ShieldCheck,
+  Star,
+  Stethoscope,
+  Trash,
+  UserPen,
+  Users,
+  Wallet,
+} from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -22,9 +44,10 @@ import { account } from '@/lib/account/api';
 import { walletBalanceText } from '@/lib/account/wallet';
 import { useAuth } from '@/lib/auth';
 import { hapticNotify, NotificationFeedbackType } from '@/lib/haptics';
+import { roleLabel } from '@/lib/labels';
 import { pushOnce } from '@/lib/navigation';
 
-function MenuRow({ icon, title, sub, value, onPress }: { icon: string; title: string; sub?: string; value?: string; onPress: () => void }) {
+function MenuRow({ icon: Icon, title, sub, value, onPress }: { icon: LucideIcon; title: string; sub?: string; value?: string; onPress: () => void }) {
   return (
     <Pressable
       style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}
@@ -32,14 +55,14 @@ function MenuRow({ icon, title, sub, value, onPress }: { icon: string; title: st
       accessibilityRole="button"
       accessibilityLabel={[title, value, sub].filter(Boolean).join('. ')}>
       <View style={styles.menuLeft}>
-        <Text style={styles.menuIcon}>{icon}</Text>
+        <Icon size={22} color={Colors.primary} />
         <View style={styles.flex}>
           <Text style={styles.menuTitle}>{title}</Text>
           {sub ? <Text style={styles.menuSub}>{sub}</Text> : null}
         </View>
       </View>
       {value ? <Text style={styles.menuValue}>{value}</Text> : null}
-      <Text style={styles.menuChevron}>›</Text>
+      <ChevronRight size={20} color={Colors.mutedForeground} style={styles.menuChevron} />
     </Pressable>
   );
 }
@@ -51,6 +74,8 @@ export default function ProfileScreen() {
   // Dark launch: consult links (and the doctor area) show only to people consult is on for.
   const { consult, push_campaigns } = useFeatures();
   const notificationsSub = consult && push_campaigns ? 'Offers, updates and medicine reminders' : consult ? 'Medicine reminder times' : 'Offers and updates';
+  // Until the doctor record is back the row is held back, so it never reads one way and then the other.
+  const doctorKnown = doctor.isSuccess || doctor.isError;
   const doctorLabel = doctor.isSuccess && doctor.data === null ? 'Join as a Doctor' : 'Doctor Practice Area';
 
   const profile = useQuery({ queryKey: ['account', 'profile'], queryFn: account.profile });
@@ -126,83 +151,85 @@ export default function ProfileScreen() {
             <Text style={styles.userName}>{user?.name || 'DocNow Patient'}</Text>
             <Text style={styles.userMobile}>+91 {user?.mobile}</Text>
             <View style={styles.roleBadge}>
-              <Text style={styles.roleText}>{user?.role || 'VERIFIED USER'}</Text>
+              <Text style={styles.roleText}>{roleLabel(user?.role)}</Text>
             </View>
           </View>
         </View>
 
         {/* Section 1: Bookings & Activity */}
-        <Text style={styles.sectionHeading}>YOUR HEALTH ACTIVITY</Text>
+        <Text style={styles.sectionHeading} accessibilityRole="header">Your health activity</Text>
         <View style={styles.menuGroup}>
           {consult ? (
-            <MenuRow icon="🩺" title="Doctor Consultations" sub="Upcoming appointments & video rooms" onPress={() => pushOnce('/consult/my')} />
+            <MenuRow icon={Stethoscope} title="Doctor Consultations" sub="Upcoming appointments & video rooms" onPress={() => pushOnce('/consult/my')} />
           ) : null}
-          <MenuRow icon="🧪" title="Diagnostic Test Bookings" sub="Phlebotomist tracking & lab reports" onPress={() => pushOnce('/tests/bookings')} />
-          <MenuRow icon="📄" title="Lab Reports" sub="Every report, ready to open or share" onPress={() => pushOnce('/lab/reports')} />
+          <MenuRow icon={FlaskConical} title="Diagnostic Test Bookings" sub="Phlebotomist tracking & lab reports" onPress={() => pushOnce('/tests/bookings')} />
+          <MenuRow icon={FileText} title="Lab Reports" sub="Every report, ready to open or share" onPress={() => pushOnce('/lab/reports')} />
         </View>
 
         {/* Section 2: Family, addresses and account */}
-        <Text style={styles.sectionHeading}>FAMILY & PREFERENCES</Text>
+        <Text style={styles.sectionHeading} accessibilityRole="header">Family & preferences</Text>
         <View style={styles.menuGroup}>
-          <MenuRow icon="👨‍👩‍👧‍👦" title="Family Members" sub="Add, edit, or remove patient profiles" onPress={() => pushOnce('/account/family')} />
+          <MenuRow icon={Users} title="Family Members" sub="Add, edit, or remove patient profiles" onPress={() => pushOnce('/account/family')} />
           {consult ? (
             <>
-              <MenuRow icon="❤️" title="Health Details" sub="Allergies, conditions, medicines, blood group" onPress={() => pushOnce('/account/health')} />
-              <MenuRow icon="🗂️" title="Medical Records" sub="Old prescriptions and reports, shared only when you choose" onPress={() => pushOnce('/account/records')} />
-              <MenuRow icon="📈" title="Vitals" sub="Blood pressure, sugar and periods" onPress={() => pushOnce('/account/vitals')} />
+              <MenuRow icon={HeartPulse} title="Health Details" sub="Allergies, conditions, medicines, blood group" onPress={() => pushOnce('/account/health')} />
+              <MenuRow icon={FolderOpen} title="Medical Records" sub="Old prescriptions and reports, shared only when you choose" onPress={() => pushOnce('/account/records')} />
+              <MenuRow icon={Activity} title="Vitals" sub="Blood pressure, sugar and periods" onPress={() => pushOnce('/account/vitals')} />
             </>
           ) : null}
           {consult || push_campaigns ? (
-            <MenuRow icon="🔔" title="Notifications" sub={notificationsSub} onPress={() => pushOnce('/account/notifications')} />
+            <MenuRow icon={Bell} title="Notifications" sub={notificationsSub} onPress={() => pushOnce('/account/notifications')} />
           ) : null}
-          <MenuRow icon="📍" title="Saved Addresses" sub="Where the sample collector comes" onPress={() => pushOnce('/account/addresses')} />
-          <MenuRow icon="✏️" title="Edit Profile" sub="Name, email, age and gender" onPress={() => pushOnce('/account/edit')} />
-          <MenuRow icon="🔑" title="Change Password" onPress={() => pushOnce('/account/password')} />
+          <MenuRow icon={MapPin} title="Saved Addresses" sub="Where the sample collector comes" onPress={() => pushOnce('/account/addresses')} />
+          <MenuRow icon={UserPen} title="Edit Profile" sub="Name, email, age and gender" onPress={() => pushOnce('/account/edit')} />
+          <MenuRow icon={KeyRound} title="Change Password" onPress={() => pushOnce('/account/password')} />
         </View>
 
         {/* Section 3: Money and rewards */}
-        <Text style={styles.sectionHeading}>MONEY & REWARDS</Text>
+        <Text style={styles.sectionHeading} accessibilityRole="header">Money & rewards</Text>
         <View style={styles.menuGroup}>
           <MenuRow
-            icon="👛"
+            icon={Wallet}
             title="Wallet"
             sub="Balance and history"
             value={balance === undefined ? undefined : walletBalanceText(balance)}
             onPress={() => pushOnce('/account/wallet')}
           />
-          <MenuRow icon="🎁" title="Refer and Earn" sub="Share your code with friends" onPress={() => pushOnce('/account/referrals')} />
+          <MenuRow icon={Gift} title="Refer and Earn" sub="Share your code with friends" onPress={() => pushOnce('/account/referrals')} />
         </View>
 
         {/* Section 3: For Practitioners. While consult is off a doctor gets a note, not a dead link. */}
         {consult ? (
+          doctorKnown ? (
           <>
-            <Text style={styles.sectionHeading}>FOR PRACTITIONERS</Text>
+            <Text style={styles.sectionHeading} accessibilityRole="header">For practitioners</Text>
             <View style={styles.menuGroup}>
-              <MenuRow icon="👨‍⚕️" title={doctorLabel} sub="Manage practice hours, leaves & consultations" onPress={() => pushOnce('/doctor' as any)} />
+              <MenuRow icon={BriefcaseMedical} title={doctorLabel} sub="Manage practice hours, leaves & consultations" onPress={() => pushOnce('/doctor' as any)} />
             </View>
           </>
+          ) : null
         ) : user?.role === 'DOCTOR' ? (
           <>
-            <Text style={styles.sectionHeading}>FOR PRACTITIONERS</Text>
+            <Text style={styles.sectionHeading} accessibilityRole="header">For practitioners</Text>
             <View style={[styles.menuGroup, styles.menuItem]} testID="doctor-area-soon">
               <Text style={styles.menuSub}>Your doctor practice area opens here when DocNow launches video consultations. You can use lab tests and reports in the meantime.</Text>
             </View>
           </>
         ) : null}
 
-        <Text style={styles.sectionHeading}>HELP</Text>
+        <Text style={styles.sectionHeading} accessibilityRole="header">Help</Text>
         <View style={styles.menuGroup}>
-          <MenuRow icon="💬" title="Help and Support" sub="Chat, call or write to us" onPress={() => pushOnce('/info/help')} />
-          {consult ? <MenuRow icon="⭐" title="Rate DocNow" sub="Tell us how we are doing" onPress={() => pushOnce('/account/rate')} /> : null}
-          <MenuRow icon="ℹ️" title="About DocNow" onPress={() => pushOnce('/info/about')} />
+          <MenuRow icon={MessageCircle} title="Help and Support" sub="Chat, call or write to us" onPress={() => pushOnce('/info/help')} />
+          {consult ? <MenuRow icon={Star} title="Rate DocNow" sub="Tell us how we are doing" onPress={() => pushOnce('/account/rate')} /> : null}
+          <MenuRow icon={Info} title="About DocNow" onPress={() => pushOnce('/info/about')} />
         </View>
 
         {/* Section 4: Trust & Compliance */}
-        <Text style={styles.sectionHeading}>SECURITY & COMPLIANCE</Text>
+        <Text style={styles.sectionHeading} accessibilityRole="header">Security & compliance</Text>
         <View style={styles.menuGroup}>
           <View style={styles.menuItem}>
             <View style={styles.menuLeft}>
-              <Text style={styles.menuIcon}>🔒</Text>
+              <ShieldCheck size={22} color={Colors.primary} />
               <View>
                 <Text style={styles.menuTitle}>DPDP Act Compliant</Text>
                 <Text style={styles.menuSub}>256-bit encrypted health records & video consultations</Text>
@@ -225,7 +252,7 @@ export default function ProfileScreen() {
         </Pressable>
 
         {/* Danger zone: in-app account deletion (App Store 5.1.1(v)) */}
-        <Text style={styles.sectionHeading}>DANGER ZONE</Text>
+        <Text style={styles.sectionHeading} accessibilityRole="header">Danger zone</Text>
         <View style={[styles.menuGroup, styles.dangerGroup]}>
           <Pressable
             testID="delete-account"
@@ -325,6 +352,7 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.bold,
     color: Colors.mutedForeground,
     letterSpacing: 0.8,
+    textTransform: 'uppercase',
     marginBottom: 8,
     marginLeft: 4,
   },
@@ -350,9 +378,6 @@ const styles = StyleSheet.create({
     gap: 14,
     flex: 1,
   },
-  menuIcon: {
-    fontFamily: Fonts.regular, fontSize: 22,
-  },
   menuTitle: {
     fontSize: 15,
     fontFamily: Fonts.semibold,
@@ -364,8 +389,6 @@ const styles = StyleSheet.create({
     color: Colors.mutedForeground,
   },
   menuChevron: {
-    fontFamily: Fonts.regular, fontSize: 20,
-    color: Colors.mutedForeground,
     marginLeft: 8,
   },
   logoutBtn: {

@@ -85,7 +85,7 @@ export function CallRoomView(props: Props) {
             <Text style={styles.infoText}>Role: {props.role}</Text>
           </View>
 
-          <Pressable style={styles.closeBtn} onPress={props.onLeave}>
+          <Pressable accessibilityRole="button" style={styles.closeBtn} onPress={props.onLeave}>
             <Text style={styles.closeBtnText}>Return to Appointment</Text>
           </Pressable>
         </View>
