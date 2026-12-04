@@ -1,0 +1,91 @@
+// @vitest-environment node
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import appConfig, { BLOCKED_ANDROID_PERMISSIONS, isReleaseBuild, releaseManifest } from '../../app.config';
+
+const base = { name: 'DocNow', slug: 'docnow-mobile', ios: { infoPlist: { LSApplicationQueriesSchemes: ['tez'] } }, android: { package: 'in.docnow.app' } };
+
+function resolve(profile?: string) {
+  if (profile === undefined) vi.stubEnv('EAS_BUILD_PROFILE', '');
+  else vi.stubEnv('EAS_BUILD_PROFILE', profile);
+  return appConfig({ config: base } as never);
+}
+
+function manifest(permissions: Record<string, string>[] = []) {
+  return {
+    manifest: {
+      $: { 'xmlns:android': 'http://schemas.android.com/apk/res/android' },
+      'uses-permission': permissions.map(($) => ({ $ })),
+      application: [{ $: { 'android:name': '.MainApplication' } }],
+    },
+  } as never;
+}
+
+const WRITE = 'android.permission.WRITE_EXTERNAL_STORAGE';
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe('isReleaseBuild', () => {
+  it('is true only for the preview and production profiles', () => {
+    expect(isReleaseBuild('preview')).toBe(true);
+    expect(isReleaseBuild('production')).toBe(true);
+    expect(isReleaseBuild('development')).toBe(false);
+    expect(isReleaseBuild('')).toBe(false);
+    expect(isReleaseBuild(undefined)).toBe(false);
+  });
+});
+
+describe('iOS transport security', () => {
+  it.each(['preview', 'production'])('%s builds allow HTTPS only', (profile) => {
+    const config = resolve(profile);
+    expect(config.ios?.infoPlist?.NSAppTransportSecurity).toEqual({ NSAllowsArbitraryLoads: false });
+    // Other Info.plist keys from app.json are kept.
+    expect(config.ios?.infoPlist?.LSApplicationQueriesSchemes).toEqual(['tez']);
+  });
+
+  it.each(['development', undefined])('a %s build may still reach a plain-HTTP local backend', (profile) => {
+    expect(resolve(profile).ios?.infoPlist?.NSAppTransportSecurity).toBeUndefined();
+  });
+});
+
+describe('Android permissions', () => {
+  it('blocks the permissions the app never uses, on every profile', () => {
+    for (const profile of ['development', 'preview', 'production']) {
+      const blocked = resolve(profile).android?.blockedPermissions ?? [];
+      expect(blocked).toEqual(expect.arrayContaining(BLOCKED_ANDROID_PERMISSIONS));
+    }
+    expect(BLOCKED_ANDROID_PERMISSIONS).toEqual(
+      expect.arrayContaining(['android.permission.SYSTEM_ALERT_WINDOW', 'android.permission.READ_EXTERNAL_STORAGE']),
+    );
+  });
+
+  it('never blocks a permission a feature needs', () => {
+    for (const needed of ['android.permission.CAMERA', 'android.permission.RECORD_AUDIO', WRITE, 'android.permission.POST_NOTIFICATIONS']) {
+      expect(BLOCKED_ANDROID_PERMISSIONS).not.toContain(needed);
+    }
+  });
+
+  it('keeps WRITE_EXTERNAL_STORAGE only up to Android 9, overriding the libraries', () => {
+    const out = releaseManifest(manifest([{ 'android:name': WRITE, 'android:maxSdkVersion': '32' }]), false) as never as {
+      manifest: { $: Record<string, string>; 'uses-permission': { $: Record<string, string> }[] };
+    };
+    const write = out.manifest['uses-permission'].filter((p) => p.$['android:name'] === WRITE);
+    expect(write).toHaveLength(1);
+    expect(write[0].$).toMatchObject({ 'android:maxSdkVersion': '28', 'tools:replace': 'android:maxSdkVersion' });
+    expect(out.manifest.$['xmlns:tools']).toBe('http://schemas.android.com/tools');
+  });
+
+  it('adds the capped WRITE_EXTERNAL_STORAGE when only a library declares it', () => {
+    const out = releaseManifest(manifest(), false) as never as { manifest: { 'uses-permission': { $: Record<string, string> }[] } };
+    expect(out.manifest['uses-permission']).toEqual([
+      { $: { 'android:name': WRITE, 'android:maxSdkVersion': '28', 'tools:replace': 'android:maxSdkVersion' } },
+    ]);
+  });
+
+  it('turns plain-HTTP traffic off on release builds only', () => {
+    const app = (release: boolean) =>
+      (releaseManifest(manifest(), release) as never as { manifest: { application: { $: Record<string, string> }[] } }).manifest.application[0].$;
+    expect(app(true)['android:usesCleartextTraffic']).toBe('false');
+    expect(app(false)['android:usesCleartextTraffic']).toBeUndefined();
+  });
+});
