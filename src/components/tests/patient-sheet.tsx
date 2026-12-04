@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Radius } from '@/constants/theme';
 import { patientsApi } from '@/lib/tests/api';
 import type { Patient } from '@/lib/tests/types';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 
 const RELATIONS = ['Self', 'Spouse', 'Child', 'Parent', 'Other'];
 const GENDERS = ['Male', 'Female', 'Other'];
@@ -79,6 +79,13 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
     };
   }, [visible, resetForm]);
 
+  // Closing drops a half-filled form, so the next opening starts on the list.
+  const close = () => {
+    setIsEditing(false);
+    resetForm();
+    onClose();
+  };
+
   const handleStartAdd = () => {
     resetForm();
     setIsEditing(true);
@@ -121,9 +128,11 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
           gender,
         });
       }
+      // Refresh the list behind the form quietly: a full-sheet spinner here only flashed.
+      const list = await patientsApi.list().catch(() => null);
+      if (list) setPatients(list);
       setIsEditing(false);
       resetForm();
-      await fetchPatients();
     } catch (err: any) {
       Alert.alert('Save Failed', err?.response?.data?.message || err?.message || 'Could not save member details');
     } finally {
@@ -158,142 +167,133 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-          <View style={styles.header}>
-            <Text style={styles.title}>{isEditing ? (editingId ? 'Edit Member' : 'Add Family Member') : 'Select Patient'}</Text>
-            <Pressable onPress={isEditing ? () => setIsEditing(false) : onClose} hitSlop={10}>
-              <Text style={styles.closeBtn}>{isEditing ? 'Back' : 'Done'}</Text>
-            </Pressable>
+    <BottomSheet visible={visible} onClose={close} style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <View style={styles.header}>
+        <Text style={styles.title}>{isEditing ? (editingId ? 'Edit Member' : 'Add Family Member') : 'Select Patient'}</Text>
+        <Pressable onPress={isEditing ? () => setIsEditing(false) : close} hitSlop={10}>
+          <Text style={styles.closeBtn}>{isEditing ? 'Back' : 'Done'}</Text>
+        </Pressable>
+      </View>
+
+      {loading ? (
+        <View style={styles.loadingBox}>
+          <ActivityIndicator color={Colors.primary} size="large" />
+        </View>
+      ) : isEditing ? (
+        <ScrollView style={styles.formScroll} keyboardShouldPersistTaps="handled">
+          <Text style={styles.label}>Full Name</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="e.g. Ramesh Kumar"
+            placeholderTextColor={Colors.mutedForeground}
+            value={name}
+            onChangeText={setName}
+          />
+
+          <Text style={styles.label}>Relationship</Text>
+          <View style={styles.pillRow}>
+            {RELATIONS.map((r) => (
+              <Pressable
+                key={r}
+                onPress={() => setRelation(r)}
+                style={[styles.pill, relation === r && styles.pillActive]}>
+                <Text style={[styles.pillText, relation === r && styles.pillTextActive]}>{r}</Text>
+              </Pressable>
+            ))}
           </View>
 
-          {loading ? (
-            <View style={styles.loadingBox}>
-              <ActivityIndicator color={Colors.primary} size="large" />
-            </View>
-          ) : isEditing ? (
-            <ScrollView style={styles.formScroll} keyboardShouldPersistTaps="handled">
-              <Text style={styles.label}>Full Name</Text>
+          <View style={styles.row}>
+            <View style={{ flex: 1, marginRight: 10 }}>
+              <Text style={styles.label}>Age (Years)</Text>
               <TextInput
                 style={styles.input}
-                placeholder="e.g. Ramesh Kumar"
+                placeholder="e.g. 45"
                 placeholderTextColor={Colors.mutedForeground}
-                value={name}
-                onChangeText={setName}
+                keyboardType="number-pad"
+                value={age}
+                onChangeText={setAge}
               />
-
-              <Text style={styles.label}>Relationship</Text>
-              <View style={styles.pillRow}>
-                {RELATIONS.map((r) => (
+            </View>
+            <View style={{ flex: 1.5 }}>
+              <Text style={styles.label}>Gender</Text>
+              <View style={styles.genderRow}>
+                {GENDERS.map((g) => (
                   <Pressable
-                    key={r}
-                    onPress={() => setRelation(r)}
-                    style={[styles.pill, relation === r && styles.pillActive]}>
-                    <Text style={[styles.pillText, relation === r && styles.pillTextActive]}>{r}</Text>
+                    key={g}
+                    onPress={() => setGender(g)}
+                    style={[styles.genderPill, gender === g && styles.pillActive]}>
+                    <Text style={[styles.pillText, gender === g && styles.pillTextActive]}>{g}</Text>
                   </Pressable>
                 ))}
               </View>
+            </View>
+          </View>
 
-              <View style={styles.row}>
-                <View style={{ flex: 1, marginRight: 10 }}>
-                  <Text style={styles.label}>Age (Years)</Text>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="e.g. 45"
-                    placeholderTextColor={Colors.mutedForeground}
-                    keyboardType="number-pad"
-                    value={age}
-                    onChangeText={setAge}
-                  />
-                </View>
-                <View style={{ flex: 1.5 }}>
-                  <Text style={styles.label}>Gender</Text>
-                  <View style={styles.genderRow}>
-                    {GENDERS.map((g) => (
-                      <Pressable
-                        key={g}
-                        onPress={() => setGender(g)}
-                        style={[styles.genderPill, gender === g && styles.pillActive]}>
-                        <Text style={[styles.pillText, gender === g && styles.pillTextActive]}>{g}</Text>
-                      </Pressable>
-                    ))}
+          <Pressable
+            style={[styles.saveBtn, saving && { opacity: 0.7 }]}
+            disabled={saving}
+            onPress={handleSave}>
+            {saving ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.saveBtnText}>{editingId ? 'Update Member' : 'Save Member'}</Text>
+            )}
+          </Pressable>
+        </ScrollView>
+      ) : (
+        <ScrollView style={styles.listScroll}>
+          {patients.map((p) => {
+            const isSelected = p.id === selectedId;
+            return (
+              <View
+                key={p.id}
+                style={[styles.patientCard, isSelected && styles.patientCardSelected]}>
+                <Pressable
+                  style={styles.patientInfo}
+                  onPress={() => {
+                    onSelect(p);
+                    onClose();
+                  }}>
+                  <View style={styles.avatar}>
+                    <Text style={styles.avatarText}>{p.name.charAt(0).toUpperCase()}</Text>
                   </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.patientName}>{p.name}</Text>
+                    <Text style={styles.patientSub}>
+                      {p.relation} • {p.age} yrs • {p.gender}
+                    </Text>
+                  </View>
+                  {isSelected && (
+                    <View style={styles.checkBadge}>
+                      <Text style={styles.checkText}>✓</Text>
+                    </View>
+                  )}
+                </Pressable>
+
+                <View style={styles.cardActions}>
+                  <Pressable onPress={() => handleStartEdit(p)} hitSlop={8}>
+                    <Text style={styles.actionLink}>Edit</Text>
+                  </Pressable>
+                  {p.relation.toLowerCase() !== 'self' && (
+                    <Pressable onPress={() => handleDelete(p)} hitSlop={8}>
+                      <Text style={[styles.actionLink, { color: Colors.destructive }]}>Delete</Text>
+                    </Pressable>
+                  )}
                 </View>
               </View>
+            );
+          })}
 
-              <Pressable
-                style={[styles.saveBtn, saving && { opacity: 0.7 }]}
-                disabled={saving}
-                onPress={handleSave}>
-                {saving ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <Text style={styles.saveBtnText}>{editingId ? 'Update Member' : 'Save Member'}</Text>
-                )}
-              </Pressable>
-            </ScrollView>
-          ) : (
-            <ScrollView style={styles.listScroll}>
-              {patients.map((p) => {
-                const isSelected = p.id === selectedId;
-                return (
-                  <View
-                    key={p.id}
-                    style={[styles.patientCard, isSelected && styles.patientCardSelected]}>
-                    <Pressable
-                      style={styles.patientInfo}
-                      onPress={() => {
-                        onSelect(p);
-                        onClose();
-                      }}>
-                      <View style={styles.avatar}>
-                        <Text style={styles.avatarText}>{p.name.charAt(0).toUpperCase()}</Text>
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.patientName}>{p.name}</Text>
-                        <Text style={styles.patientSub}>
-                          {p.relation} • {p.age} yrs • {p.gender}
-                        </Text>
-                      </View>
-                      {isSelected && (
-                        <View style={styles.checkBadge}>
-                          <Text style={styles.checkText}>✓</Text>
-                        </View>
-                      )}
-                    </Pressable>
-
-                    <View style={styles.cardActions}>
-                      <Pressable onPress={() => handleStartEdit(p)} hitSlop={8}>
-                        <Text style={styles.actionLink}>Edit</Text>
-                      </Pressable>
-                      {p.relation.toLowerCase() !== 'self' && (
-                        <Pressable onPress={() => handleDelete(p)} hitSlop={8}>
-                          <Text style={[styles.actionLink, { color: Colors.destructive }]}>Delete</Text>
-                        </Pressable>
-                      )}
-                    </View>
-                  </View>
-                );
-              })}
-
-              <Pressable style={styles.addMemberBtn} onPress={handleStartAdd}>
-                <Text style={styles.addMemberText}>+ Add New Family Member</Text>
-              </Pressable>
-            </ScrollView>
-          )}
-        </View>
-      </View>
-    </Modal>
+          <Pressable style={styles.addMemberBtn} onPress={handleStartAdd}>
+            <Text style={styles.addMemberText}>+ Add New Family Member</Text>
+          </Pressable>
+        </ScrollView>
+      )}
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
-  },
   sheet: {
     backgroundColor: Colors.card,
     borderTopLeftRadius: Radius.xl,

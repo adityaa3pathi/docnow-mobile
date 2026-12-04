@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius } from '@/constants/theme';
@@ -11,6 +11,7 @@ import { formatIstTime, groupSlotsByDay } from '@/lib/consult/time';
 import type { BookingView, CancelResult, ReassignOption, Slot } from '@/lib/consult/types';
 import { formatMmSs, refundEta, type DoctorDelay } from '@/lib/consult/waitingRoom';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 
 export type DelayOutcome = 'rescheduled' | 'reassigned' | 'refunded';
 
@@ -68,71 +69,67 @@ function RescheduleSheet({ booking, visible, onClose, onDone }: { booking: Booki
   const days = slots ? groupSlotsByDay(slots) : [];
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.backdrop}>
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]} testID="reschedule-sheet">
-          <View style={styles.sheetHead}>
-            <Text style={styles.sheetTitle} accessibilityRole="header">Pick a new time with Dr. {booking.doctorName}</Text>
-            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
-              <Text style={styles.close}>✕</Text>
-            </Pressable>
-          </View>
-          <Text style={styles.sheetSub}>No extra charge. Times are in Indian time.</Text>
+    <BottomSheet visible={visible} onClose={onClose} style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]} testID="reschedule-sheet">
+      <View style={styles.sheetHead}>
+        <Text style={styles.sheetTitle} accessibilityRole="header">Pick a new time with Dr. {booking.doctorName}</Text>
+        <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
+          <Text style={styles.close}>✕</Text>
+        </Pressable>
+      </View>
+      <Text style={styles.sheetSub}>No extra charge. Times are in Indian time.</Text>
 
-          {loadError ? (
-            <View style={styles.inlineError}>
-              <Text style={styles.errorText}>{loadError}</Text>
-              <Pressable onPress={() => void query.refetch()} accessibilityRole="button">
-                <Text style={styles.link}>Try again</Text>
-              </Pressable>
-            </View>
-          ) : !slots ? (
-            <ActivityIndicator color={Colors.primary} style={styles.spinner} />
-          ) : !slots.length ? (
-            <Text style={styles.empty}>Dr. {booking.doctorName} has no free times in the coming days. You can see the next available doctor or take a full refund instead.</Text>
-          ) : (
-            <ScrollView style={styles.slotScroll} contentContainerStyle={styles.slotList}>
-              {days.map((day) => (
-                <View key={day.key} style={styles.day}>
-                  <Text style={styles.dayLabel}>{day.label}</Text>
-                  <View style={styles.slotGrid}>
-                    {day.slots.map((s) => {
-                      const on = picked === s.id;
-                      return (
-                        <Pressable
-                          key={s.id}
-                          testID={`reschedule-slot-${s.id}`}
-                          style={[styles.slot, on && styles.slotOn]}
-                          onPress={() => {
-                            hapticImpact(ImpactFeedbackStyle.Light);
-                            setPicked(s.id);
-                          }}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: on }}
-                          accessibilityLabel={`${day.label}, ${formatIstTime(s.startsAt)}`}>
-                          <Text style={[styles.slotText, on && styles.slotTextOn]}>{formatIstTime(s.startsAt)}</Text>
-                        </Pressable>
-                      );
-                    })}
-                  </View>
-                </View>
-              ))}
-            </ScrollView>
-          )}
-
-          {error ? <Text style={styles.errorText} accessibilityRole="alert">{error}</Text> : null}
-          <Pressable
-            testID="reschedule-confirm"
-            style={[styles.primary, (!picked || busy) && styles.dim]}
-            disabled={!picked || busy}
-            onPress={() => void confirm()}
-            accessibilityRole="button"
-            accessibilityLabel="Confirm new time">
-            {busy ? <ActivityIndicator color={Colors.primaryForeground} /> : <Text style={styles.primaryText}>Confirm new time</Text>}
+      {loadError ? (
+        <View style={styles.inlineError}>
+          <Text style={styles.errorText}>{loadError}</Text>
+          <Pressable onPress={() => void query.refetch()} accessibilityRole="button">
+            <Text style={styles.link}>Try again</Text>
           </Pressable>
         </View>
-      </View>
-    </Modal>
+      ) : !slots ? (
+        <ActivityIndicator color={Colors.primary} style={styles.spinner} />
+      ) : !slots.length ? (
+        <Text style={styles.empty}>Dr. {booking.doctorName} has no free times in the coming days. You can see the next available doctor or take a full refund instead.</Text>
+      ) : (
+        <ScrollView style={styles.slotScroll} contentContainerStyle={styles.slotList}>
+          {days.map((day) => (
+            <View key={day.key} style={styles.day}>
+              <Text style={styles.dayLabel}>{day.label}</Text>
+              <View style={styles.slotGrid}>
+                {day.slots.map((s) => {
+                  const on = picked === s.id;
+                  return (
+                    <Pressable
+                      key={s.id}
+                      testID={`reschedule-slot-${s.id}`}
+                      style={[styles.slot, on && styles.slotOn]}
+                      onPress={() => {
+                        hapticImpact(ImpactFeedbackStyle.Light);
+                        setPicked(s.id);
+                      }}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected: on }}
+                      accessibilityLabel={`${day.label}, ${formatIstTime(s.startsAt)}`}>
+                      <Text style={[styles.slotText, on && styles.slotTextOn]}>{formatIstTime(s.startsAt)}</Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ))}
+        </ScrollView>
+      )}
+
+      {error ? <Text style={styles.errorText} accessibilityRole="alert">{error}</Text> : null}
+      <Pressable
+        testID="reschedule-confirm"
+        style={[styles.primary, (!picked || busy) && styles.dim]}
+        disabled={!picked || busy}
+        onPress={() => void confirm()}
+        accessibilityRole="button"
+        accessibilityLabel="Confirm new time">
+        {busy ? <ActivityIndicator color={Colors.primaryForeground} /> : <Text style={styles.primaryText}>Confirm new time</Text>}
+      </Pressable>
+    </BottomSheet>
   );
 }
 
@@ -401,7 +398,6 @@ const styles = StyleSheet.create({
   slimText: { flex: 1, fontSize: 13, color: '#92400e' },
   onDarkText: { color: '#FDE68A' },
   dot: { width: 8, height: 8, borderRadius: Radius.full, backgroundColor: Colors.warning },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(15, 23, 42, 0.45)' },
   sheet: { maxHeight: '85%', gap: 10, padding: 16, borderTopLeftRadius: Radius.xxl, borderTopRightRadius: Radius.xxl, backgroundColor: Colors.card },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   sheetTitle: { flex: 1, fontSize: 17, fontWeight: '800', color: Colors.foreground },

@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ActionButton, Notice } from '@/components/doctor/ui';
 import { Colors, Radius, Shadow, Space, Type } from '@/constants/theme';
 import { profile, type MissingProfileFields } from '@/lib/checkout';
 import { friendlyError } from '@/lib/consult/api';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 
 interface Props {
     visible: boolean;
@@ -59,90 +60,88 @@ export function ProfileSheet({ visible, missing, onClose, onSaved }: Props) {
     const close = () => {
         if (saving) return;
         setError('');
+        setName('');
+        setAge('');
+        setGender('');
         onClose();
     };
 
     return (
-        <Modal visible={visible} animationType="slide" transparent onRequestClose={close}>
-            <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.backdrop}>
-                <View style={styles.sheet}>
-                    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-                        <Text style={styles.title} accessibilityRole="header">
-                            A few details first
-                        </Text>
-                        <Text style={styles.body}>The lab needs these for your booking and your report.</Text>
+        <BottomSheet visible={visible} onClose={close} style={styles.sheet}>
+            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+                <Text style={styles.title} accessibilityRole="header">
+                    A few details first
+                </Text>
+                <Text style={styles.body}>The lab needs these for your booking and your report.</Text>
 
-                        {missing.name ? (
-                            <>
-                                <Text style={styles.label}>Full name</Text>
-                                <TextInput
-                                    style={styles.input}
-                                    value={name}
-                                    onChangeText={setName}
-                                    placeholder="Your full name"
-                                    placeholderTextColor={Colors.inkSubtle}
-                                    accessibilityLabel="Full name"
-                                />
-                            </>
-                        ) : null}
+                {missing.name ? (
+                    <>
+                        <Text style={styles.label}>Full name</Text>
+                        <TextInput
+                            style={styles.input}
+                            value={name}
+                            onChangeText={setName}
+                            placeholder="Your full name"
+                            placeholderTextColor={Colors.inkSubtle}
+                            accessibilityLabel="Full name"
+                        />
+                    </>
+                ) : null}
 
-                        {missing.age ? (
-                            <>
-                                <Text style={styles.label}>Age</Text>
-                                <TextInput
-                                    style={styles.input}
-                                    value={age}
-                                    onChangeText={(text) => setAge(text.replace(/[^0-9]/g, ''))}
-                                    keyboardType="number-pad"
-                                    maxLength={3}
-                                    placeholder="Age in years"
-                                    placeholderTextColor={Colors.inkSubtle}
-                                    accessibilityLabel="Age in years"
-                                />
-                            </>
-                        ) : null}
+                {missing.age ? (
+                    <>
+                        <Text style={styles.label}>Age</Text>
+                        <TextInput
+                            style={styles.input}
+                            value={age}
+                            onChangeText={(text) => setAge(text.replace(/[^0-9]/g, ''))}
+                            keyboardType="number-pad"
+                            maxLength={3}
+                            placeholder="Age in years"
+                            placeholderTextColor={Colors.inkSubtle}
+                            accessibilityLabel="Age in years"
+                        />
+                    </>
+                ) : null}
 
-                        {missing.gender ? (
-                            <>
-                                <Text style={styles.label}>Sex</Text>
-                                <View style={styles.chips} accessibilityRole="radiogroup">
-                                    {SEXES.map((option) => {
-                                        const checked = option.value === gender;
-                                        return (
-                                            <Pressable
-                                                key={option.value}
-                                                onPress={() => setGender(option.value)}
-                                                accessibilityRole="radio"
-                                                accessibilityLabel={option.label}
-                                                accessibilityState={{ checked }}
-                                                style={[styles.chip, checked && styles.chipOn]}>
-                                                <Text style={[styles.chipText, checked && styles.chipTextOn]}>{option.label}</Text>
-                                            </Pressable>
-                                        );
-                                    })}
-                                </View>
-                            </>
-                        ) : null}
+                {missing.gender ? (
+                    <>
+                        <Text style={styles.label}>Sex</Text>
+                        <View style={styles.chips} accessibilityRole="radiogroup">
+                            {SEXES.map((option) => {
+                                const checked = option.value === gender;
+                                return (
+                                    <Pressable
+                                        key={option.value}
+                                        onPress={() => setGender(option.value)}
+                                        accessibilityRole="radio"
+                                        accessibilityLabel={option.label}
+                                        accessibilityState={{ checked }}
+                                        style={[styles.chip, checked && styles.chipOn]}>
+                                        <Text style={[styles.chipText, checked && styles.chipTextOn]}>{option.label}</Text>
+                                    </Pressable>
+                                );
+                            })}
+                        </View>
+                    </>
+                ) : null}
 
-                        {error ? <Notice tone="error">{error}</Notice> : null}
-                        <ActionButton label="Save and continue" busyLabel="Saving" busy={saving} onPress={save} />
-                        <Pressable
-                            style={styles.secondary}
-                            onPress={close}
-                            disabled={saving}
-                            accessibilityRole="button"
-                            accessibilityLabel="Cancel">
-                            <Text style={styles.secondaryText}>Cancel</Text>
-                        </Pressable>
-                    </ScrollView>
-                </View>
-            </KeyboardAvoidingView>
-        </Modal>
+                {error ? <Notice tone="error">{error}</Notice> : null}
+                <ActionButton label="Save and continue" busyLabel="Saving" busy={saving} onPress={save} />
+                <Pressable
+                    style={styles.secondary}
+                    onPress={close}
+                    disabled={saving}
+                    accessibilityRole="button"
+                    accessibilityLabel="Cancel">
+                    <Text style={styles.secondaryText}>Cancel</Text>
+                </Pressable>
+            </ScrollView>
+        </BottomSheet>
     );
 }
 
 const styles = StyleSheet.create({
-    backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(31,26,43,0.4)' },
     sheet: {
         maxHeight: '90%',
         borderTopLeftRadius: Radius.xl,

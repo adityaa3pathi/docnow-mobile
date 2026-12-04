@@ -1,11 +1,12 @@
 import { Check, Info, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, FontScale, Radius } from '@/constants/theme';
 import { ABOUT_TELEMEDICINE } from '@/lib/consult/consent';
 import { hapticImpact, ImpactFeedbackStyle } from '@/lib/haptics';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 
 interface Props {
   checked: boolean;
@@ -46,29 +47,25 @@ export function TelemedicineConsent({ checked, onChange, label, senior = false, 
         <Text style={[styles.moreText, senior && styles.moreSenior]}>{about.learnMore}</Text>
       </Pressable>
 
-      <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
-        <View style={styles.backdrop}>
-          <View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]} testID="consent-sheet">
-            <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle} accessibilityRole="header">{about.title}</Text>
-              <Pressable onPress={() => setOpen(false)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
-                <X size={22} color={Colors.foreground} />
-              </Pressable>
-            </View>
-            <ScrollView contentContainerStyle={styles.points}>
-              {about.points.map((p) => (
-                <View key={p} style={styles.point}>
-                  <View style={styles.bullet} />
-                  <Text style={styles.pointText}>{p}</Text>
-                </View>
-              ))}
-            </ScrollView>
-            <Pressable style={styles.done} onPress={() => setOpen(false)} accessibilityRole="button">
-              <Text style={styles.doneText}>{language === 'hi' ? 'ठीक है' : 'Got it'}</Text>
-            </Pressable>
-          </View>
+      <BottomSheet visible={open} onClose={() => setOpen(false)} style={[styles.sheet, { paddingBottom: insets.bottom + 20 }]} testID="consent-sheet">
+        <View style={styles.sheetHead}>
+          <Text style={styles.sheetTitle} accessibilityRole="header">{about.title}</Text>
+          <Pressable onPress={() => setOpen(false)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
+            <X size={22} color={Colors.foreground} />
+          </Pressable>
         </View>
-      </Modal>
+        <ScrollView contentContainerStyle={styles.points}>
+          {about.points.map((p) => (
+            <View key={p} style={styles.point}>
+              <View style={styles.bullet} />
+              <Text style={styles.pointText}>{p}</Text>
+            </View>
+          ))}
+        </ScrollView>
+        <Pressable style={styles.done} onPress={() => setOpen(false)} accessibilityRole="button">
+          <Text style={styles.doneText}>{language === 'hi' ? 'ठीक है' : 'Got it'}</Text>
+        </Pressable>
+      </BottomSheet>
     </View>
   );
 }
@@ -84,7 +81,6 @@ const styles = StyleSheet.create({
   more: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 32 },
   moreText: { fontSize: FontScale.caption, fontWeight: '700', color: Colors.primary, textDecorationLine: 'underline' },
   moreSenior: { fontSize: 16 },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(15, 23, 42, 0.45)' },
   sheet: { maxHeight: '80%', gap: 12, paddingTop: 20, paddingHorizontal: 20, borderTopLeftRadius: Radius.xxl, borderTopRightRadius: Radius.xxl, backgroundColor: Colors.card },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
   sheetTitle: { flex: 1, fontSize: FontScale.headline - 2, fontWeight: '800', color: Colors.foreground },

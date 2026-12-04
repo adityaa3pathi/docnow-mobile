@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { router, usePathname } from 'expo-router';
 import { PhoneIncoming, Zap } from 'lucide-react-native';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, Text, Vibration, View } from 'react-native';
 
 import { Colors, Radius, Type } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';
@@ -13,6 +13,7 @@ import { formatPaise } from '@/lib/consult/format';
 import { DOCTOR_CHECK_IN_MS, offlineReasonText, onlineFor, patientLine, ringShareLeft, secondsLeft } from '@/lib/consult/instant';
 import { serverNow } from '@/lib/consult/time';
 import type { DoctorInstantState } from '@/lib/consult/types';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 
 /** Buzz, pause, buzz, rest: repeated by the OS until the ring is answered or runs out. */
 export const RING_VIBRATION = [0, 700, 300, 700, 1300];
@@ -154,10 +155,10 @@ export function InstantDeskProvider({ userId, children }: { userId: string | nul
   return (
     <DeskContext.Provider value={value}>
       {children}
-      <Modal visible={!!ring} transparent animationType="slide" onRequestClose={() => { /* answer it: Accept or Decline */ }}>
+      {/* No onClose: a ring is answered with Accept or Decline, not dismissed. */}
+      <BottomSheet visible={!!ring} style={styles.sheet}>
         {ring ? (
-          <View style={styles.backdrop}>
-            <View style={styles.sheet} accessibilityViewIsModal accessibilityRole="alert" testID="instant-ring">
+          <View accessibilityRole="alert" testID="instant-ring" style={styles.ring}>
               <View style={styles.ringTop}>
                 <View style={styles.titleRow}>
                   <PhoneIncoming size={20} color={Colors.success} />
@@ -200,10 +201,9 @@ export function InstantDeskProvider({ userId, children }: { userId: string | nul
                 </Pressable>
               </View>
               <Text style={styles.small}>The patient&apos;s name shows after you accept. They pay first, then you join.</Text>
-            </View>
           </View>
         ) : null}
-      </Modal>
+      </BottomSheet>
     </DeskContext.Provider>
   );
 }
@@ -308,8 +308,8 @@ const styles = StyleSheet.create({
   paid: { gap: 10, padding: 14, borderRadius: Radius.lg, borderWidth: 1, borderColor: '#86efac', backgroundColor: Colors.successSoft },
   paidText: { ...Type.small, color: Colors.successInk },
   joinBtn: { alignItems: 'center', justifyContent: 'center', minHeight: 44, borderRadius: Radius.md, backgroundColor: Colors.success },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
-  sheet: { gap: 10, padding: 20, paddingBottom: 32, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, backgroundColor: Colors.surface },
+  ring: { gap: 10 },
+  sheet: { padding: 20, paddingBottom: 32, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, backgroundColor: Colors.surface },
   ringTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   ringTitle: { ...Type.titleSm, color: Colors.ink },
   ringTimer: { ...Type.titleSm, color: Colors.successInk, fontVariant: ['tabular-nums'] },

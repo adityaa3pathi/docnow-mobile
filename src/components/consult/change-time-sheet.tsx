@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SlotPicker } from '@/components/consult/slot-picker';
@@ -11,6 +11,7 @@ import { changeTimeRules, movableSlots, SLOT_GONE } from '@/lib/consult/changeTi
 import { formatIstDateTime, serverNow } from '@/lib/consult/time';
 import type { BookingView, SelfReschedule, Slot } from '@/lib/consult/types';
 import { hapticNotify, NotificationFeedbackType } from '@/lib/haptics';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 
 interface Props {
   visible: boolean;
@@ -32,16 +33,12 @@ export function ChangeTimeSheet(props: Props) {
   // Kept here so Android back can't close the sheet while a move is being sent.
   const [busy, setBusy] = useState(false);
   return (
-    <Modal visible={props.visible} animationType="slide" transparent onRequestClose={() => {
+    <BottomSheet visible={props.visible} onClose={() => {
         if (!busy) props.onClose();
-      }}>
-      <View style={styles.backdrop}>
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Space[6]) }]} testID="change-time-sheet">
-          {/* Mounted only while open, so every opening starts clean: no old error, choice or list. */}
-          {props.visible ? <Body {...props} busy={busy} setBusy={setBusy} /> : null}
-        </View>
-      </View>
-    </Modal>
+      }} style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Space[6]) }]} testID="change-time-sheet">
+      {/* Mounted only while open, so every opening starts clean: no old error, choice or list. */}
+      {props.visible ? <Body {...props} busy={busy} setBusy={setBusy} /> : null}
+    </BottomSheet>
   );
 }
 
@@ -132,7 +129,6 @@ function Body({ booking, onClose, onChanged, onStale, busy, setBusy }: Props & {
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(31,26,43,0.4)' },
   sheet: { maxHeight: '90%', gap: Space[3], padding: Space[6], borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, backgroundColor: Colors.surface, ...Shadow.raised },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: Space[3] },
   title: { ...Type.titleSm, color: Colors.ink, flex: 1 },

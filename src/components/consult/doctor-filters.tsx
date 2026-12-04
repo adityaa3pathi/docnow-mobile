@@ -1,6 +1,6 @@
 import { Check, Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Fonts, Radius, Shadow, Space, Type } from '@/constants/theme';
@@ -9,6 +9,7 @@ import {
   type DoctorFilterState, type DoctorSort,
 } from '@/lib/consult/doctorFilters';
 import { formatRupees } from '@/lib/consult/format';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 
 interface Option<T> { value: T; label: string }
 
@@ -140,53 +141,48 @@ function FilterSheet({ value, onChange, languages }: { value: DoctorFilterState;
         icon={<SlidersHorizontal size={16} color={count > 0 ? Colors.onPrimary : Colors.ink} />}
         testID="doctor-filters-open"
       />
-      <Modal visible={open} animationType="slide" transparent onRequestClose={close}>
-        <View style={styles.backdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityRole="button" accessibilityLabel="Close" />
-          <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Space[3]) }]} testID="doctor-filter-sheet">
-            <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle} accessibilityRole="header">Filter and sort</Text>
-              <Pressable onPress={close} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Close filters">
-                <X size={20} color={Colors.inkMuted} />
-              </Pressable>
-            </View>
-            <ScrollView contentContainerStyle={styles.sheetBody}>
-              <SheetGroup<DoctorSort> title="Sort by" options={SORTS} selected={(s) => draft.sort === s} onPick={(s) => set({ sort: s })} />
-              {langs.length > 0 ? (
-                <SheetGroup<string> multi title="Language" options={langs.map((l) => ({ value: l, label: l }))}
-                  selected={(l) => draft.languages.includes(l)} onPick={(l) => set({ languages: toggleIn(draft.languages, l) })}
-                  disabled={(l) => !canAddLanguage(draft.languages, l)}
-                  note={langs.some((l) => !draft.languages.includes(l) && !canAddLanguage(draft.languages, l)) ? `Pick up to ${LANGUAGE_MAX} languages.` : null} />
-              ) : null}
-              <SheetGroup title="Gender" options={GENDERS} selected={(g) => draft.gender === g} onPick={(g) => set({ gender: toggle(draft.gender, g) })} />
-              <SheetGroup title="Experience" options={EXPERIENCE} selected={(y) => draft.minExperience === y} onPick={(y) => set({ minExperience: toggle(draft.minExperience, y) })} />
-              <SheetGroup title="Fee" options={FEES} selected={(f) => draft.maxFee === f} onPick={(f) => set({ maxFee: toggle(draft.maxFee, f) })} />
-            </ScrollView>
-            <View style={styles.sheetFoot}>
-              <Pressable
-                style={[styles.footBtn, styles.footClear]}
-                onPress={() => setDraft({ ...NO_FILTERS, q: draft.q, now: draft.now })}
-                accessibilityRole="button"
-                accessibilityLabel="Clear sort and filters">
-                <Text style={styles.footClearText}>Clear</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.footBtn, styles.footApply]}
-                onPress={() => {
-                  // Only what the sheet owns: a search or Online now changed while it was open stays.
-                  const { sort, languages: picked, gender, minExperience, maxFee } = draft;
-                  onChange({ ...value, sort, languages: picked, gender, minExperience, maxFee });
-                  close();
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="Show doctors"
-                testID="doctor-filters-apply">
-                <Text style={styles.footApplyText}>Show doctors</Text>
-              </Pressable>
-            </View>
-          </View>
+      <BottomSheet visible={open} onClose={close} style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Space[3]) }]} testID="doctor-filter-sheet">
+        <View style={styles.sheetHead}>
+          <Text style={styles.sheetTitle} accessibilityRole="header">Filter and sort</Text>
+          <Pressable onPress={close} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Close filters">
+            <X size={20} color={Colors.inkMuted} />
+          </Pressable>
         </View>
-      </Modal>
+        <ScrollView contentContainerStyle={styles.sheetBody}>
+          <SheetGroup<DoctorSort> title="Sort by" options={SORTS} selected={(s) => draft.sort === s} onPick={(s) => set({ sort: s })} />
+          {langs.length > 0 ? (
+            <SheetGroup<string> multi title="Language" options={langs.map((l) => ({ value: l, label: l }))}
+              selected={(l) => draft.languages.includes(l)} onPick={(l) => set({ languages: toggleIn(draft.languages, l) })}
+              disabled={(l) => !canAddLanguage(draft.languages, l)}
+              note={langs.some((l) => !draft.languages.includes(l) && !canAddLanguage(draft.languages, l)) ? `Pick up to ${LANGUAGE_MAX} languages.` : null} />
+          ) : null}
+          <SheetGroup title="Gender" options={GENDERS} selected={(g) => draft.gender === g} onPick={(g) => set({ gender: toggle(draft.gender, g) })} />
+          <SheetGroup title="Experience" options={EXPERIENCE} selected={(y) => draft.minExperience === y} onPick={(y) => set({ minExperience: toggle(draft.minExperience, y) })} />
+          <SheetGroup title="Fee" options={FEES} selected={(f) => draft.maxFee === f} onPick={(f) => set({ maxFee: toggle(draft.maxFee, f) })} />
+        </ScrollView>
+        <View style={styles.sheetFoot}>
+          <Pressable
+            style={[styles.footBtn, styles.footClear]}
+            onPress={() => setDraft({ ...NO_FILTERS, q: draft.q, now: draft.now })}
+            accessibilityRole="button"
+            accessibilityLabel="Clear sort and filters">
+            <Text style={styles.footClearText}>Clear</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.footBtn, styles.footApply]}
+            onPress={() => {
+              // Only what the sheet owns: a search or Online now changed while it was open stays.
+              const { sort, languages: picked, gender, minExperience, maxFee } = draft;
+              onChange({ ...value, sort, languages: picked, gender, minExperience, maxFee });
+              close();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Show doctors"
+            testID="doctor-filters-apply">
+            <Text style={styles.footApplyText}>Show doctors</Text>
+          </Pressable>
+        </View>
+      </BottomSheet>
     </>
   );
 }
@@ -247,7 +243,6 @@ const styles = StyleSheet.create({
   count: { ...Type.small, color: Colors.inkMuted, flexShrink: 1 },
   clearAll: { justifyContent: 'center', minHeight: 44, paddingLeft: Space[3] },
   clearAllText: { ...Type.bodyStrong, color: Colors.primary },
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(31,26,43,0.4)' },
   sheet: { maxHeight: '85%', borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl, backgroundColor: Colors.surface, ...Shadow.raised },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: Space[4], paddingRight: Space[2], paddingVertical: Space[2], borderBottomWidth: 1, borderBottomColor: Colors.border },
   sheetTitle: { ...Type.titleSm, color: Colors.ink },

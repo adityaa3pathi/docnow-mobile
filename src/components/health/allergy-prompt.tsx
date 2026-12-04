@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HealthDetailsForm } from '@/components/health/health-details-form';
@@ -7,6 +7,7 @@ import { Colors, Radius, Type } from '@/constants/theme';
 import { allergyPromptDue, clearAllergyPrompt } from '@/lib/allergy-prompt';
 import { useAuth } from '@/lib/auth';
 import { people, type Person } from '@/lib/consult/api';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 
 /**
  * Right after sign-up: "Any allergies?" for the new account's own person. Skippable; the consult
@@ -45,26 +46,21 @@ export function AllergyPrompt() {
 
   if (!open) return null;
   return (
-    <Modal visible animationType="slide" transparent onRequestClose={close}>
-      <KeyboardAvoidingView style={styles.backdrop} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]} testID="allergy-prompt">
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-            <Text style={styles.title} accessibilityRole="header">Any allergies?</Text>
-            <Text style={styles.body}>Doctors check this before they prescribe. You can skip it now and add it later in your profile.</Text>
-            {person ? (
-              <HealthDetailsForm person={person} mode="allergies" onSaved={close} onSkip={close} />
-            ) : (
-              <ActivityIndicator color={Colors.primary} style={styles.spinner} accessibilityLabel="Loading" />
-            )}
-          </ScrollView>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    <BottomSheet onClose={close} style={[styles.sheet, { paddingBottom: insets.bottom + 16 }]} testID="allergy-prompt">
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        <Text style={styles.title} accessibilityRole="header">Any allergies?</Text>
+        <Text style={styles.body}>Doctors check this before they prescribe. You can skip it now and add it later in your profile.</Text>
+        {person ? (
+          <HealthDetailsForm person={person} mode="allergies" onSaved={close} onSkip={close} />
+        ) : (
+          <ActivityIndicator color={Colors.primary} style={styles.spinner} accessibilityLabel="Loading" />
+        )}
+      </ScrollView>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(20, 15, 31, 0.5)' },
   sheet: { maxHeight: '90%', backgroundColor: Colors.surface, borderTopLeftRadius: Radius.xl, borderTopRightRadius: Radius.xl },
   content: { padding: 20, gap: 12 },
   title: { ...Type.title, color: Colors.ink },

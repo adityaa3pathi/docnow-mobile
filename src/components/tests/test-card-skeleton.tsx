@@ -112,6 +112,40 @@ export function TestCardSkeleton() {
   );
 }
 
+/** Mirrors components/tests/package-card.tsx, so Home's package row keeps its height while loading. */
+export function PackageCardSkeleton() {
+  return (
+    <Pulse>
+      <View style={styles.packageCard} {...a11yProps} accessibilityLabel="Loading health package">
+        <Bone width={40} height={40} radius={Radius.lg} />
+        <Bone width="90%" height={16} style={styles.mt8} />
+        <Bone width="60%" height={16} style={styles.mt6} />
+        <Bone width={96} height={12} tone="subtle" style={styles.mt8} />
+        <View style={[styles.row, styles.mt10, { justifyContent: 'space-between' }]}>
+          <Bone width={72} height={22} />
+          <Bone width={72} height={36} radius={Radius.md} />
+        </View>
+      </View>
+    </Pulse>
+  );
+}
+
+/** Mirrors components/consult/specialty-chips.tsx: a row of icon tiles with a label under each. */
+export function SpecialtyChipsSkeleton({ count = 5 }: { count?: number }) {
+  return (
+    <Pulse>
+      <View style={styles.chipRow} {...a11yProps} accessibilityLabel="Loading specialties">
+        {Array.from({ length: count }, (_, i) => (
+          <View key={i} style={styles.chipTile}>
+            <Bone width={60} height={60} radius={Radius.xl} />
+            <Bone width={52} height={10} tone="subtle" />
+          </View>
+        ))}
+      </View>
+    </Pulse>
+  );
+}
+
 /** Mirrors the header, price card, info grid, parameters and sticky bar in tests/[code].tsx. */
 export function TestDetailSkeleton() {
   const insets = useSafeAreaInsets();
@@ -237,6 +271,26 @@ export function SlotPillsSkeleton({ count = 6 }: { count?: number }) {
 }
 
 const styles = StyleSheet.create({
+  packageCard: {
+    width: 232,
+    padding: 14,
+    borderRadius: Radius.xl,
+    backgroundColor: Colors.card,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  chipRow: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 4,
+    overflow: 'hidden',
+  },
+  chipTile: {
+    width: 76,
+    alignItems: 'center',
+    gap: 6,
+  },
   screen: {
     flex: 1,
     backgroundColor: Colors.background,

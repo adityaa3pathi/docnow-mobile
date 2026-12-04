@@ -37,11 +37,20 @@ export default function DoctorScreen() {
   const dropped = Boolean(selectedId && !selected && slotsQuery.data);
   const notice = noticeKey ? NOTICES[noticeKey] : undefined;
 
-  if (doctor.isLoading) return <LoadingBlock label="Loading doctor" />;
+  // The header is purple in every state, so its status-bar icons are white while loading and on error too.
+  if (doctor.isLoading) {
+    return (
+      <>
+        <LightStatusBar />
+        <LoadingBlock label="Loading doctor" />
+      </>
+    );
+  }
   if (!doctor.data) {
     const notFound = errorStatus(doctor.error) === 404;
     return (
       <View style={styles.pad}>
+        <LightStatusBar />
         {notFound ? (
           <EmptyState title="Doctor not found" body="This doctor is not available." />
         ) : (

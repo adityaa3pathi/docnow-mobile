@@ -33,11 +33,20 @@ export default function ProductScreen() {
   const partner = usePartnerDetails(product.data);
   const [showAll, setShowAll] = useState(false);
 
-  if (product.isLoading) return <LoadingBlock label="Loading test" />;
+  // The header is purple in every state, so its status-bar icons are white while loading and on error too.
+  if (product.isLoading) {
+    return (
+      <>
+        <LightStatusBar />
+        <LoadingBlock label="Loading test" />
+      </>
+    );
+  }
   if (!product.data) {
     const notFound = errorStatus(product.error) === 404;
     return (
       <View style={styles.pad}>
+        <LightStatusBar />
         {notFound ? (
           <EmptyState title="Test not found" body="This test is not available right now." />
         ) : (

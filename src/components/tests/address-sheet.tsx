@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Colors, Radius } from '@/constants/theme';
 import { addressesApi, locationApi } from '@/lib/tests/api';
 import type { Address } from '@/lib/tests/types';
+import { BottomSheet } from '@/components/ui/bottom-sheet';
 
 interface Props {
   visible: boolean;
@@ -35,6 +35,18 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
   const [city, setCity] = useState('');
   const [geocoding, setGeocoding] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  // A half-filled form does not come back on the next opening.
+  const resetForm = () => {
+    setIsAdding(false);
+    setLine1('');
+    setPincode('');
+    setCity('');
+  };
+  const close = () => {
+    resetForm();
+    onClose();
+  };
 
   const fetchAddresses = React.useCallback(async () => {
     try {
@@ -115,8 +127,9 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
         pincode: pincode.trim(),
       });
 
-      await fetchAddresses();
-      setIsAdding(false);
+      // Close straight away with the new address; reloading the list first only flashed a spinner.
+      setAddresses((list) => [created, ...list.filter((a) => a.id !== created.id)]);
+      resetForm();
       onSelect(created);
       onClose();
     } catch (err: any) {
@@ -145,122 +158,113 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-          <View style={styles.header}>
-            <Text style={styles.title}>{isAdding ? 'Add Sample Collection Address' : 'Sample Pickup Address'}</Text>
-            <Pressable onPress={isAdding ? () => setIsAdding(false) : onClose} hitSlop={10}>
-              <Text style={styles.closeBtn}>{isAdding ? 'Back' : 'Done'}</Text>
-            </Pressable>
+    <BottomSheet visible={visible} onClose={close} style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+      <View style={styles.header}>
+        <Text style={styles.title}>{isAdding ? 'Add Sample Collection Address' : 'Sample Pickup Address'}</Text>
+        <Pressable onPress={isAdding ? () => setIsAdding(false) : close} hitSlop={10}>
+          <Text style={styles.closeBtn}>{isAdding ? 'Back' : 'Done'}</Text>
+        </Pressable>
+      </View>
+
+      {loading ? (
+        <View style={styles.loadingBox}>
+          <ActivityIndicator color={Colors.primary} size="large" />
+        </View>
+      ) : isAdding ? (
+        <ScrollView style={styles.formScroll} keyboardShouldPersistTaps="handled">
+          <Text style={styles.label}>Pincode (6 digits)</Text>
+          <View style={styles.inputWithSpinner}>
+            <TextInput
+              style={[styles.input, { flex: 1 }]}
+              placeholder="e.g. 110001"
+              placeholderTextColor={Colors.mutedForeground}
+              keyboardType="number-pad"
+              maxLength={6}
+              value={pincode}
+              onChangeText={handlePincodeChange}
+            />
+            {geocoding && <ActivityIndicator color={Colors.primary} style={{ marginLeft: 8 }} />}
           </View>
 
-          {loading ? (
-            <View style={styles.loadingBox}>
-              <ActivityIndicator color={Colors.primary} size="large" />
-            </View>
-          ) : isAdding ? (
-            <ScrollView style={styles.formScroll} keyboardShouldPersistTaps="handled">
-              <Text style={styles.label}>Pincode (6 digits)</Text>
-              <View style={styles.inputWithSpinner}>
-                <TextInput
-                  style={[styles.input, { flex: 1 }]}
-                  placeholder="e.g. 110001"
-                  placeholderTextColor={Colors.mutedForeground}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  value={pincode}
-                  onChangeText={handlePincodeChange}
-                />
-                {geocoding && <ActivityIndicator color={Colors.primary} style={{ marginLeft: 8 }} />}
-              </View>
+          <Text style={styles.label}>City / District</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="e.g. New Delhi"
+            placeholderTextColor={Colors.mutedForeground}
+            value={city}
+            onChangeText={setCity}
+          />
 
-              <Text style={styles.label}>City / District</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g. New Delhi"
-                placeholderTextColor={Colors.mutedForeground}
-                value={city}
-                onChangeText={setCity}
-              />
+          <Text style={styles.label}>Flat / House No. / Building / Street</Text>
+          <TextInput
+            style={[styles.input, { height: 75, textAlignVertical: 'top' }]}
+            placeholder="e.g. Flat 302, Tower B, Lotus Apartments, Sector 45"
+            placeholderTextColor={Colors.mutedForeground}
+            multiline
+            numberOfLines={3}
+            value={line1}
+            onChangeText={setLine1}
+          />
 
-              <Text style={styles.label}>Flat / House No. / Building / Street</Text>
-              <TextInput
-                style={[styles.input, { height: 75, textAlignVertical: 'top' }]}
-                placeholder="e.g. Flat 302, Tower B, Lotus Apartments, Sector 45"
-                placeholderTextColor={Colors.mutedForeground}
-                multiline
-                numberOfLines={3}
-                value={line1}
-                onChangeText={setLine1}
-              />
+          <Text style={styles.helperNote}>
+            Home sample collection will be conducted at this address by Healthians certified technicians.
+          </Text>
 
-              <Text style={styles.helperNote}>
-                Home sample collection will be conducted at this address by Healthians certified technicians.
-              </Text>
-
-              <Pressable
-                style={[styles.saveBtn, saving && { opacity: 0.7 }]}
-                disabled={saving}
-                onPress={handleSaveAddress}>
-                {saving ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <Text style={styles.saveBtnText}>Save and Select Address</Text>
-                )}
-              </Pressable>
-            </ScrollView>
-          ) : (
-            <ScrollView style={styles.listScroll}>
-              {addresses.map((a) => {
-                const isSelected = a.id === selectedId;
-                return (
-                  <View key={a.id} style={[styles.card, isSelected && styles.cardSelected]}>
-                    <Pressable
-                      style={styles.cardInfo}
-                      onPress={() => {
-                        onSelect(a);
-                        onClose();
-                      }}>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.addressLine}>{a.line1}</Text>
-                        <Text style={styles.addressSub}>
-                          {a.city} — {a.pincode}
-                        </Text>
-                      </View>
-                      {isSelected && (
-                        <View style={styles.checkBadge}>
-                          <Text style={styles.checkText}>✓</Text>
-                        </View>
-                      )}
-                    </Pressable>
-
-                    <View style={styles.cardActions}>
-                      <Pressable onPress={() => handleDeleteAddress(a)} hitSlop={8}>
-                        <Text style={[styles.actionLink, { color: Colors.destructive }]}>Delete</Text>
-                      </Pressable>
-                    </View>
+          <Pressable
+            style={[styles.saveBtn, saving && { opacity: 0.7 }]}
+            disabled={saving}
+            onPress={handleSaveAddress}>
+            {saving ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.saveBtnText}>Save and Select Address</Text>
+            )}
+          </Pressable>
+        </ScrollView>
+      ) : (
+        <ScrollView style={styles.listScroll}>
+          {addresses.map((a) => {
+            const isSelected = a.id === selectedId;
+            return (
+              <View key={a.id} style={[styles.card, isSelected && styles.cardSelected]}>
+                <Pressable
+                  style={styles.cardInfo}
+                  onPress={() => {
+                    onSelect(a);
+                    onClose();
+                  }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.addressLine}>{a.line1}</Text>
+                    <Text style={styles.addressSub}>
+                      {a.city} — {a.pincode}
+                    </Text>
                   </View>
-                );
-              })}
+                  {isSelected && (
+                    <View style={styles.checkBadge}>
+                      <Text style={styles.checkText}>✓</Text>
+                    </View>
+                  )}
+                </Pressable>
 
-              <Pressable style={styles.addBtn} onPress={() => setIsAdding(true)}>
-                <Text style={styles.addBtnText}>+ Add New Address</Text>
-              </Pressable>
-            </ScrollView>
-          )}
-        </View>
-      </View>
-    </Modal>
+                <View style={styles.cardActions}>
+                  <Pressable onPress={() => handleDeleteAddress(a)} hitSlop={8}>
+                    <Text style={[styles.actionLink, { color: Colors.destructive }]}>Delete</Text>
+                  </Pressable>
+                </View>
+              </View>
+            );
+          })}
+
+          <Pressable style={styles.addBtn} onPress={() => setIsAdding(true)}>
+            <Text style={styles.addBtnText}>+ Add New Address</Text>
+          </Pressable>
+        </ScrollView>
+      )}
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
-  },
   sheet: {
     backgroundColor: Colors.card,
     borderTopLeftRadius: Radius.xl,
