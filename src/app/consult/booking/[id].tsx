@@ -141,7 +141,7 @@ export default function BookingScreen() {
     void queryClient.invalidateQueries({ queryKey: ['consult', 'bookings'] });
   };
 
-  if (flow.loading && !booking) return <LoadingBlock label="Loading booking" />;
+  if (flow.loading && !booking) return <LoadingBlock variant="screen" label="Loading booking" />;
   if (!booking || !decision) {
     return (
       <View style={styles.pad}>

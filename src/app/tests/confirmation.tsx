@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { Check } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -38,7 +39,7 @@ export default function BookingConfirmationScreen() {
         {/* Success Icon & Heading */}
         <View style={styles.successHeader}>
           <View style={styles.iconCircle}>
-            <Text style={styles.iconText}>✓</Text>
+            <Check size={36} color="#fff" strokeWidth={3} />
           </View>
           <Text style={styles.title}>Home Collection Scheduled!</Text>
           <Text style={styles.sub}>
@@ -124,13 +125,15 @@ export default function BookingConfirmationScreen() {
 
         {/* Navigation Action Buttons */}
         <View style={styles.actions}>
-          <Pressable accessibilityRole="button"
+          <Pressable
+            accessibilityRole="button"
             style={styles.primaryBtn}
             onPress={() => router.replace('/tests/bookings')}>
-            <Text style={styles.primaryBtnText}>View & Track Booking ›</Text>
+            <Text style={styles.primaryBtnText}>View & Track Booking</Text>
           </Pressable>
 
-          <Pressable accessibilityRole="button"
+          <Pressable
+            accessibilityRole="button"
             style={styles.secondaryBtn}
             onPress={() => router.replace('/(tabs)')}>
             <Text style={styles.secondaryBtnText}>Back to Home</Text>
@@ -165,11 +168,6 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.35,
     shadowRadius: 10,
     elevation: 6,
-  },
-  iconText: {
-    color: '#fff',
-    fontSize: 36,
-    fontFamily: Fonts.bold,
   },
   title: {
     fontSize: 22,

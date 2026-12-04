@@ -99,7 +99,7 @@ export function ApplicationForm({ existing }: { existing?: DoctorMe }) {
     send.mutate(result.input);
   };
 
-  if (specialties.isLoading) return <LoadingBlock label="Loading the form" />;
+  if (specialties.isLoading) return <LoadingBlock variant="screen" label="Loading the form" />;
   if (specialties.error) return <View style={styles.pad}><ErrorState message={friendlyError(specialties.error)} onRetry={() => void specialties.refetch()} /></View>;
   const list = (specialties.data ?? []).filter((s) => s.isActive);
 

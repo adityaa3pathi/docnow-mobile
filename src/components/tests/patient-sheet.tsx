@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -170,7 +171,7 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
     <BottomSheet visible={visible} onClose={close} style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
       <View style={styles.header}>
         <Text style={styles.title}>{isEditing ? (editingId ? 'Edit Member' : 'Add Family Member') : 'Select Patient'}</Text>
-        <Pressable accessibilityRole="button" onPress={isEditing ? () => setIsEditing(false) : close} hitSlop={10}>
+        <Pressable accessibilityRole="button" onPress={isEditing ? () => setIsEditing(false) : close} hitSlop={12}>
           <Text style={styles.closeBtn}>{isEditing ? 'Back' : 'Done'}</Text>
         </Pressable>
       </View>
@@ -193,7 +194,8 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
           <Text style={styles.label}>Relationship</Text>
           <View style={styles.pillRow}>
             {RELATIONS.map((r) => (
-              <Pressable accessibilityRole="button"
+              <Pressable
+                accessibilityRole="button"
                 key={r}
                 onPress={() => setRelation(r)}
                 style={[styles.pill, relation === r && styles.pillActive]}>
@@ -218,7 +220,8 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
               <Text style={styles.label}>Gender</Text>
               <View style={styles.genderRow}>
                 {GENDERS.map((g) => (
-                  <Pressable accessibilityRole="button"
+                  <Pressable
+                    accessibilityRole="button"
                     key={g}
                     onPress={() => setGender(g)}
                     style={[styles.genderPill, gender === g && styles.pillActive]}>
@@ -229,7 +232,8 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
             </View>
           </View>
 
-          <Pressable accessibilityRole="button"
+          <Pressable
+            accessibilityRole="button"
             style={[styles.saveBtn, saving && { opacity: 0.7 }]}
             disabled={saving}
             onPress={handleSave}>
@@ -248,7 +252,10 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
               <View
                 key={p.id}
                 style={[styles.patientCard, isSelected && styles.patientCardSelected]}>
-                <Pressable accessibilityRole="button"
+                <Pressable
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={`${p.name}, ${p.relation}, ${p.age} years`}
                   style={styles.patientInfo}
                   onPress={() => {
                     onSelect(p);
@@ -265,17 +272,17 @@ export function PatientSheet({ visible, selectedId, onSelect, onClose }: Props) 
                   </View>
                   {isSelected && (
                     <View style={styles.checkBadge}>
-                      <Text style={styles.checkText}>✓</Text>
+                      <Check size={14} color="#fff" strokeWidth={3} />
                     </View>
                   )}
                 </Pressable>
 
                 <View style={styles.cardActions}>
-                  <Pressable accessibilityRole="button" onPress={() => handleStartEdit(p)} hitSlop={8}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Edit ${p.name}`} onPress={() => handleStartEdit(p)} hitSlop={12}>
                     <Text style={styles.actionLink}>Edit</Text>
                   </Pressable>
                   {p.relation.toLowerCase() !== 'self' && (
-                    <Pressable accessibilityRole="button" onPress={() => handleDelete(p)} hitSlop={8}>
+                    <Pressable accessibilityRole="button" accessibilityLabel={`Delete ${p.name}`} onPress={() => handleDelete(p)} hitSlop={12}>
                       <Text style={[styles.actionLink, { color: Colors.destructive }]}>Delete</Text>
                     </Pressable>
                   )}

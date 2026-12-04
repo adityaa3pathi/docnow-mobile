@@ -17,7 +17,7 @@ const consultGate = gateScreens('consult');
 export default function DoctorLayout() {
   const { data, isLoading, error, refetch } = useDoctorMe();
 
-  if (isLoading) return <LoadingBlock label="Loading your doctor page" />;
+  if (isLoading) return <LoadingBlock variant="screen" safeArea label="Loading your doctor page" />;
   if (error && data === undefined) {
     return (
       <View style={styles.pad}>

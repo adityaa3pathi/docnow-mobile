@@ -1,12 +1,13 @@
+import { Award, BadgeCheck, Clock, Globe, Microscope, ShieldCheck, Snowflake } from 'lucide-react-native';
 import React from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Colors, Radius, Fonts } from '@/constants/theme';
 
 const ACCREDITATIONS = [
-  { icon: '🏅', title: 'NABL', sub: 'Accredited' },
-  { icon: '🌐', title: 'CAP', sub: 'Certified' },
-  { icon: '🔬', title: '100%', sub: 'Automated' },
+  { icon: Award, title: 'NABL', sub: 'Accredited' },
+  { icon: Globe, title: 'CAP', sub: 'Certified' },
+  { icon: Microscope, title: '100%', sub: 'Automated' },
 ];
 
 interface AccreditationBannerProps {
@@ -22,11 +23,11 @@ export function AccreditationBanner({ variant = 'default', style }: Accreditatio
         style={[styles.compactRow, style]}
         accessible
         accessibilityLabel="NABL accredited, CAP certified labs with 100% automated analyzers">
-        <Text style={styles.compactText}>✓ NABL Accredited</Text>
+        <Text style={styles.compactText}>NABL Accredited</Text>
         <Text style={styles.compactDot}>•</Text>
-        <Text style={styles.compactText}>✓ CAP Certified</Text>
+        <Text style={styles.compactText}>CAP Certified</Text>
         <Text style={styles.compactDot}>•</Text>
-        <Text style={styles.compactText}>✓ Automated Analyzers</Text>
+        <Text style={styles.compactText}>Automated Analyzers</Text>
       </View>
     );
   }
@@ -40,7 +41,7 @@ export function AccreditationBanner({ variant = 'default', style }: Accreditatio
         <React.Fragment key={a.title}>
           {i > 0 && <View style={styles.separator} />}
           <View style={styles.badge}>
-            <Text style={styles.badgeIcon}>{a.icon}</Text>
+            <a.icon size={16} color={Colors.primary} />
             <View style={styles.badgeTextWrap}>
               <Text style={styles.badgeTitle}>{a.title}</Text>
               <Text style={styles.badgeSub} numberOfLines={1}>
@@ -56,19 +57,19 @@ export function AccreditationBanner({ variant = 'default', style }: Accreditatio
 
 const GUARANTEES = [
   {
-    icon: '🛡️',
+    icon: ShieldCheck,
     tint: Colors.primaryTint,
     title: 'Trained & Vaccinated Phlebotomists',
     body: '100% vaccinated staff following strict WHO-compliant safety protocols with sealed, single-use vacutainer needles.',
   },
   {
-    icon: '❄️',
+    icon: Snowflake,
     tint: Colors.tealTint,
     title: 'Smart Cold-Chain Tracking',
     body: 'Barcoded tubes transported at 2°C–8°C to protect sample integrity all the way to the lab.',
   },
   {
-    icon: '⏱',
+    icon: Clock,
     tint: Colors.primaryTint,
     title: 'Guaranteed On-Time Collection',
     body: 'Sample collection is free if your phlebotomist arrives late for your booked slot.',
@@ -81,14 +82,15 @@ export function PhlebotomistGuaranteeCard({ style }: { style?: StyleProp<ViewSty
       <View style={styles.cardHeader}>
         <Text style={styles.cardTitle}>Safe Home Collection Promise</Text>
         <View style={styles.verifiedPill}>
-          <Text style={styles.verifiedText}>✓ DocNow Assured</Text>
+          <BadgeCheck size={12} color={Colors.success} />
+          <Text style={styles.verifiedText}>DocNow Assured</Text>
         </View>
       </View>
 
       {GUARANTEES.map((g, i) => (
         <View key={g.title} style={[styles.guaranteeRow, i > 0 && styles.guaranteeRowBorder]}>
           <View style={[styles.iconTile, { backgroundColor: g.tint }]}>
-            <Text style={styles.iconText}>{g.icon}</Text>
+            <g.icon size={20} color={Colors.primary} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={styles.guaranteeTitle}>{g.title}</Text>
@@ -116,9 +118,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-  },
-  badgeIcon: {
-    fontFamily: Fonts.regular, fontSize: 16,
   },
   badgeTextWrap: {
     flexShrink: 1,
@@ -175,6 +174,9 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   verifiedPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
     backgroundColor: Colors.tealTint,
     borderRadius: Radius.full,
     paddingHorizontal: 8,
@@ -201,9 +203,6 @@ const styles = StyleSheet.create({
     borderRadius: Radius.md,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  iconText: {
-    fontFamily: Fonts.regular, fontSize: 18,
   },
   guaranteeTitle: {
     fontSize: 13,

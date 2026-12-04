@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { ChevronLeft, ClipboardList, FileText, MapPin, Phone } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -13,7 +14,10 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/ui/pressable';
+import { LoadingBlock } from '@/components/consult/states';
 import { Colors, Radius, Fonts } from '@/constants/theme';
+import { formatSlotDate } from '@/lib/lab/bookings';
+import { getLabStatusDisplay } from '@/lib/lab/status';
 import { errorMessage } from '@/lib/api';
 import { formatRupees } from '@/lib/consult/format';
 import { bookingsApi, invoicesApi } from '@/lib/tests/api';
@@ -116,13 +120,14 @@ export default function TestBookingsScreen() {
     const isCancelled = item.status.toLowerCase().includes('cancel');
     const isCompleted = item.status.toLowerCase().includes('complete') || item.status.toLowerCase().includes('report');
     const isCancelling = cancellingId === item.id;
+    const status = getLabStatusDisplay(item.status, undefined, item.partnerStatus);
 
     return (
       <View style={styles.card}>
         {/* Header: Date + Status Badge */}
         <View style={styles.cardHeader}>
           <View>
-            <Text style={styles.slotDate}>{item.slotDate}</Text>
+            <Text style={styles.slotDate}>{formatSlotDate(item.slotDate)}</Text>
             <Text style={styles.slotTime}>{item.slotTime}</Text>
           </View>
 
@@ -138,16 +143,19 @@ export default function TestBookingsScreen() {
                 isCancelled && { color: Colors.destructive },
                 isCompleted && { color: Colors.success },
               ]}>
-              {item.status}
+              {status.label}
             </Text>
           </View>
         </View>
 
         {/* Address */}
         {item.addressLine && (
-          <Text style={styles.addressText} numberOfLines={2}>
-            📍 {item.addressLine}, {item.addressCity} ({item.addressPincode})
-          </Text>
+          <View style={styles.addressRow}>
+            <MapPin size={14} color={Colors.mutedForeground} />
+            <Text style={styles.addressText} numberOfLines={2}>
+              {item.addressLine}, {item.addressCity} ({item.addressPincode})
+            </Text>
+          </View>
         )}
 
         {/* Test Items */}
@@ -170,10 +178,13 @@ export default function TestBookingsScreen() {
               <Text style={styles.phleboName}>{item.phleboName}</Text>
             </View>
             {item.phleboPhone && (
-              <Pressable accessibilityRole="button"
+              <Pressable
+                accessibilityRole="button"
                 style={styles.callBtn}
+                accessibilityLabel={`Call ${item.phleboName}`}
                 onPress={() => Linking.openURL(`tel:${item.phleboPhone}`)}>
-                <Text style={styles.callBtnText}>📞 Call</Text>
+                <Phone size={14} color="#fff" />
+                <Text style={styles.callBtnText}>Call</Text>
               </Pressable>
             )}
           </View>
@@ -184,11 +195,13 @@ export default function TestBookingsScreen() {
           <View style={styles.reportSection}>
             <Text style={styles.reportSectionTitle}>Certified Lab Reports</Text>
             {item.reports.map((rep) => (
-              <Pressable accessibilityRole="button"
+              <Pressable
+                accessibilityRole="button"
                 key={rep.id}
                 style={styles.downloadBtn}
                 onPress={() => handleDownloadReport(rep.id)}>
-                <Text style={styles.downloadBtnText}>📄 Download Official Report (PDF)</Text>
+                <FileText size={16} color={Colors.primary} />
+                <Text style={styles.downloadBtnText}>Download Official Report (PDF)</Text>
               </Pressable>
             ))}
           </View>
@@ -210,10 +223,13 @@ export default function TestBookingsScreen() {
             </Pressable>
 
             {!isCancelled && !isCompleted && (
-              <Pressable accessibilityRole="button"
+              <Pressable
+                accessibilityRole="button"
                 onPress={() => handleCancelBooking(item)}
                 disabled={isCancelling}
                 hitSlop={8}
+                accessibilityLabel="Cancel booking"
+                accessibilityState={{ busy: isCancelling, disabled: isCancelling }}
                 style={styles.cancelBtn}>
                 {isCancelling ? (
                   <ActivityIndicator size="small" color={Colors.destructive} />
@@ -232,26 +248,24 @@ export default function TestBookingsScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => safeBack('/(tabs)/profile')} hitSlop={10} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>‹</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => safeBack('/(tabs)/profile')} style={styles.backBtn}>
+          <ChevronLeft size={26} color={Colors.foreground} />
         </Pressable>
-        <Text style={styles.headerTitle}>My Diagnostic Bookings</Text>
-        <View style={{ width: 36 }} />
+        <Text style={styles.headerTitle} accessibilityRole="header">My Diagnostic Bookings</Text>
+        <View style={{ width: 44 }} />
       </View>
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={Colors.primary} />
-          <Text style={styles.loadingText}>Fetching your bookings...</Text>
-        </View>
+        <LoadingBlock variant="screen" label="Loading your bookings" />
       ) : bookings.length === 0 ? (
         <View style={styles.emptyBox}>
-          <Text style={styles.emptyEmoji}>📋</Text>
+          <ClipboardList size={44} color={Colors.primary} />
           <Text style={styles.emptyTitle}>No test bookings yet</Text>
           <Text style={styles.emptySub}>
             Your scheduled at-home blood test appointments and lab reports will appear here.
           </Text>
-          <Pressable accessibilityRole="button"
+          <Pressable
+            accessibilityRole="button"
             style={styles.bookBtn}
             onPress={() => router.push({ pathname: '/tests/explore', params: { segment: 'tests' } })}>
             <Text style={styles.bookBtnText}>Explore Tests & Packages</Text>
@@ -287,15 +301,10 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   backBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  backBtnText: {
-    fontFamily: Fonts.regular, fontSize: 28,
-    color: Colors.foreground,
-    lineHeight: 32,
   },
   headerTitle: {
     fontSize: 17,
@@ -345,10 +354,16 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.bold,
     color: Colors.primary,
   },
+  addressRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 4,
+    marginTop: 8,
+  },
   addressText: {
+    flex: 1,
     fontFamily: Fonts.regular, fontSize: 12,
     color: Colors.mutedForeground,
-    marginTop: 8,
   },
   itemsBox: {
     backgroundColor: Colors.cardMuted,
@@ -392,6 +407,10 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   callBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minHeight: 44,
     backgroundColor: Colors.teal,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -412,6 +431,10 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   downloadBtn: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
+    minHeight: 44,
     backgroundColor: Colors.primarySubtle,
     borderRadius: Radius.md,
     paddingVertical: 10,
@@ -457,25 +480,11 @@ const styles = StyleSheet.create({
     fontFamily: Fonts.bold,
     color: Colors.destructive,
   },
-  centerBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 30,
-  },
-  loadingText: {
-    marginTop: 10,
-    fontFamily: Fonts.regular, fontSize: 14,
-    color: Colors.mutedForeground,
-  },
   emptyBox: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 30,
-  },
-  emptyEmoji: {
-    fontFamily: Fonts.regular, fontSize: 48,
   },
   emptyTitle: {
     fontSize: 18,

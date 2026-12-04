@@ -244,7 +244,7 @@ export default function BookScreen() {
       </View>
     );
   }
-  if (!doctor || !slot || !people) return <LoadingBlock label="Getting your booking ready" />;
+  if (!doctor || !slot || !people) return <LoadingBlock variant="screen" label="Getting your booking ready" />;
 
   const price = consultPrice(Math.round(doctor.consultationFee * 100), walletBalancePaise ?? 0, useWallet, promo?.discountPaise);
   const fromWallet = price.walletPaise > 0;

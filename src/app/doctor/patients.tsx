@@ -113,7 +113,7 @@ const styles = StyleSheet.create({
   intro: { ...Type.small, color: Colors.inkMuted },
   searchRow: { flexDirection: 'row', alignItems: 'center' },
   search: { flex: 1, minHeight: 44, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: 12, paddingRight: 40, fontFamily: Fonts.regular, fontSize: 15, color: Colors.foreground, backgroundColor: Colors.card },
-  clear: { position: 'absolute', right: 4, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  clear: { position: 'absolute', right: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   clearText: { fontFamily: Fonts.regular, fontSize: 16, color: Colors.mutedForeground },
   content: { padding: 16, gap: 10 },
   searching: { flexDirection: 'row', alignItems: 'center', gap: 8 },

@@ -79,7 +79,7 @@ const styles = StyleSheet.create({
   boxOn: { backgroundColor: Colors.primary },
   label: { flex: 1, fontFamily: Fonts.regular, fontSize: FontScale.body - 1, lineHeight: 19, color: Colors.foreground },
   labelSenior: { fontFamily: Fonts.regular, fontSize: 18, lineHeight: 26 },
-  more: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 32 },
+  more: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44 },
   moreText: { fontSize: FontScale.caption, fontFamily: Fonts.bold, color: Colors.primary, textDecorationLine: 'underline' },
   moreSenior: { fontSize: 16 },
   sheet: { maxHeight: '80%', gap: 12, paddingTop: 20, paddingHorizontal: 20, borderTopLeftRadius: Radius.xxl, borderTopRightRadius: Radius.xxl, backgroundColor: Colors.card },

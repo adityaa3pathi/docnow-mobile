@@ -245,7 +245,7 @@ export default function CartScreen() {
         }
     }
 
-    if (loading || people.isLoading || addressList.isLoading) return <LoadingBlock label="Loading your cart" />;
+    if (loading || people.isLoading || addressList.isLoading) return <LoadingBlock variant="screen" label="Loading your cart" />;
 
     if (failed && !cart) {
         return (

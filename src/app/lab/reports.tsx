@@ -14,7 +14,7 @@ export default function LabReportsScreen() {
     const { data, error, isLoading, refetch } = useLabBookings();
 
     const pull = usePullRefresh(() => refetch());
-    if (isLoading) return <LoadingBlock label="Loading your reports" />;
+    if (isLoading) return <LoadingBlock variant="screen" label="Loading your reports" />;
     if (error) {
         return (
             <View style={styles.pad}>

@@ -244,7 +244,7 @@ const styles = StyleSheet.create({
   small: { ...Type.caption, color: Colors.inkMuted },
   label: { ...Type.caption, color: Colors.inkMuted, textTransform: 'uppercase' },
   tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 4, padding: 4, borderRadius: Radius.md, backgroundColor: Colors.cardMuted },
-  tab: { flex: 1, minHeight: 36, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.sm, paddingHorizontal: 4 },
+  tab: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: Radius.sm, paddingHorizontal: 4 },
   // Four tabs (with Vitals) sit two by two, like the web on a phone, so the labels are not cut.
   tabHalf: { flexBasis: '48%', flexGrow: 1 },
   tabOn: { backgroundColor: Colors.surface },

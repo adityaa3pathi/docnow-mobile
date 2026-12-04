@@ -233,7 +233,7 @@ export default function DoctorConsultationScreen() {
 
   const screen = <Stack.Screen options={{ title: record?.patient.name ?? 'Consultation' }} />;
 
-  if (query.isLoading) return <LoadingBlock label="Loading consultation" />;
+  if (query.isLoading) return <LoadingBlock variant="screen" label="Loading consultation" />;
   if (!record) {
     return (
       <View style={styles.pad}>

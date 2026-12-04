@@ -19,7 +19,7 @@ function OffersScreen() {
     const promos = useQuery({ queryKey: ['checkout', 'promos'], queryFn: offers.available, staleTime: 60_000 });
 
     const pull = usePullRefresh(() => promos.refetch());
-    if (promos.isLoading) return <LoadingBlock label="Loading offers" />;
+    if (promos.isLoading) return <LoadingBlock variant="screen" label="Loading offers" />;
     if (promos.error) {
         return (
             <View style={styles.pad}>

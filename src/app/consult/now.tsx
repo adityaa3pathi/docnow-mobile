@@ -292,7 +292,7 @@ export default function ConsultNowScreen() {
       </View>
     );
   }
-  if (!loaded || !people) return <LoadingBlock label="Getting things ready" />;
+  if (!loaded || !people) return <LoadingBlock variant="screen" label="Getting things ready" />;
 
   const chosen = people.find((p) => p.id === personId) ?? null;
   const fees = availability ? feeRange(availability) : null;

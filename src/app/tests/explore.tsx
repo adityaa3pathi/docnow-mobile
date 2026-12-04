@@ -158,7 +158,8 @@ export default function ExploreTestsScreen() {
     const hasDiscount = item.discountedPrice !== null && item.discountedPrice < item.displayPrice;
 
     return (
-      <Pressable accessibilityRole="button"
+      <Pressable
+        accessibilityRole="button"
         key={item.id}
         testID={`product-${item.partnerCode}`}
         style={styles.card}
@@ -213,7 +214,8 @@ export default function ExploreTestsScreen() {
                 <Check size={12} color="#065F46" />
                 <Text style={styles.addedBadgeText}>Added{count > 1 ? ` (${count})` : ''}</Text>
               </View>
-              <Pressable accessibilityRole="button"
+              <Pressable
+                accessibilityRole="button"
                 testID={`product-add-${item.partnerCode}`}
                 style={[styles.addFamilyBtn, isAdding && styles.addBtnDisabled]}
                 disabled={isAdding}
@@ -228,7 +230,8 @@ export default function ExploreTestsScreen() {
               </Pressable>
             </View>
           ) : (
-            <Pressable accessibilityRole="button"
+            <Pressable
+              accessibilityRole="button"
               testID={`product-add-${item.partnerCode}`}
               style={[styles.addBtn, isAdding && styles.addBtnDisabled]}
               disabled={isAdding}
@@ -260,7 +263,8 @@ export default function ExploreTestsScreen() {
           <ChevronLeft size={26} color={Colors.foreground} />
         </Pressable>
         <Text style={styles.headerTitle}>Search</Text>
-        <Pressable accessibilityRole="button"
+        <Pressable
+          accessibilityRole="button"
           onPress={() => pushOnce('/(tabs)/tests')}
           style={styles.cartIconBox}
           accessibilityLabel={cartCount > 0 ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'Cart'}>
@@ -312,7 +316,8 @@ export default function ExploreTestsScreen() {
           {TYPES.map((t) => {
             const isActive = selectedType === t.value;
             return (
-              <Pressable accessibilityRole="button"
+              <Pressable
+                accessibilityRole="button"
                 key={t.value}
                 onPress={() => setSelectedType(t.value)}
                 accessibilityState={{ selected: isActive }}
@@ -344,7 +349,8 @@ export default function ExploreTestsScreen() {
               renderItem={({ item }) => {
                 const isActive = selectedCategory === item.slug;
                 return (
-                  <Pressable accessibilityRole="button"
+                  <Pressable
+                    accessibilityRole="button"
                     onPress={() => setSelectedCategory(item.slug)}
                     accessibilityState={{ selected: isActive }}
                     style={[styles.catPill, isActive && styles.catPillActive]}>
@@ -507,7 +513,8 @@ export default function ExploreTestsScreen() {
             <Text style={styles.floatingCount}>{cartCount} {cartCount === 1 ? 'item' : 'items'} in cart</Text>
             <Text style={styles.floatingSub}>Sample collection at home</Text>
           </View>
-          <Pressable accessibilityRole="button"
+          <Pressable
+            accessibilityRole="button"
             style={styles.floatingBtn}
             onPress={() => pushOnce('/(tabs)/tests')}>
             <Text style={styles.floatingBtnText}>View Cart</Text>

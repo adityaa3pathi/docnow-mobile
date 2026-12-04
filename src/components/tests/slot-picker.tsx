@@ -1,3 +1,4 @@
+import { Moon, Sun, Sunrise } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -76,8 +77,8 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
       const dd = String(d.getDate()).padStart(2, '0');
       const dateStr = `${yyyy}-${mm}-${dd}`;
 
-      const dayName = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-US', { weekday: 'short' });
-      const monthDay = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const dayName = i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : d.toLocaleDateString('en-IN', { weekday: 'short' });
+      const monthDay = d.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' });
 
       list.push({ dateStr, dayName, monthDay });
     }
@@ -229,11 +230,11 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
         <View style={[styles.timerBanner, expiringSoon && styles.timerBannerWarning]}>
           {expiringSoon ? (
             <Text testID="slot-freeze-countdown" style={[styles.timerText, styles.timerTextWarning]}>
-              ⚠️ Expiring Soon: <Text style={styles.timerBold}>{formatTimer(secondsRemaining)}</Text>
+              Expiring Soon: <Text style={styles.timerBold}>{formatTimer(secondsRemaining)}</Text>
             </Text>
           ) : (
             <Text testID="slot-freeze-countdown" style={styles.timerText}>
-              ⏱ Slot reserved for <Text style={styles.timerBold}>{formatTimer(secondsRemaining)}</Text>
+              Slot reserved for <Text style={styles.timerBold}>{formatTimer(secondsRemaining)}</Text>
             </Text>
           )}
         </View>
@@ -245,8 +246,11 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
         {dateOptions.map((opt) => {
           const isSelected = opt.dateStr === selectedDate;
           return (
-            <Pressable accessibilityRole="button"
+            <Pressable
+              accessibilityRole="button"
               key={opt.dateStr}
+              accessibilityState={{ selected: isSelected }}
+              accessibilityLabel={`${opt.dayName}, ${opt.monthDay}`}
               onPress={() => {
                 setSelectedDate(opt.dateStr);
                 setFrozenSlotId(null);
@@ -288,14 +292,19 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
           {/* Morning Slots */}
           {morning.length > 0 && (
             <View style={styles.group}>
-              <Text style={styles.groupTitle}>🌅 Morning (6:00 AM – 12:00 PM)</Text>
+              <View style={styles.groupHead}>
+                <Sunrise size={16} color={Colors.mutedForeground} />
+                <Text style={styles.groupTitle}>Morning (6:00 AM – 12:00 PM)</Text>
+              </View>
               <View style={styles.slotGrid}>
                 {morning.map((s) => {
                   const isSelected = selectedSlot?.stm_id === s.stm_id;
                   const isFasting = s.slot_time.startsWith('06') || s.slot_time.startsWith('07') || s.slot_time.startsWith('08');
                   return (
-                    <Pressable accessibilityRole="button"
+                    <Pressable
+                      accessibilityRole="button"
                       key={s.stm_id}
+                      accessibilityState={{ selected: isSelected }}
                       testID={`slot-${s.stm_id}`}
                       onPress={() => handlePickSlot(s)}
                       style={[styles.slotPill, isSelected && styles.slotPillActive]}>
@@ -317,13 +326,18 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
           {/* Afternoon Slots */}
           {afternoon.length > 0 && (
             <View style={styles.group}>
-              <Text style={styles.groupTitle}>☀️ Afternoon (12:00 PM – 4:00 PM)</Text>
+              <View style={styles.groupHead}>
+                <Sun size={16} color={Colors.mutedForeground} />
+                <Text style={styles.groupTitle}>Afternoon (12:00 PM – 4:00 PM)</Text>
+              </View>
               <View style={styles.slotGrid}>
                 {afternoon.map((s) => {
                   const isSelected = selectedSlot?.stm_id === s.stm_id;
                   return (
-                    <Pressable accessibilityRole="button"
+                    <Pressable
+                      accessibilityRole="button"
                       key={s.stm_id}
+                      accessibilityState={{ selected: isSelected }}
                       testID={`slot-${s.stm_id}`}
                       onPress={() => handlePickSlot(s)}
                       style={[styles.slotPill, isSelected && styles.slotPillActive]}>
@@ -340,13 +354,18 @@ export function SlotPicker({ address, selectedSlot, onSlotSelect }: Props) {
           {/* Evening Slots */}
           {evening.length > 0 && (
             <View style={styles.group}>
-              <Text style={styles.groupTitle}>🌙 Evening (from 4:00 PM)</Text>
+              <View style={styles.groupHead}>
+                <Moon size={16} color={Colors.mutedForeground} />
+                <Text style={styles.groupTitle}>Evening (from 4:00 PM)</Text>
+              </View>
               <View style={styles.slotGrid}>
                 {evening.map((s) => {
                   const isSelected = selectedSlot?.stm_id === s.stm_id;
                   return (
-                    <Pressable accessibilityRole="button"
+                    <Pressable
+                      accessibilityRole="button"
                       key={s.stm_id}
+                      accessibilityState={{ selected: isSelected }}
                       testID={`slot-${s.stm_id}`}
                       onPress={() => handlePickSlot(s)}
                       style={[styles.slotPill, isSelected && styles.slotPillActive]}>
@@ -439,11 +458,16 @@ const styles = StyleSheet.create({
   group: {
     marginBottom: 16,
   },
+  groupHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 8,
+  },
   groupTitle: {
     fontSize: 13,
     fontFamily: Fonts.semibold,
     color: Colors.mutedForeground,
-    marginBottom: 8,
   },
   slotGrid: {
     flexDirection: 'row',

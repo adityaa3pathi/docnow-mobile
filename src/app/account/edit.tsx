@@ -27,7 +27,7 @@ const PROFILE_KEY = ['account', 'profile'];
 export default function EditProfileScreen() {
     const profile = useQuery({ queryKey: PROFILE_KEY, queryFn: account.profile });
 
-    if (profile.isLoading) return <LoadingBlock label="Loading your profile" />;
+    if (profile.isLoading) return <LoadingBlock variant="screen" label="Loading your profile" />;
     if (profile.error || !profile.data) {
         return (
             <View style={styles.pad}>

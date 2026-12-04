@@ -18,7 +18,7 @@ function RateDocNowScreen() {
   const [editing, setEditing] = useState(false);
   const [saved, setSaved] = useState(false);
 
-  if (mine.isLoading) return <LoadingBlock label="Loading your review" />;
+  if (mine.isLoading) return <LoadingBlock variant="screen" label="Loading your review" />;
   // A failed background re-read keeps the screen (and any words being typed); only a first read failure replaces it.
   if (!mine.data) {
     return (

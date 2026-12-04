@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react-native';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -161,7 +162,7 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
     <BottomSheet visible={visible} onClose={close} style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
       <View style={styles.header}>
         <Text style={styles.title}>{isAdding ? 'Add Sample Collection Address' : 'Sample Pickup Address'}</Text>
-        <Pressable accessibilityRole="button" onPress={isAdding ? () => setIsAdding(false) : close} hitSlop={10}>
+        <Pressable accessibilityRole="button" onPress={isAdding ? () => setIsAdding(false) : close} hitSlop={12}>
           <Text style={styles.closeBtn}>{isAdding ? 'Back' : 'Done'}</Text>
         </Pressable>
       </View>
@@ -210,7 +211,8 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
             Home sample collection will be conducted at this address by Healthians certified technicians.
           </Text>
 
-          <Pressable accessibilityRole="button"
+          <Pressable
+            accessibilityRole="button"
             style={[styles.saveBtn, saving && { opacity: 0.7 }]}
             disabled={saving}
             onPress={handleSaveAddress}>
@@ -227,7 +229,10 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
             const isSelected = a.id === selectedId;
             return (
               <View key={a.id} style={[styles.card, isSelected && styles.cardSelected]}>
-                <Pressable accessibilityRole="button"
+                <Pressable
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityLabel={`${a.line1}, ${a.city} ${a.pincode}`}
                   style={styles.cardInfo}
                   onPress={() => {
                     onSelect(a);
@@ -241,13 +246,13 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
                   </View>
                   {isSelected && (
                     <View style={styles.checkBadge}>
-                      <Text style={styles.checkText}>✓</Text>
+                      <Check size={14} color="#fff" strokeWidth={3} />
                     </View>
                   )}
                 </Pressable>
 
                 <View style={styles.cardActions}>
-                  <Pressable accessibilityRole="button" onPress={() => handleDeleteAddress(a)} hitSlop={8}>
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Delete address ${a.line1}`} onPress={() => handleDeleteAddress(a)} hitSlop={12}>
                     <Text style={[styles.actionLink, { color: Colors.destructive }]}>Delete</Text>
                   </Pressable>
                 </View>

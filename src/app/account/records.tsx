@@ -49,7 +49,7 @@ function MedicalRecordsScreen() {
   const [notice, setNotice] = useState<{ text: string; settings?: boolean } | null>(null);
 
   const pull = usePullRefresh(() => docs.refetch());
-  if (list.isLoading) return <LoadingBlock label="Loading medical records" />;
+  if (list.isLoading) return <LoadingBlock variant="screen" label="Loading medical records" />;
   if (!list.data) {
     return (
       <View style={styles.pad}>
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
   intro: { ...Type.small, color: Colors.inkMuted },
   small: { ...Type.caption, color: Colors.inkMuted },
   people: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  person: { maxWidth: '100%', paddingHorizontal: 14, minHeight: 36, justifyContent: 'center', borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
+  person: { maxWidth: '100%', paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
   personOn: { borderColor: Colors.primary, backgroundColor: Colors.primary },
   personText: { ...Type.bodyStrong, color: Colors.ink },
   personTextOn: { color: Colors.onPrimary },

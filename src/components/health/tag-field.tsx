@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
   addBtn: { minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: Radius.md, backgroundColor: Colors.primarySoft },
   addText: { ...Type.bodyStrong, color: Colors.primary },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { minHeight: 36, paddingHorizontal: 12, justifyContent: 'center', borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
+  chip: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.surface },
   chipOn: { backgroundColor: Colors.primarySoft, borderColor: Colors.primary },
   chipWarn: { backgroundColor: Colors.dangerSoft, borderColor: Colors.danger },
   chipText: { ...Type.small, color: Colors.ink },

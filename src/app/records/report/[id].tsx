@@ -48,7 +48,7 @@ export default function ReportScreen() {
   }
 
   const pull = usePullRefresh(() => query.refetch());
-  if (query.isLoading) return <LoadingBlock label="Loading your report" />;
+  if (query.isLoading) return <LoadingBlock variant="screen" label="Loading your report" />;
   if (!report) {
     const missing = errorStatus(query.error) === 404;
     return (

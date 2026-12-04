@@ -86,7 +86,7 @@ export function PromoSection({ cartAmount, appliedPromo, onApply }: Props) {
               You save ₹{Math.round(appliedPromo.discountAmount)} with this coupon!
             </Text>
           </View>
-          <Pressable accessibilityRole="button" onPress={handleRemove} hitSlop={10}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Remove coupon" onPress={handleRemove} hitSlop={12}>
             <Text style={styles.removeText}>Remove</Text>
           </Pressable>
         </View>
@@ -101,7 +101,8 @@ export function PromoSection({ cartAmount, appliedPromo, onApply }: Props) {
               value={code}
               onChangeText={setCode}
             />
-            <Pressable accessibilityRole="button"
+            <Pressable
+              accessibilityRole="button"
               style={[styles.applyBtn, (!code.trim() || loading) && styles.applyBtnDisabled]}
               disabled={!code.trim() || loading}
               onPress={() => handleApply()}>
@@ -116,7 +117,8 @@ export function PromoSection({ cartAmount, appliedPromo, onApply }: Props) {
           {availablePromos.length > 0 && (
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.promoList}>
               {availablePromos.map((p) => (
-                <Pressable accessibilityRole="button"
+                <Pressable
+                  accessibilityRole="button"
                   key={p.id}
                   style={styles.couponCard}
                   onPress={() => handleApply(p.code)}>

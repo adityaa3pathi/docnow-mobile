@@ -128,7 +128,7 @@ function DoctorsScreen() {
   );
 
   const empty = (() => {
-    if (loading) return <LoadingBlock label="Loading verified doctors..." />;
+    if (loading) return <LoadingBlock variant="screen" label="Loading verified doctors..." />;
     if (failed) return <ErrorState message={friendlyError(doctors.error)} onRetry={() => void doctors.refetch()} />;
     if (!first || first.total > 0) return null;
     if (!filtered) {

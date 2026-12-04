@@ -121,9 +121,9 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 'auto', paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border },
   price: { fontSize: FontScale.title + 1, fontFamily: Fonts.bold, color: Colors.foreground },
   mrp: { fontFamily: Fonts.regular, fontSize: FontScale.caption, color: Colors.mutedForeground, textDecorationLine: 'line-through' },
-  add: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, minWidth: 72, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Radius.md, backgroundColor: Colors.primary },
+  add: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, minWidth: 72, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Radius.md, backgroundColor: Colors.primary },
   addPressed: { backgroundColor: Colors.primaryDark },
   addText: { color: Colors.primaryForeground, fontFamily: Fonts.bold, fontSize: FontScale.body - 1 },
-  added: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 36, paddingHorizontal: 12, borderRadius: Radius.md, backgroundColor: Colors.successTint },
+  added: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 12, borderRadius: Radius.md, backgroundColor: Colors.successTint },
   addedText: { color: Colors.success, fontFamily: Fonts.bold, fontSize: FontScale.body - 1 },
 });

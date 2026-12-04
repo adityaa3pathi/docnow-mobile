@@ -55,7 +55,7 @@ export default function AddressesScreen() {
             { text: 'Remove', style: 'destructive', onPress: () => remove.mutate(address.id) },
         ]);
 
-    if (list.isLoading) return <LoadingBlock label="Loading your addresses" />;
+    if (list.isLoading) return <LoadingBlock variant="screen" label="Loading your addresses" />;
     if (list.error) {
         return (
             <View style={styles.pad}>

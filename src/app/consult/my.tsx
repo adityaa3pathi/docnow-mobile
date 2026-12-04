@@ -31,7 +31,7 @@ export default function MyConsultations() {
   });
 
   const pull = usePullRefresh(() => refetch());
-  if (isLoading) return <LoadingBlock label="Loading your consultations" />;
+  if (isLoading) return <LoadingBlock variant="screen" label="Loading your consultations" />;
   if (error) {
     return (
       <View style={styles.pad}>

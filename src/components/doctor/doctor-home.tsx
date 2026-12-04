@@ -38,7 +38,7 @@ export function DoctorHome() {
   const desk = useInstantDesk();
 
   const pull = usePullRefresh(() => Promise.all([me.refetch(), next.refetch(), desk?.refresh()]));
-  if (me.isLoading) return <LoadingBlock label="Loading your doctor page" />;
+  if (me.isLoading) return <LoadingBlock variant="screen" label="Loading your doctor page" />;
   if (!me.data) {
     return <View style={styles.pad}><ErrorState message={me.error ? friendlyError(me.error) : 'We could not load your doctor page.'} onRetry={() => void me.refetch()} /></View>;
   }

@@ -26,7 +26,7 @@ export default function ReferralsScreen() {
     const centre = useQuery({ queryKey: ['account', 'referrals'], queryFn: account.referrals });
     const pull = usePullRefresh(() => centre.refetch());
 
-    if (centre.isLoading) return <LoadingBlock label="Loading your referral code" />;
+    if (centre.isLoading) return <LoadingBlock variant="screen" label="Loading your referral code" />;
     if (centre.error || !centre.data) {
         return (
             <View style={styles.pad}>

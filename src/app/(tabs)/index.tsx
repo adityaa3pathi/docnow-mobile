@@ -361,7 +361,7 @@ const styles = StyleSheet.create({
   },
   searchText: { flex: 1, fontFamily: Fonts.regular, fontSize: FontScale.body, color: Colors.mutedForeground },
   chips: { gap: 8, paddingHorizontal: 16 },
-  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.primarySubtle, backgroundColor: Colors.primaryTint },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 14, borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.primarySubtle, backgroundColor: Colors.primaryTint },
   chipPressed: { backgroundColor: Colors.primarySubtle },
   chipText: { fontSize: FontScale.caption + 1, fontFamily: Fonts.bold, color: Colors.primary },
 
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
   section: { marginTop: 24, gap: 12 },
   sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   sectionTitle: { fontSize: FontScale.title + 2, fontFamily: Fonts.bold, color: Colors.foreground },
-  sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 32 },
+  sectionAction: { flexDirection: 'row', alignItems: 'center', gap: 2, minHeight: 44 },
   sectionActionText: { fontSize: FontScale.caption + 1, fontFamily: Fonts.bold, color: Colors.primary },
   carousel: { gap: 12, paddingHorizontal: 16, paddingBottom: 6 },
   doctorList: { gap: 12, paddingHorizontal: 16 },

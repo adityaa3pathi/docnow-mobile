@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
   muted: { ...Type.caption, color: Colors.inkMuted },
   note: { ...Type.caption, color: Colors.ink },
   link: { ...Type.bodyStrong, color: Colors.primary },
-  toggle: { minHeight: 32, justifyContent: 'center', alignSelf: 'flex-start' },
+  toggle: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   list: { borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md },
   row: { paddingHorizontal: 12, paddingVertical: 6, gap: 2 },
   rowLine: { borderTopWidth: 1, borderTopColor: Colors.border },

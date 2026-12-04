@@ -40,7 +40,7 @@ function ReminderSettings() {
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  if (prefs.isLoading) return <LoadingBlock label="Loading reminder settings" />;
+  if (prefs.isLoading) return <LoadingBlock variant="screen" label="Loading reminder settings" />;
   if (!prefs.data) {
     return <ErrorState message={prefs.error ? friendlyError(prefs.error) : 'We could not load your reminder settings.'} onRetry={() => void prefs.refetch()} />;
   }

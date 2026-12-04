@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { ChevronLeft } from 'lucide-react-native';
 import React, { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -11,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/ui/pressable';
+import { LoadingBlock } from '@/components/consult/states';
 import { AddressSheet } from '@/components/tests/address-sheet';
 import { ErrorRetryState } from '@/components/tests/empty-state';
 import { PromoSection } from '@/components/tests/promo-section';
@@ -138,10 +140,7 @@ export default function TestCheckoutScreen() {
 
   if (loading) {
     return (
-      <View style={[styles.center, { paddingTop: insets.top }]}>
-        <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={styles.loadingText}>Preparing checkout...</Text>
-      </View>
+      <LoadingBlock variant="screen" safeArea label="Preparing checkout" />
     );
   }
 
@@ -150,11 +149,11 @@ export default function TestCheckoutScreen() {
     <KeyboardScreen style={[styles.container, { paddingTop: insets.top }]}>
       {/* Top Bar */}
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" onPress={() => safeBack('/(tabs)/tests')} hitSlop={10} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>‹</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={() => safeBack('/(tabs)/tests')} style={styles.backBtn}>
+          <ChevronLeft size={26} color={Colors.foreground} />
         </Pressable>
         <Text style={styles.headerTitle}>Review & Schedule Pickup</Text>
-        <View style={{ width: 36 }} />
+        <View style={{ width: 44 }} />
       </View>
 
       {loadFailed ? (
@@ -202,14 +201,16 @@ export default function TestCheckoutScreen() {
                       {selectedAddress.city} — {selectedAddress.pincode}
                     </Text>
                   </View>
-                  <Pressable accessibilityRole="button"
+                  <Pressable
+                    accessibilityRole="button"
                     onPress={() => setShowAddressSheet(true)}
                     style={styles.changeAddressBtn}>
                     <Text style={styles.changeAddressText}>Change</Text>
                   </Pressable>
                 </View>
               ) : (
-                <Pressable accessibilityRole="button"
+                <Pressable
+                  accessibilityRole="button"
                   style={styles.addAddressTrigger}
                   onPress={() => setShowAddressSheet(true)}>
                   <Text style={styles.addAddressText}>+ Select or Add Home Address</Text>
@@ -283,14 +284,15 @@ export default function TestCheckoutScreen() {
               <Text style={styles.bottomAmount}>{formatRupees(total)}</Text>
             </View>
 
-            <Pressable accessibilityRole="button"
+            <Pressable
+              accessibilityRole="button"
               style={[styles.payBtn, submitting && { opacity: 0.7 }]}
               disabled={submitting}
               onPress={handlePay}>
               {submitting ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <Text style={styles.payBtnText}>Confirm & Pay ›</Text>
+                <Text style={styles.payBtnText}>Confirm & Pay</Text>
               )}
             </Pressable>
           </View>
@@ -324,15 +326,10 @@ const styles = StyleSheet.create({
     borderBottomColor: Colors.border,
   },
   backBtn: {
-    width: 36,
-    height: 36,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  backBtnText: {
-    fontFamily: Fonts.regular, fontSize: 28,
-    color: Colors.foreground,
-    lineHeight: 32,
   },
   headerTitle: {
     fontSize: 17,
@@ -510,17 +507,5 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 15,
     fontFamily: Fonts.bold,
-  },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: Colors.background,
-    padding: 20,
-  },
-  loadingText: {
-    marginTop: 10,
-    fontFamily: Fonts.regular, fontSize: 14,
-    color: Colors.mutedForeground,
   },
 });

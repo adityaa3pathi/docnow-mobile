@@ -119,7 +119,8 @@ export default function TestsCartScreen() {
             <Text style={styles.itemPrice}>{formatRupees(item.price)}</Text>
           </View>
 
-          <Pressable accessibilityRole="button"
+          <Pressable
+            accessibilityRole="button"
             onPress={() => handleRemove(item.id)}
             disabled={isRemoving}
             style={styles.removeBtn}
@@ -134,7 +135,8 @@ export default function TestsCartScreen() {
         </View>
 
         {/* Patient Assignment Selector */}
-        <Pressable accessibilityRole="button"
+        <Pressable
+          accessibilityRole="button"
           style={styles.patientRow}
           accessibilityLabel={`Patient for ${item.testName}: ${item.patient?.name ?? 'Self'}. Change`}
           onPress={() => {
@@ -231,7 +233,8 @@ export default function TestsCartScreen() {
                   <Text style={styles.totalVal}>{formatRupees(total)}</Text>
                 </View>
 
-                <Pressable accessibilityRole="button"
+                <Pressable
+                  accessibilityRole="button"
                   style={styles.addMoreBtn}
                   onPress={() => router.push({ pathname: '/tests/explore', params: { segment: 'tests' } })}>
                   <Text style={styles.addMoreText}>+ Add More Tests</Text>
@@ -253,7 +256,8 @@ export default function TestsCartScreen() {
                 <Text style={styles.bottomTotal}>{formatRupees(total)}</Text>
               </View>
 
-              <Pressable accessibilityRole="button"
+              <Pressable
+                accessibilityRole="button"
                 style={styles.checkoutBtn}
                 onPress={() => pushOnce('/tests/checkout')}>
                 <Text style={styles.checkoutBtnText}>Select Slot & Address</Text>

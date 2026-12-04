@@ -67,7 +67,7 @@ export default function LabBookingScreen() {
         staleTime: 30_000,
     });
 
-    if (isLoading) return <LoadingBlock label="Loading this booking" />;
+    if (isLoading) return <LoadingBlock variant="screen" label="Loading this booking" />;
     if (error && !booking) {
         return (
             <View style={styles.pad}>

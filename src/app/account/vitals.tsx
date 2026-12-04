@@ -36,7 +36,7 @@ function VitalsScreen() {
   const [view, setView] = useState<Shown>('BP');
   const [refreshing, setRefreshing] = useState(false);
 
-  if (list.isLoading) return <LoadingBlock label="Loading vitals" />;
+  if (list.isLoading) return <LoadingBlock variant="screen" label="Loading vitals" />;
   if (!list.data) {
     return (
       <View style={styles.pad}>

@@ -43,7 +43,7 @@ export function FeatureGate({ features, children }: { features: FeatureKey | Fea
   const flags = useFeatures();
   const keys = Array.isArray(features) ? features : [features];
   if (keys.some((k) => flags[k])) return <>{children}</>;
-  if (!flags.ready) return <LoadingBlock label="Loading" />;
+  if (!flags.ready) return <LoadingBlock variant="screen" label="Loading" />;
   return <NotAvailable onRetry={flags.failed ? flags.refetch : undefined} />;
 }
 

@@ -44,7 +44,7 @@ export default function FamilyScreen() {
     const saved = (list.data ?? []).filter((person) => person.relation?.toLowerCase() !== 'self');
     const self = (list.data ?? []).find((person) => person.relation?.toLowerCase() === 'self');
 
-    if (list.isLoading) return <LoadingBlock label="Loading your family members" />;
+    if (list.isLoading) return <LoadingBlock variant="screen" label="Loading your family members" />;
     if (list.error) {
         return (
             <View style={styles.pad}>

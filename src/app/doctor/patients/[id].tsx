@@ -20,7 +20,7 @@ export default function DoctorPatientScreen() {
   const q = useQuery({ queryKey: ['doctor', 'patient', id], queryFn: () => doctor.patient(id!), enabled: !!id });
 
   const pull = usePullRefresh(() => q.refetch());
-  if (q.isLoading) return <LoadingBlock label="Loading patient" />;
+  if (q.isLoading) return <LoadingBlock variant="screen" label="Loading patient" />;
   if (!q.data) {
     return (
       <View style={styles.pad}>

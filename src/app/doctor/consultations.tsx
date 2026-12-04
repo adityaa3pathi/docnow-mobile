@@ -23,7 +23,7 @@ function List({ scope, filters }: { scope: Scope; filters: HistoryFilters }) {
   if (upsideDown) {
     return <View style={styles.pad}><Notice tone="error">The From date must be on or before the To date.</Notice></View>;
   }
-  if (q.isLoading) return <LoadingBlock label="Loading consultations" />;
+  if (q.isLoading) return <LoadingBlock variant="screen" label="Loading consultations" />;
   if (q.error && q.items.length === 0) {
     return <View style={styles.pad}><ErrorState message={friendlyError(q.error)} onRetry={() => void q.refetch()} /></View>;
   }
@@ -182,10 +182,10 @@ const styles = StyleSheet.create({
   filters: { gap: 10, paddingHorizontal: 16, paddingTop: 12 },
   searchRow: { flexDirection: 'row', alignItems: 'center' },
   search: { flex: 1, minHeight: 44, borderWidth: 1, borderColor: Colors.border, borderRadius: Radius.md, paddingHorizontal: 12, paddingRight: 40, fontFamily: Fonts.regular, fontSize: 15, color: Colors.foreground, backgroundColor: Colors.card },
-  clear: { position: 'absolute', right: 4, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  clear: { position: 'absolute', right: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   clearText: { fontFamily: Fonts.regular, fontSize: 16, color: Colors.mutedForeground },
   presets: { gap: 8 },
-  preset: { minHeight: 36, paddingHorizontal: 12, justifyContent: 'center', borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.card },
+  preset: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', borderRadius: Radius.full, borderWidth: 1, borderColor: Colors.border, backgroundColor: Colors.card },
   presetOn: { backgroundColor: Colors.primary, borderColor: Colors.primary },
   presetText: { fontSize: 13, fontFamily: Fonts.semibold, color: Colors.foreground },
   presetTextOn: { color: Colors.primaryForeground },

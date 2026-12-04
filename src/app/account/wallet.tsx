@@ -19,7 +19,7 @@ export default function WalletScreen() {
     const wallet = useQuery({ queryKey: ['account', 'wallet'], queryFn: account.wallet });
     const pull = usePullRefresh(() => wallet.refetch());
 
-    if (wallet.isLoading) return <LoadingBlock label="Loading your wallet" />;
+    if (wallet.isLoading) return <LoadingBlock variant="screen" label="Loading your wallet" />;
     if (wallet.error) {
         return (
             <View style={styles.pad}>

@@ -2,7 +2,6 @@ import { useFocusEffect } from 'expo-router';
 import { CalendarDays, ChevronRight, FileText, FlaskConical, Stethoscope } from 'lucide-react-native';
 import React, { useCallback, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   StyleSheet,
   Text,
@@ -11,6 +10,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/ui/pressable';
+import { LoadingBlock } from '@/components/consult/states';
 import { Colors, Radius, Fonts } from '@/constants/theme';
 import { consult } from '@/lib/consult/api';
 import { formatPaise, formatRupees } from '@/lib/consult/format';
@@ -106,10 +106,7 @@ export default function HealthScreen() {
       ) : null}
 
       {loading ? (
-        <View style={styles.centerBox}>
-          <ActivityIndicator size="large" color={Colors.primary} />
-          <Text style={styles.loadingText}>Loading health records...</Text>
-        </View>
+        <LoadingBlock variant="screen" label="Loading health records" />
       ) : tab === 'consultations' ? (
         consultations.length === 0 ? (
           <View style={styles.emptyBox}>
@@ -404,17 +401,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontFamily: Fonts.bold,
     color: Colors.primary,
-  },
-  centerBox: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 30,
-  },
-  loadingText: {
-    marginTop: 10,
-    fontFamily: Fonts.regular, fontSize: 14,
-    color: Colors.mutedForeground,
   },
   emptyBox: {
     flex: 1,

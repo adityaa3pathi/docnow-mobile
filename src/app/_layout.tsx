@@ -20,6 +20,7 @@ import { LocationProvider } from '@/lib/location/context';
 import { connectQueryManagers, createQueryClient } from '@/lib/query-client';
 import { initReporting, setReportUser } from '@/lib/report';
 import { CartProvider } from '@/lib/tests/cart-context';
+import { OfflineBanner } from '@/components/ui/offline-banner';
 import { Fonts } from '@/constants/theme';
 
 // Before anything renders, so a crash on the first screen is reported too. Without
@@ -99,6 +100,7 @@ function Routes() {
         <Stack.Screen name="call/[token]" />
       </Stack>
       </ConsultAppWide>
+      {user ? <OfflineBanner /> : null}
       <NotificationToast toast={notifications.toast} onOpen={notifications.openToast} onDismiss={notifications.dismissToast} />
     </>
   );

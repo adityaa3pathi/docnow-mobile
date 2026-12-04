@@ -26,7 +26,7 @@ function HealthDetailsScreen() {
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [savedFor, setSavedFor] = useState<string | null>(null);
 
-  if (list.isLoading) return <LoadingBlock label="Loading health details" />;
+  if (list.isLoading) return <LoadingBlock variant="screen" label="Loading health details" />;
   if (!list.data) {
     return (
       <View style={styles.pad}>

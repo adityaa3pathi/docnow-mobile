@@ -123,7 +123,8 @@ export default function TestDetailScreen() {
         <Text style={styles.headerTitle} numberOfLines={1}>
           {item.name}
         </Text>
-        <Pressable accessibilityRole="button"
+        <Pressable
+          accessibilityRole="button"
           onPress={() => router.push('/(tabs)/tests')}
           style={styles.cartIconBox}
           accessibilityLabel={cartCount > 0 ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'Cart'}>
@@ -242,7 +243,8 @@ export default function TestDetailScreen() {
 
         {count > 0 ? (
           <View style={styles.actionButtonGroup}>
-            <Pressable accessibilityRole="button"
+            <Pressable
+              accessibilityRole="button"
               style={[styles.addFamilyBtn, adding && { opacity: 0.7 }]}
               disabled={adding}
               accessibilityLabel={`Add ${item.name} for a family member`}
@@ -255,7 +257,8 @@ export default function TestDetailScreen() {
               )}
             </Pressable>
 
-            <Pressable accessibilityRole="button"
+            <Pressable
+              accessibilityRole="button"
               style={styles.goToCartBtn}
               onPress={() => router.push('/(tabs)/tests')}>
               <Text style={styles.goToCartBtnText}>Go to Cart{count > 1 ? ` (${count})` : ''}</Text>
@@ -263,7 +266,8 @@ export default function TestDetailScreen() {
             </Pressable>
           </View>
         ) : (
-          <Pressable accessibilityRole="button"
+          <Pressable
+            accessibilityRole="button"
             style={[styles.actionBtn, adding && { opacity: 0.7 }]}
             disabled={adding}
             onPress={handleAddToCart}>
