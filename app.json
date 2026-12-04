@@ -114,6 +114,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "6d10f21c-32f5-4ac3-9804-83c0bbb9a7eb"
+      }
+    },
+    "owner": "adityantriks-team"
   }
 }

@@ -32,6 +32,12 @@ npm test
 
 Each build only receives over-the-air updates published to its own channel.
 
+### EAS project
+
+The app is the EAS project [@adityantriks-team/docnow-mobile](https://expo.dev/accounts/adityantriks-team/projects/docnow-mobile) (`extra.eas.projectId` and `owner` in `app.json`). It gives builds their push token and update URL.
+
+If `eas` fails with "Node.js is not compiled with TypeScript support" (Ubuntu's packaged Node), run it as `NODE_OPTIONS=--no-experimental-strip-types npx eas-cli@latest <command>`.
+
 ### Environment variables
 
 Builds read their settings from EAS environment variables, one set per environment (`development`, `preview`, `production`); `eas.json` picks the environment for each profile. Set them with `eas env:create` or on expo.dev.
