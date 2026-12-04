@@ -20,7 +20,15 @@ export {
 } from './address';
 export type { PickedPlace, PlaceParts, Serviceable } from './address';
 export { addresses, checkoutSlots, initiateErrorBody, location, offers, payments, profile } from './api';
-export { attemptName, checkoutAttemptKey, forgetCheckoutAttempts, orderFingerprint, type OrderContents } from './attempt';
+export {
+    attemptName,
+    checkoutAttemptKey,
+    forgetCheckoutAttempts,
+    isSpentKeyError,
+    orderFingerprint,
+    sendWithCheckoutKey,
+    type OrderContents,
+} from './attempt';
 export {
     checkoutHint,
     checkoutReady,

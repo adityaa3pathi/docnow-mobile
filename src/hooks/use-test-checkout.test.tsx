@@ -111,4 +111,52 @@ describe('useTestCheckout idempotency', () => {
     expect(openCheckout).not.toHaveBeenCalled();
     expect(storage.size).toBe(0);
   });
+
+  describe('when the server says the key is spent (409)', () => {
+    const refused = (code: string, error = 'That checkout attempt has ended. Please try again.') =>
+      Object.assign(new Error('Request failed with status code 409'), { isAxiosError: true, response: { status: 409, data: { code, error } } });
+
+    function initiateAnswers(...answers: (Error | null)[]) {
+      post.mockImplementation(async (url: string) => {
+        if (url === '/api/payments/validate') return { data: { valid: true, unavailable: [] } };
+        if (url === '/api/payments/verify') return { data: { success: true, bookingId: 'bk-9', status: 'CONFIRMED' } };
+        const answer = answers.shift();
+        if (answer) throw answer;
+        return { data: { bookingId: 'bk-9', razorpayOrderId: 'order_9', keyId: 'rzp_key', amount: 49900 } };
+      });
+    }
+
+    it.each(['IDEMPOTENCY_KEY_ENDED', 'IDEMPOTENCY_KEY_REUSED'])('%s: retries once with a fresh key and books', async (code) => {
+      // An earlier attempt with this order left a key behind whose booking then failed.
+      vi.mocked(openCheckout).mockResolvedValue(paid as never);
+      initiateAnswers(refused(code));
+      const { result } = await renderHook(() => useTestCheckout(), Wrapper);
+      expect(await result.current.startCheckout(args)).toEqual({ success: true, bookingId: 'bk-9' });
+      const [spent, fresh] = keysSent();
+      expect(fresh).toMatch(/^k_/);
+      expect(fresh).not.toBe(spent);
+      expect(Alert.alert).not.toHaveBeenCalled();
+    });
+
+    it('does not loop: a second refusal is shown', async () => {
+      initiateAnswers(refused('IDEMPOTENCY_KEY_ENDED'), refused('IDEMPOTENCY_KEY_ENDED'));
+      const { result } = await renderHook(() => useTestCheckout(), Wrapper);
+      expect((await result.current.startCheckout(args)).success).toBe(false);
+      expect(keysSent()).toHaveLength(2);
+      expect(Alert.alert).toHaveBeenCalledWith('Checkout Error', 'That checkout attempt has ended. Please try again.');
+    });
+
+    it('keeps the key while the first request is still running, and shows the server\'s message', async () => {
+      initiateAnswers(refused('IDEMPOTENCY_IN_PROGRESS', 'Your booking is still being set up. Please try again in a moment.'));
+      vi.mocked(openCheckout).mockResolvedValue({ kind: 'dismissed' } as never);
+      const { result } = await renderHook(() => useTestCheckout(), Wrapper);
+      expect((await result.current.startCheckout(args)).success).toBe(false);
+      expect(keysSent()).toHaveLength(1);
+      expect(Alert.alert).toHaveBeenCalledWith('Checkout Error', 'Your booking is still being set up. Please try again in a moment.');
+      // Trying again moments later uses the same key, so it gets that booking rather than a second one.
+      await result.current.startCheckout(args);
+      const [first, again] = keysSent();
+      expect(again).toBe(first);
+    });
+  });
 });

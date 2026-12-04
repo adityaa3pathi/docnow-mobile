@@ -1,6 +1,15 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
-import { attemptName, checkoutAttemptKey, forgetCheckoutAttempts, orderFingerprint, type ListingStore, type OrderContents } from './attempt';
+import {
+    attemptName,
+    checkoutAttemptKey,
+    forgetCheckoutAttempts,
+    isSpentKeyError,
+    orderFingerprint,
+    sendWithCheckoutKey,
+    type ListingStore,
+    type OrderContents,
+} from './attempt';
 
 function store(initial: Record<string, string> = {}): ListingStore & { map: Record<string, string> } {
     const map = { ...initial };
@@ -120,5 +129,56 @@ describe('forgetCheckoutAttempts', () => {
 
     it('does not throw when storage fails', async () => {
         await expect(forgetCheckoutAttempts('cart_1', broken)).resolves.toBeUndefined();
+    });
+});
+
+const refusal = (status: number, code?: string) => ({ response: { status, data: code ? { code } : {} } });
+
+describe('isSpentKeyError', () => {
+    it('is true only for a 409 saying the key ended or was used for another order', () => {
+        expect(isSpentKeyError(refusal(409, 'IDEMPOTENCY_KEY_ENDED'))).toBe(true);
+        expect(isSpentKeyError(refusal(409, 'IDEMPOTENCY_KEY_REUSED'))).toBe(true);
+        expect(isSpentKeyError(refusal(409, 'IDEMPOTENCY_IN_PROGRESS'))).toBe(false);
+        expect(isSpentKeyError(refusal(409, 'SLOT_TAKEN'))).toBe(false);
+        expect(isSpentKeyError(refusal(400, 'IDEMPOTENCY_KEY_ENDED'))).toBe(false);
+        expect(isSpentKeyError(refusal(409))).toBe(false);
+        expect(isSpentKeyError(new Error('Network Error'))).toBe(false);
+        expect(isSpentKeyError(null)).toBe(false);
+    });
+});
+
+describe('sendWithCheckoutKey', () => {
+    it('forgets the spent key and sends once more with a fresh one', async () => {
+        const kept = store();
+        let made = 0;
+        const keyFor = () => checkoutAttemptKey('cart_1', 'stm_9', ORDER, kept, () => `id${++made}`);
+        const sent: string[] = [];
+        const reply = await sendWithCheckoutKey(keyFor, () => forgetCheckoutAttempts('cart_1', kept), async (key) => {
+            sent.push(key);
+            if (sent.length === 1) throw refusal(409, 'IDEMPOTENCY_KEY_ENDED');
+            return 'booked';
+        });
+        expect(reply).toBe('booked');
+        expect(sent).toEqual(['k_id1', 'k_id2']);
+        // The fresh key is the one kept for this order now.
+        expect(await keyFor()).toBe('k_id2');
+    });
+
+    it('passes any other error straight through, keeping the key', async () => {
+        const forget = vi.fn(async () => {});
+        const send = vi.fn(async () => {
+            throw refusal(409, 'IDEMPOTENCY_IN_PROGRESS');
+        });
+        await expect(sendWithCheckoutKey(async () => 'k_1', forget, send)).rejects.toEqual(refusal(409, 'IDEMPOTENCY_IN_PROGRESS'));
+        expect(send).toHaveBeenCalledTimes(1);
+        expect(forget).not.toHaveBeenCalled();
+    });
+
+    it('tries a fresh key once only', async () => {
+        const send = vi.fn(async () => {
+            throw refusal(409, 'IDEMPOTENCY_KEY_REUSED');
+        });
+        await expect(sendWithCheckoutKey(async () => 'k_1', async () => {}, send)).rejects.toEqual(refusal(409, 'IDEMPOTENCY_KEY_REUSED'));
+        expect(send).toHaveBeenCalledTimes(2);
     });
 });

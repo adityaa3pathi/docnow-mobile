@@ -36,6 +36,7 @@ import {
     orderTotals,
     paymentOutcomeMessage,
     payments,
+    sendWithCheckoutKey,
     unavailableCodes,
     unavailableMessage,
     verifiedOutcome,
@@ -187,9 +188,15 @@ export default function CartScreen() {
                 billingPatientId,
                 paymentMethod: payOnCollectionOffered ? method : 'ONLINE',
             };
-            // Same order on a retry: same key, same booking. A changed order gets a new key.
-            const key = await keyForCheckout(cart.id, slotId, { ...order, items });
-            const reply = await payments.initiate(initiateBody({ slotId, slotLabel: hold.slot.label, ...order }), key);
+            // Same order on a retry: same key, same booking. A changed order gets a new key, and so
+            // does one whose earlier booking ended (the server says so with a 409).
+            const cartId = cart.id;
+            const slotLabel = hold.slot.label;
+            const reply = await sendWithCheckoutKey(
+                () => keyForCheckout(cartId, slotId, { ...order, items }),
+                () => forgetCheckoutKeys(cartId),
+                (key) => payments.initiate(initiateBody({ slotId, slotLabel, ...order }), key),
+            );
 
             const step = nextStep(reply);
             if (step.kind === 'unexpected') {

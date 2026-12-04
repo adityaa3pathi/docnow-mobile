@@ -103,3 +103,35 @@ export async function forgetCheckoutAttempts(cartId: string, store: ListingStore
         }),
     );
 }
+
+/**
+ * The server's answers for a key that can no longer place this order: its booking ended (payment
+ * failed, cancelled, expired, refunded), or the key was used for a different order. A fresh key
+ * fixes both. IDEMPOTENCY_IN_PROGRESS is not one of them: the first request is still running, and
+ * a new key would make a second booking.
+ */
+const SPENT_KEY_CODES = new Set(['IDEMPOTENCY_KEY_ENDED', 'IDEMPOTENCY_KEY_REUSED']);
+
+export function isSpentKeyError(error: unknown): boolean {
+    const response = (error as { response?: { status?: number; data?: { code?: unknown } } } | null)?.response;
+    const code = response?.data?.code;
+    return response?.status === 409 && typeof code === 'string' && SPENT_KEY_CODES.has(code);
+}
+
+/**
+ * Sends the order with its key. If the server says the key is spent, forgets the cart's keys and
+ * sends once more with a fresh one; any other error, or a second refusal, goes to the caller.
+ */
+export async function sendWithCheckoutKey<T>(
+    keyFor: () => Promise<string>,
+    forgetKeys: () => Promise<void>,
+    send: (key: string) => Promise<T>,
+): Promise<T> {
+    try {
+        return await send(await keyFor());
+    } catch (error) {
+        if (!isSpentKeyError(error)) throw error;
+        await forgetKeys();
+        return send(await keyFor());
+    }
+}
