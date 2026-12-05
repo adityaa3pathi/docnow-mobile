@@ -84,11 +84,12 @@ describe('pin card text', () => {
     expect(splitPlace('')).toEqual({ title: '', detail: '' });
   });
 
-  it('only a served spot can be confirmed', async () => {
+  it('a turned-down spot is never confirmable; one we could not name or check is', async () => {
     const { canConfirm, serviceLine } = await import('@/lib/checkout/pin');
     const place = { formattedAddress: 'X', city: 'Y', pincode: '122003' };
-    expect(canConfirm({ phase: 'named', place, service: 'yes' })).toBe(true);
-    for (const service of ['no', 'no-pincode', 'error'] as const) expect(canConfirm({ phase: 'named', place, service })).toBe(false);
+    expect(canConfirm({ phase: 'named', place, service: 'no' })).toBe(false);
+    for (const service of ['yes', 'no-pincode', 'error'] as const) expect(canConfirm({ phase: 'named', place, service })).toBe(true);
+    expect(canConfirm({ phase: 'unnamed' })).toBe(true);
     expect(canConfirm({ phase: 'loading' })).toBe(false);
     expect(canConfirm({ phase: 'offline' })).toBe(false);
     expect(serviceLine({ phase: 'named', place, service: 'yes' })).toMatchObject({ tone: 'ok', text: 'Home collection available' });
@@ -197,14 +198,52 @@ describe('LocationPickerScreen', () => {
     expect(disabled(confirmButton())).toBe(true);
   });
 
-  it('a failed check offers Try again, which asks again', async () => {
+  it('a failed check offers Try again (and still lets you confirm), which asks again', async () => {
     api.serviceability.mockRejectedValueOnce(new Error('500'));
     await open();
     await settle();
     expect(text()).toContain('We could not check this area.');
-    expect(disabled(confirmButton())).toBe(true);
+    expect(disabled(confirmButton())).toBe(false);
     await act(async () => byLabel('Try again')!.click());
     await settle();
+    expect(text()).toContain('Home collection available');
+  });
+
+  it('no pincode here: says it can be added next, and Confirm hands over the place without one', async () => {
+    api.reverse.mockResolvedValue({ formattedAddress: 'Somewhere, Gurugram', city: 'Gurugram', pincode: null });
+    phone.reverseGeocodeAsync.mockResolvedValue([]);
+    const { asked } = await open();
+    await settle();
+    expect(text()).toContain('You can add it on the next step');
+    expect(api.serviceability).not.toHaveBeenCalled();
+    await act(async () => confirmButton().click());
+    await expect(asked).resolves.toMatchObject({ place: { city: 'Gurugram', pincode: '' } });
+  });
+
+  it('a search pick names the spot once, and its glide does not ask again', async () => {
+    api.search.mockResolvedValue([{ placeId: 'p1', title: 'Green Valley', subtitle: 'Sector 45, Gurugram' }]);
+    api.place.mockResolvedValue({ latitude: 28.5, longitude: 77.1, formattedAddress: 'Green Valley, Sector 45, Gurugram', city: 'Gurugram', pincode: '122003' });
+    await open();
+    await settle();
+    api.reverse.mockClear();
+    api.serviceability.mockClear();
+    const input = byLabel('Search for your address') as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'green valley');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await wait(400);
+    await flush();
+    await act(async () => byLabel('Green Valley, Sector 45, Gurugram')!.click());
+    await flush();
+    expect(map.animateToRegion).toHaveBeenCalledWith(expect.objectContaining({ latitude: 28.5, longitude: 77.1 }), expect.any(Number));
+    // The glide: starts, then rests on the pick.
+    await act(async () => map.props!.onRegionChange());
+    await act(async () => map.props!.onRegionChangeComplete({ latitude: 28.5, longitude: 77.1 }));
+    await settle();
+    expect(api.reverse).not.toHaveBeenCalled();
+    expect(api.serviceability).toHaveBeenCalledTimes(1);
+    expect(text()).toContain('Green Valley');
     expect(text()).toContain('Home collection available');
   });
 
@@ -288,6 +327,24 @@ describe('checkout AddressSheet', () => {
     expect((byLabel('Pincode') as HTMLInputElement).value).toBe('122003');
     expect((byLabel('City') as HTMLInputElement).value).toBe('Gurugram');
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('editing: the new spot replaces the old city, and a double tap on Change opens one map', async () => {
+    const { AddressSheet } = await import('@/components/checkout/address-sheet');
+    const { finishPick } = await import('@/lib/checkout/pick-request');
+    const old = { id: 'a1', line1: 'Flat 1', city: 'Jaipur', pincode: '302021', lat: '26.9', long: '75.8' };
+    await render(<AddressSheet address={old as never} onClose={vi.fn()} onSaved={vi.fn()} />);
+    await flush();
+    await act(async () => finishPick({ ...home, place: { formattedAddress: 'Somewhere', city: '', pincode: '' } }));
+    await flush();
+    expect((byLabel('City') as HTMLInputElement).value).toBe('');
+    expect((byLabel('Pincode') as HTMLInputElement).value).toBe('');
+    nav.push.mockClear();
+    await act(async () => {
+      byLabel('Change the location')!.click();
+      byLabel('Change the location')!.click();
+    });
+    expect(nav.push).toHaveBeenCalledTimes(1);
   });
 
   it('backing out of the map closes the sheet', async () => {

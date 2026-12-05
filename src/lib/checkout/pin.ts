@@ -17,9 +17,13 @@ export type PinLookup =
 
 export const PIN_LOADING: PinLookup = { phase: 'loading' };
 
-/** Only a spot the lab partner serves can be confirmed. */
+/**
+ * A spot the lab partner turned down can't be confirmed. One we couldn't name or check can: the
+ * pincode is then typed on the next step, and checkout checks the area again before payment.
+ */
 export function canConfirm(lookup: PinLookup): boolean {
-    return lookup.phase === 'named' && lookup.service === 'yes';
+    if (lookup.phase === 'unnamed') return true;
+    return lookup.phase === 'named' && lookup.service !== 'no';
 }
 
 export interface ServiceLine {
@@ -31,7 +35,7 @@ export interface ServiceLine {
 
 export function serviceLine(lookup: PinLookup): ServiceLine | null {
     if (lookup.phase === 'offline') return { tone: 'muted', text: 'You are offline. Connect to the internet to check this spot.' };
-    if (lookup.phase === 'unnamed') return { tone: 'muted', text: 'We could not find an address here. Move the pin a little.', retry: true };
+    if (lookup.phase === 'unnamed') return { tone: 'muted', text: 'We could not name this spot. Move the pin a little, or confirm and add the address next.', retry: true };
     if (lookup.phase !== 'named') return null;
     switch (lookup.service) {
         case 'yes':
@@ -39,9 +43,9 @@ export function serviceLine(lookup: PinLookup): ServiceLine | null {
         case 'no':
             return { tone: 'bad', text: "We don't collect here yet" };
         case 'no-pincode':
-            return { tone: 'muted', text: 'We could not find the pincode here. Move the pin a little.' };
+            return { tone: 'muted', text: 'We could not find the pincode here. You can add it on the next step.' };
         case 'error':
-            return { tone: 'muted', text: 'We could not check this area.', retry: true };
+            return { tone: 'muted', text: 'We could not check this area. We will check again before you pay.', retry: true };
     }
 }
 

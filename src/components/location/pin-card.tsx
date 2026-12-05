@@ -8,13 +8,15 @@ import { canConfirm, serviceLine, splitPlace, type PinLookup } from '@/lib/check
 
 interface Props {
     lookup: PinLookup;
+    /** Still finding the phone: the spot is about to move, so it can't be confirmed yet. */
+    finding?: boolean;
     onConfirm: () => void;
     onRetry: () => void;
     bottomInset: number;
 }
 
 /** The card under the map: the pinned spot's name and address, whether we collect there, and Confirm. */
-export function PinCard({ lookup, onConfirm, onRetry, bottomInset }: Props) {
+export function PinCard({ lookup, finding = false, onConfirm, onRetry, bottomInset }: Props) {
     const line = serviceLine(lookup);
     const named = lookup.phase === 'named' ? splitPlace(lookup.place.formattedAddress) : null;
     const title = named?.title || (lookup.phase === 'named' ? lookup.place.city : '');
@@ -43,7 +45,7 @@ export function PinCard({ lookup, onConfirm, onRetry, bottomInset }: Props) {
                     </View>
                 </View>
             )}
-            <ActionButton label="Confirm location" disabled={!canConfirm(lookup)} onPress={onConfirm} />
+            <ActionButton label="Confirm location" disabled={finding || !canConfirm(lookup)} onPress={onConfirm} />
         </View>
     );
 }

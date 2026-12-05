@@ -38,19 +38,23 @@ export async function turnOnGps(): Promise<boolean> {
 
 /**
  * Names the pinned point: Google through the server first (like the website), the phone's own
- * geocoder when that fails or finds nothing. Null means the person types the pincode.
+ * geocoder when that has no pincode. Null (or an empty pincode) means the person types it.
  */
 export async function describePosition(position: Position): Promise<PickedPlace | null> {
+    let google: PickedPlace | null = null;
     try {
-        const place = placeFromServer(await location.reverse(position.latitude, position.longitude));
-        if (place?.pincode) return place;
+        google = placeFromServer(await location.reverse(position.latitude, position.longitude));
+        if (google?.pincode) return google;
     } catch {
         // Offline, rate-limited or nothing there: try the phone.
     }
     try {
-        const [place] = await Location.reverseGeocodeAsync(position);
-        return place ? formatPlace(place) : null;
+        const [found] = await Location.reverseGeocodeAsync(position);
+        const phone = found ? formatPlace(found) : null;
+        if (phone?.pincode) return phone;
+        // Neither has a pincode: Google's name is still the better one to show.
+        return google ?? phone;
     } catch {
-        return null;
+        return google;
     }
 }

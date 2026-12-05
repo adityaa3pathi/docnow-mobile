@@ -16,7 +16,9 @@ interface Props {
     showsUser?: boolean;
 }
 
-const SAME = 1e-6;
+const SAME = 1e-5;
+/** Android's first-layout settle lands near, not exactly on, the initial region. */
+const FIRST = 1e-4;
 const same = (a: Point, b: Point) => Math.abs(a.latitude - b.latitude) < SAME && Math.abs(a.longitude - b.longitude) < SAME;
 
 /**
@@ -27,6 +29,7 @@ export function FullMap({ centre, onMoveStart, onMoveEnd, showsUser = false }: P
     const map = useRef<MapView | null>(null);
     const shown = useRef<Point>(centre);
     const moving = useRef(false);
+    const laidOut = useRef(false);
 
     useEffect(() => {
         if (same(shown.current, centre)) return;
@@ -44,8 +47,14 @@ export function FullMap({ centre, onMoveStart, onMoveEnd, showsUser = false }: P
         const point = { latitude: region.latitude, longitude: region.longitude };
         const wasMoving = moving.current;
         moving.current = false;
-        // Android reports the first layout as a move; ignore it unless a move had started.
-        if (!wasMoving && same(shown.current, point)) return;
+        // Android reports the first layout as a move: ignore it when it stays (about) where we put the map.
+        const first = !laidOut.current;
+        laidOut.current = true;
+        const close = Math.abs(shown.current.latitude - point.latitude) < FIRST && Math.abs(shown.current.longitude - point.longitude) < FIRST;
+        if ((first && close) || (!wasMoving && same(shown.current, point))) {
+            if (wasMoving) onMoveEnd(shown.current);
+            return;
+        }
         shown.current = point;
         onMoveEnd(point);
     }

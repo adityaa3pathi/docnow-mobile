@@ -3,7 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { onlineManager } from '@tanstack/react-query';
 import { ArrowLeft, LocateFixed } from 'lucide-react-native';
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PlaceSearch, type FoundPlace } from '@/components/checkout/place-search';
@@ -41,21 +41,31 @@ export function LocationPickerScreen() {
     const [located, setLocated] = useState(false);
     const online = useSyncExternalStore(subscribeOnline, isOnline);
     const { lookup, lookAt, hold, retry } = usePinPlace();
-    const pinned = useRef<Point>(centre);
+    // Where the pin is now (the map's resting point); centre is only where we last sent the map.
+    const [here, setHere] = useState<Point>(centre);
     const expected = useRef<{ point: Point; known?: PickedPlace | null } | null>(null);
     const toSettings = useRef(false);
+    const finding = useRef(false);
+    const alive = useRef(false);
 
-    /** Moves the map ourselves (locate me, a search pick). The glide's own end then reuses the name. */
+    /**
+     * Moves the map ourselves (locate me, a search pick) and names the spot once. The glide that
+     * follows doesn't name it again; when the map is already there no glide happens at all.
+     */
     function moveTo(point: Point, known?: PickedPlace | null) {
-        expected.current = { point, known };
-        pinned.current = point;
+        expected.current = near(here, point) ? null : { point, known };
+        setHere(point);
         setCentre(point);
         lookAt(point, known);
     }
 
     async function locate(opening = false) {
+        if (finding.current) return;
+        finding.current = true;
         setLocating(true);
         const result = await currentPosition();
+        finding.current = false;
+        if (!alive.current) return;
         setLocating(false);
         if (result.kind === 'position') {
             setProblem(null);
@@ -65,11 +75,15 @@ export function LocationPickerScreen() {
         }
         setProblem(result);
         // Nothing to show yet: name the fallback spot so the card isn't stuck loading.
-        if (opening) lookAt(pinned.current);
+        if (opening) lookAt(here);
     }
 
     async function ask() {
-        if (problem?.kind === 'gps-off' && !(await turnOnGps())) return;
+        if (problem?.kind === 'gps-off') {
+            // iOS has no "turn on location" dialog: Settings is the only way.
+            if (Platform.OS === 'ios') return openSettings();
+            if (!(await turnOnGps())) return;
+        }
         void locate();
     }
 
@@ -107,7 +121,6 @@ export function LocationPickerScreen() {
 
     // Leaving without confirming answers the opener with null. Deferred, so React's dev-mode
     // unmount-remount check doesn't cancel the request.
-    const alive = useRef(false);
     useEffect(() => {
         alive.current = true;
         return () => {
@@ -120,15 +133,17 @@ export function LocationPickerScreen() {
 
     function moveStart() {
         setLifted(true);
-        hold();
+        // Our own glide keeps the lookup moveTo started; a finger drag drops it.
+        if (!expected.current) hold();
     }
 
     function moveEnd(point: Point) {
         setLifted(false);
-        pinned.current = point;
+        setHere(point);
         const glide = expected.current;
         expected.current = null;
-        lookAt(point, glide && near(glide.point, point) ? glide.known : null);
+        if (glide && near(glide.point, point)) return;
+        lookAt(point);
     }
 
     function found(place: FoundPlace) {
@@ -136,9 +151,10 @@ export function LocationPickerScreen() {
     }
 
     function confirm() {
-        if (lookup.phase !== 'named' || !canConfirm(lookup)) return;
+        if (locating || !canConfirm(lookup)) return;
+        const place = lookup.phase === 'named' ? lookup.place : { formattedAddress: '', city: '', pincode: '' };
         // Only answer the request this screen was opened for (none if reached by a stale link).
-        if (request && request === openPick()) finishPick({ ...pinned.current, place: lookup.place });
+        if (request && request === openPick()) finishPick({ ...here, place });
         router.back();
     }
 
@@ -162,7 +178,7 @@ export function LocationPickerScreen() {
                             <ArrowLeft size={22} color={Colors.ink} />
                         </Pressable>
                         <View style={styles.search}>
-                            <PlaceSearch near={centre} onPick={found} />
+                            <PlaceSearch near={here} onPick={found} />
                         </View>
                     </View>
                     {shownProblem ? <MapNotice problem={shownProblem} onAsk={() => void ask()} onOpenSettings={openSettings} /> : null}
@@ -178,7 +194,7 @@ export function LocationPickerScreen() {
                     {locating ? <ActivityIndicator color={Colors.primary} /> : <LocateFixed size={22} color={Colors.primary} />}
                 </Pressable>
             </View>
-            <PinCard lookup={lookup} onConfirm={confirm} onRetry={retry} bottomInset={insets.bottom} />
+            <PinCard lookup={lookup} finding={locating} onConfirm={confirm} onRetry={retry} bottomInset={insets.bottom} />
         </View>
     );
 }

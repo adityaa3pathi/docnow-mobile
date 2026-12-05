@@ -35,16 +35,25 @@ export function AddressSheet({ address, onClose, onSaved }: Props) {
     const [line1, setLine1] = useState(address?.line1 ?? '');
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
+    const [pincodeFound, setPincodeFound] = useState(false);
+    const picking = useRef(false);
 
     /** Opens the map; a confirmed spot fills the form, backing out leaves things as they were. */
     async function chooseSpot(from: Point | null) {
+        // A double tap would open two maps and show this sheet over the second one.
+        if (picking.current) return null;
+        picking.current = true;
         setStep('picking');
         const spot = await pickLocation({ point: from });
+        picking.current = false;
         if (!spot) return false;
         setCentre({ latitude: spot.latitude, longitude: spot.longitude });
         setPicked(spot.place.formattedAddress);
-        if (spot.place.city) setCity(spot.place.city);
-        if (spot.place.pincode) setPincode(spot.place.pincode);
+        // The new spot's own city and pincode, never the old address's. A pincode the map found
+        // was checked with the lab partner, so it stays as found.
+        setCity(spot.place.city);
+        setPincode(spot.place.pincode);
+        setPincodeFound(Boolean(spot.place.pincode));
         setError('');
         setStep('details');
         return true;
@@ -52,7 +61,7 @@ export function AddressSheet({ address, onClose, onSaved }: Props) {
 
     const opened = useRef(false);
     const openMap = useEffectEvent(async () => {
-        if (!(await chooseSpot(hasCoords(address) ? centreFor(address) : null))) onClose();
+        if ((await chooseSpot(hasCoords(address) ? centreFor(address) : null)) === false) onClose();
     });
     useEffect(() => {
         // Once per mount: React's dev-mode double effect must not open the map twice.
@@ -125,6 +134,7 @@ export function AddressSheet({ address, onClose, onSaved }: Props) {
                             style={styles.input}
                             value={pincode}
                             onChangeText={(text) => setPincode(text.replace(/[^0-9]/g, ''))}
+                            editable={!pincodeFound}
                             keyboardType="number-pad"
                             maxLength={PINCODE_LENGTH}
                             placeholder="6-digit pincode"
@@ -136,7 +146,7 @@ export function AddressSheet({ address, onClose, onSaved }: Props) {
                         <Pressable
                             style={styles.secondary}
                             onPress={async () => {
-                                if (!(await chooseSpot(centre))) setStep('details');
+                                if ((await chooseSpot(centre)) === false) setStep('details');
                             }}
                             disabled={saving}
                             accessibilityRole="button"
