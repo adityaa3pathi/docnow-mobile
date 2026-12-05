@@ -26,15 +26,18 @@ export function Field({ label, hint, style, ...input }: FieldProps) {
   );
 }
 
-/** A password box with its own show and hide button, like the eye on the website. */
+/**
+ * A password box with its own show and hide button inside it at the right, like the eye on the
+ * website, so it lines up with the full-width boxes above and below.
+ */
 export function PasswordField({ label, hint, ...input }: FieldProps) {
   const [shown, setShown] = useState(false);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <View style={styles.row}>
+      <View style={styles.passwordBox}>
         <TextInput
-          style={[styles.input, styles.grow]}
+          style={[styles.input, styles.passwordInput]}
           placeholderTextColor={Colors.inkSubtle}
           secureTextEntry={!shown}
           autoCapitalize="none"
@@ -47,6 +50,7 @@ export function PasswordField({ label, hint, ...input }: FieldProps) {
           onPress={() => setShown((on) => !on)}
           accessibilityRole="button"
           accessibilityLabel={shown ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
+          hitSlop={4}
           style={styles.reveal}>
           <Text style={styles.revealText}>{shown ? 'Hide' : 'Show'}</Text>
         </Pressable>
@@ -152,9 +156,11 @@ const styles = StyleSheet.create({
     color: Colors.ink,
   },
   hint: { ...Type.small, color: Colors.inkMuted },
-  row: { flexDirection: 'row', alignItems: 'center', gap: Space[2] },
   grow: { flex: 1 },
-  reveal: { minHeight: 44, minWidth: 56, alignItems: 'center', justifyContent: 'center' },
+  passwordBox: { justifyContent: 'center' },
+  // Room on the right for the button that sits over the box.
+  passwordInput: { paddingRight: 64 },
+  reveal: { position: 'absolute', right: 0, top: 0, bottom: 0, minHeight: 44, minWidth: 60, paddingHorizontal: Space[3], alignItems: 'center', justifyContent: 'center' },
   revealText: { ...Type.small, fontFamily: Fonts.semibold, color: Colors.primary },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: Space[2] },
   chip: {
