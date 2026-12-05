@@ -9,7 +9,8 @@ const fullLabel = new Intl.DateTimeFormat('en-IN', { timeZone: IST, weekday: 'sh
 
 export const formatIstDay = (iso: string) => dayLabel.format(new Date(iso));
 export const formatIstTime = (iso: string) => timeLabel.format(new Date(iso)).toUpperCase();
-export const formatIstDateTime = (iso: string) => fullLabel.format(new Date(iso));
+/** "Mon, 7 Dec, 9:00 AM": AM/PM in capitals, the same as formatIstTime, so "9:00 AM to 9:20 AM" reads alike. */
+export const formatIstDateTime = (iso: string) => fullLabel.format(new Date(iso)).replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
 /** A stable key such as 2026-10-07 for the Indian calendar day of an instant. */
 export const istDayKey = (iso: string) => dayKeyFormat.format(new Date(iso));
 
