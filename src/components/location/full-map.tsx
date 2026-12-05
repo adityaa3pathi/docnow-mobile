@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
-import MapView, { PROVIDER_DEFAULT, type Details, type Region } from 'react-native-maps';
+import MapView, { PROVIDER_DEFAULT, type Region } from 'react-native-maps';
 
 import { DEFAULT_DELTA } from '@/lib/checkout/address';
 import type { Point } from '@/lib/checkout/pick-request';
@@ -30,8 +30,6 @@ export function FullMap({ centre, onMoveStart, onMoveEnd, showsUser = false }: P
     const shown = useRef<Point>(centre);
     const moving = useRef(false);
     const laidOut = useRef(false);
-    /** Google Maps said the current move is not a finger (Apple Maps doesn't say). */
-    const notByHand = useRef(false);
 
     useEffect(() => {
         if (same(shown.current, centre)) return;
@@ -39,32 +37,20 @@ export function FullMap({ centre, onMoveStart, onMoveEnd, showsUser = false }: P
         map.current?.animateToRegion({ ...centre, latitudeDelta: DEFAULT_DELTA / 4, longitudeDelta: DEFAULT_DELTA / 4 }, 450);
     }, [centre]);
 
-    function changing(_region: Region, details?: Details) {
-        if (moving.current) {
-            // A finger can take over a move that started on its own.
-            if (details?.isGesture) notByHand.current = false;
-            return;
-        }
+    function changing() {
+        if (moving.current) return;
         moving.current = true;
-        notByHand.current = details?.isGesture === false;
         onMoveStart();
     }
 
     function settled(region: Region) {
         const point = { latitude: region.latitude, longitude: region.longitude };
         const wasMoving = moving.current;
-        const auto = notByHand.current;
         moving.current = false;
-        notByHand.current = false;
-        // Android reports the first layout as a move: ignore it when it stays (about) where we put the
-        // map, or when Google Maps says no finger moved it (it can land further off on some phones).
+        // Android reports the first layout as a move: ignore it when it stays (about) where we put the map.
         const first = !laidOut.current;
         laidOut.current = true;
         const close = Math.abs(shown.current.latitude - point.latitude) < FIRST && Math.abs(shown.current.longitude - point.longitude) < FIRST;
-        if (first && auto) {
-            shown.current = point;
-            return;
-        }
         if ((first && close) || (!wasMoving && same(shown.current, point))) {
             if (wasMoving) onMoveEnd(shown.current);
             return;

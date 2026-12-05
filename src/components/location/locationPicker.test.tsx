@@ -255,23 +255,6 @@ describe('LocationPickerScreen', () => {
     expect(api.reverse).toHaveBeenCalledWith(28.44, 77.05);
   });
 
-  it('while finding the phone, the map settling on the fallback spot is not named', async () => {
-    let found!: (v: { coords: typeof home }) => void;
-    phone.getCurrentPositionAsync.mockReturnValueOnce(new Promise((r) => { found = r; }));
-    await open(null);
-    await wait(5);
-    // Android's first layout: not a gesture, lands a little off the fallback centre.
-    await act(async () => map.props!.onRegionChange({ latitude: 26.9134, longitude: 75.7883 }, { isGesture: false }));
-    await act(async () => map.props!.onRegionChangeComplete({ latitude: 26.9134, longitude: 75.7883 }));
-    await settle();
-    expect(api.reverse).not.toHaveBeenCalled();
-    expect(api.serviceability).not.toHaveBeenCalled();
-    await act(async () => found({ coords: home }));
-    await settle();
-    expect(api.reverse).toHaveBeenCalledTimes(1);
-    expect(api.reverse).toHaveBeenCalledWith(28.44, 77.05);
-  });
-
   it('a search pick made while locating keeps its name when the locate fails', async () => {
     let failed!: (e: Error) => void;
     phone.getCurrentPositionAsync.mockReturnValueOnce(new Promise((_, reject) => { failed = reject; }));

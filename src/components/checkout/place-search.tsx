@@ -49,6 +49,8 @@ export function PlaceSearch({ near, onPick }: Props) {
         if (q.length < SEARCH_MIN || text === pickedText.current) return;
         const mine = ++run.current;
         const timer = setTimeout(async () => {
+            // A pick since this was typed owns the box now.
+            if (mine !== run.current) return;
             session.current ||= randomUUID();
             setBusy(true);
             setError('');
