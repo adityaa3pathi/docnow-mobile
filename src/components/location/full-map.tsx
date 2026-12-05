@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { StyleSheet } from 'react-native';
-import MapView, { PROVIDER_DEFAULT, type Region } from 'react-native-maps';
+import MapView, { PROVIDER_DEFAULT, type Details, type Region } from 'react-native-maps';
 
 import { DEFAULT_DELTA } from '@/lib/checkout/address';
 import type { Point } from '@/lib/checkout/pick-request';
@@ -8,8 +8,11 @@ import type { Point } from '@/lib/checkout/pick-request';
 interface Props {
     /** Where the map should sit. Changing it (locate me, a search pick) glides the map there. */
     centre: Point;
-    /** The map started moving, by a finger or a glide. */
-    onMoveStart: () => void;
+    /**
+     * The map started moving, by a finger or a glide. `byHand` is false when Google Maps says the
+     * move was not a gesture (a glide, the first layout); Apple Maps doesn't say, so it is true there.
+     */
+    onMoveStart: (byHand: boolean) => void;
     /** The map came to rest with this point under the pin. */
     onMoveEnd: (point: Point) => void;
     /** Draw the blue "you are here" dot; only once location access is granted. */
@@ -37,10 +40,10 @@ export function FullMap({ centre, onMoveStart, onMoveEnd, showsUser = false }: P
         map.current?.animateToRegion({ ...centre, latitudeDelta: DEFAULT_DELTA / 4, longitudeDelta: DEFAULT_DELTA / 4 }, 450);
     }, [centre]);
 
-    function changing() {
+    function changing(_region: Region, details?: Details) {
         if (moving.current) return;
         moving.current = true;
-        onMoveStart();
+        onMoveStart(details?.isGesture !== false);
     }
 
     function settled(region: Region) {

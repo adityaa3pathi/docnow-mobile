@@ -260,7 +260,8 @@ describe('LocationPickerScreen', () => {
     phone.getCurrentPositionAsync.mockReturnValueOnce(new Promise((r) => { found = r; }));
     await open(null);
     await wait(5);
-    // Android's first layout lands a little off the fallback centre and reports it as a rest.
+    // Android's first layout: not a gesture, lands a little off the fallback centre.
+    await act(async () => map.props!.onRegionChange(...([{ latitude: 26.9134, longitude: 75.7883 }, { isGesture: false }] as unknown as [])));
     await act(async () => map.props!.onRegionChangeComplete({ latitude: 26.9134, longitude: 75.7883 }));
     await settle();
     expect(api.reverse).not.toHaveBeenCalled();
@@ -271,18 +272,43 @@ describe('LocationPickerScreen', () => {
     expect(api.reverse).toHaveBeenCalledWith(28.44, 77.05);
   });
 
-  it('a pin moved while locating is named once the locate fails', async () => {
-    let failed!: (e: Error) => void;
-    phone.getCurrentPositionAsync.mockReturnValueOnce(new Promise((_, reject) => { failed = reject; }));
+  it('a spot dragged to while locating is named and kept when the phone is found', async () => {
+    let found!: (v: { coords: typeof home }) => void;
+    phone.getCurrentPositionAsync.mockReturnValueOnce(new Promise((r) => { found = r; }));
     await open(null);
     await wait(5);
     await act(async () => map.props!.onRegionChange());
     await act(async () => map.props!.onRegionChangeComplete({ latitude: 27.1, longitude: 75.9 }));
     await settle();
-    expect(api.reverse).not.toHaveBeenCalled();
+    expect(api.reverse).toHaveBeenCalledWith(27.1, 75.9);
+    map.animateToRegion.mockClear();
+    await act(async () => found({ coords: home }));
+    await settle();
+    expect(map.animateToRegion).not.toHaveBeenCalled();
+    expect(map.props!.showsUserLocation).toBe(true);
+    expect(api.reverse).toHaveBeenCalledTimes(1);
+  });
+
+  it('a search pick made while locating keeps its name when the locate fails', async () => {
+    let failed!: (e: Error) => void;
+    phone.getCurrentPositionAsync.mockReturnValueOnce(new Promise((_, reject) => { failed = reject; }));
+    api.search.mockResolvedValue([{ placeId: 'p1', title: 'Green Valley', subtitle: 'Sector 45, Gurugram' }]);
+    api.place.mockResolvedValue({ latitude: 28.5, longitude: 77.1, formattedAddress: 'Green Valley, Sector 45, Gurugram', city: 'Gurugram', pincode: '122003' });
+    await open(null);
+    await wait(5);
+    const input = byLabel('Search for your address') as HTMLInputElement;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'green valley');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await wait(400);
+    await flush();
+    await act(async () => byLabel('Green Valley, Sector 45, Gurugram')!.click());
+    await flush();
     await act(async () => failed(new Error('no fix')));
     await settle();
-    expect(api.reverse).toHaveBeenCalledWith(27.1, 75.9);
+    expect(api.reverse).not.toHaveBeenCalled();
+    expect(text()).toContain('Green Valley');
   });
 
   it('location denied: says so, still names the map centre, and "Allow" asks again', async () => {

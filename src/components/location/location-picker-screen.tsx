@@ -48,8 +48,8 @@ export function LocationPickerScreen() {
     const expected = useRef<{ point: Point; known?: PickedPlace | null } | null>(null);
     const toSettings = useRef(false);
     const finding = useRef(false);
-    /** A pin rest was left unnamed because a locate was running. */
-    const skipped = useRef(false);
+    /** The person dragged the map or picked a search result while a locate was running: their spot wins. */
+    const chosen = useRef(false);
     const alive = useRef(false);
 
     /**
@@ -57,7 +57,7 @@ export function LocationPickerScreen() {
      * follows doesn't name it again; when the map is already there no glide happens at all.
      */
     function moveTo(point: Point, known?: PickedPlace | null) {
-        expected.current = near(here, point) ? null : { point, known };
+        expected.current = near(hereNow.current, point) ? null : { point, known };
         hereNow.current = point;
         setHere(point);
         setCentre(point);
@@ -67,22 +67,22 @@ export function LocationPickerScreen() {
     async function locate(opening = false) {
         if (finding.current) return;
         finding.current = true;
+        chosen.current = false;
         setLocating(true);
         const result = await currentPosition();
         finding.current = false;
         if (!alive.current) return;
         setLocating(false);
         if (result.kind === 'position') {
-            skipped.current = false;
             setProblem(null);
             setLocated(true);
-            moveTo(result.position);
+            // A spot they chose meanwhile stays; the blue dot still shows where the phone is.
+            if (!chosen.current) moveTo(result.position);
             return;
         }
         setProblem(result);
-        // Nothing to show yet: name the spot under the pin so the card isn't stuck loading.
-        if (opening || skipped.current) lookAt(hereNow.current);
-        skipped.current = false;
+        // Nothing named yet: name the spot under the pin so the card isn't stuck loading.
+        if (opening && !chosen.current) lookAt(hereNow.current);
     }
 
     async function ask() {
@@ -138,8 +138,10 @@ export function LocationPickerScreen() {
         };
     }, [request]);
 
-    function moveStart() {
+    function moveStart(byHand: boolean) {
         setLifted(true);
+        // A drag while the phone is being found picks the spot: the locate won't take it away.
+        if (finding.current && byHand && !expected.current) chosen.current = true;
         // Our own glide keeps the lookup moveTo started; a finger drag drops it.
         if (!expected.current) hold();
     }
@@ -151,17 +153,14 @@ export function LocationPickerScreen() {
         const glide = expected.current;
         expected.current = null;
         if (glide && near(glide.point, point)) return;
-        // Still finding the phone: the map is about to move there, so don't name the fallback spot
-        // (or a nudge) in between. A failed locate names wherever the pin is then.
-        if (finding.current) {
-            skipped.current = true;
-            hold();
-            return;
-        }
+        // Still finding the phone and nobody moved the map (Android's first layout settling on the
+        // fallback centre): the map is about to move, so don't name the spot in between.
+        if (finding.current && !chosen.current) return;
         lookAt(point);
     }
 
     function found(place: FoundPlace) {
+        if (finding.current) chosen.current = true;
         moveTo({ latitude: place.latitude, longitude: place.longitude }, placeFromServer(place));
     }
 
