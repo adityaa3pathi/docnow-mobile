@@ -8,13 +8,13 @@ import type { Point } from '@/lib/checkout/pick-request';
 interface Props {
     /** Where the map should sit. Changing it (locate me, a search pick) glides the map there. */
     centre: Point;
+    /** The map started moving, by a finger or a glide. */
+    onMoveStart: () => void;
     /**
-     * The map started moving, by a finger or a glide. `byHand` is false when Google Maps says the
-     * move was not a gesture (a glide, the first layout); Apple Maps doesn't say, so it is true there.
+     * The map came to rest with this point under the pin. `byHand`: a finger moved it. Google Maps
+     * says so per event; Apple Maps doesn't, so there any move after the first layout counts.
      */
-    onMoveStart: (byHand: boolean) => void;
-    /** The map came to rest with this point under the pin. */
-    onMoveEnd: (point: Point) => void;
+    onMoveEnd: (point: Point, byHand: boolean) => void;
     /** Draw the blue "you are here" dot; only once location access is granted. */
     showsUser?: boolean;
 }
@@ -33,6 +33,7 @@ export function FullMap({ centre, onMoveStart, onMoveEnd, showsUser = false }: P
     const shown = useRef<Point>(centre);
     const moving = useRef(false);
     const laidOut = useRef(false);
+    const byHand = useRef(false);
 
     useEffect(() => {
         if (same(shown.current, centre)) return;
@@ -41,25 +42,29 @@ export function FullMap({ centre, onMoveStart, onMoveEnd, showsUser = false }: P
     }, [centre]);
 
     function changing(_region: Region, details?: Details) {
+        // Any event of the move can say it's a gesture (a drag can start while the first layout settles).
+        if (details?.isGesture ?? laidOut.current) byHand.current = true;
         if (moving.current) return;
         moving.current = true;
-        onMoveStart(details?.isGesture !== false);
+        onMoveStart();
     }
 
     function settled(region: Region) {
         const point = { latitude: region.latitude, longitude: region.longitude };
         const wasMoving = moving.current;
+        const hand = byHand.current;
         moving.current = false;
+        byHand.current = false;
         // Android reports the first layout as a move: ignore it when it stays (about) where we put the map.
         const first = !laidOut.current;
         laidOut.current = true;
         const close = Math.abs(shown.current.latitude - point.latitude) < FIRST && Math.abs(shown.current.longitude - point.longitude) < FIRST;
         if ((first && close) || (!wasMoving && same(shown.current, point))) {
-            if (wasMoving) onMoveEnd(shown.current);
+            if (wasMoving) onMoveEnd(shown.current, hand);
             return;
         }
         shown.current = point;
-        onMoveEnd(point);
+        onMoveEnd(point, hand);
     }
 
     return (
