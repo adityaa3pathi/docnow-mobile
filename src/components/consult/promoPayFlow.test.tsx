@@ -159,7 +159,7 @@ describe('Review and pay with a promo code', () => {
     await tap(byLabel('Book · nothing to pay'));
     expect(create.mock.calls[0][0]).toMatchObject({ promoCode: 'FREEDOC', expectedDiscountPaise: 50000 });
     expect(create.mock.calls[0][0]).not.toHaveProperty('useWallet');
-    expect(router.replace).toHaveBeenCalledWith({ pathname: '/consult/booking/[id]', params: { id: 'c1' } });
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/consult/booking/[id]', params: { id: 'c1', booked: '1' } });
   });
 
   it('promo and wallet combine: the discount first, then the wallet, each on its own key', async () => {

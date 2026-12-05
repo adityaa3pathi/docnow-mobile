@@ -196,7 +196,7 @@ export default function BookScreen() {
       // already confirmed, so there is no checkout to open.
       router.replace({
         pathname: '/consult/booking/[id]',
-        params: res.status === 'CONFIRMED' ? { id: res.consultationId } : { id: res.consultationId, pay: '1' },
+        params: res.status === 'CONFIRMED' ? { id: res.consultationId, booked: '1' } : { id: res.consultationId, pay: '1' },
       });
     } catch (e) {
       const action = mapCreateError(errorStatus(e), errorText(e));

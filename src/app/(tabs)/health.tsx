@@ -10,10 +10,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ErrorState } from '@/components/consult/states';
 import { Colors, Radius } from '@/constants/theme';
-import { consult } from '@/lib/consult/api';
+import { consult, friendlyError } from '@/lib/consult/api';
 import { formatPaise, formatRupees } from '@/lib/consult/format';
 import { bookingTotalPaise } from '@/lib/consult/price';
+import { recordsOrder } from '@/lib/consult/records';
 import type { BookingView } from '@/lib/consult/types';
 import { useFeatures } from '@/lib/features';
 import { bookingsApi } from '@/lib/tests/api';
@@ -29,16 +31,34 @@ export default function HealthScreen() {
   const [consultations, setConsultations] = useState<BookingView[]>([]);
   const [testBookings, setTestBookings] = useState<TestBooking[]>([]);
   const [loading, setLoading] = useState(true);
+  // A list that failed to load says so, with Try again, instead of passing for an empty one.
+  const [consultError, setConsultError] = useState<string | null>(null);
+  const [testsError, setTestsError] = useState<string | null>(null);
+  // Counts show once a list has loaded, so the first load does not read "(0)".
+  const [consultsLoaded, setConsultsLoaded] = useState(false);
+  const [testsLoaded, setTestsLoaded] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
       setLoading(true);
-      const [cons, tests] = await Promise.all([
-        consultOn ? consult.bookings().catch(() => []) : Promise.resolve([]),
-        bookingsApi.list().catch(() => []),
+      const [cons, tests] = await Promise.allSettled([
+        consultOn ? consult.bookings() : Promise.resolve([]),
+        bookingsApi.list(),
       ]);
-      setConsultations(cons || []);
-      setTestBookings(tests || []);
+      if (cons.status === 'fulfilled') {
+        setConsultations(recordsOrder(cons.value || []));
+        setConsultError(null);
+        setConsultsLoaded(true);
+      } else {
+        setConsultError(friendlyError(cons.reason, 'Could not load your consultations. Check your connection and try again.'));
+      }
+      if (tests.status === 'fulfilled') {
+        setTestBookings(tests.value || []);
+        setTestsError(null);
+        setTestsLoaded(true);
+      } else {
+        setTestsError(friendlyError(tests.reason, 'Could not load your lab tests. Check your connection and try again.'));
+      }
     } finally {
       setLoading(false);
     }
@@ -70,7 +90,7 @@ export default function HealthScreen() {
           style={[styles.tabBtn, tab === 'consultations' && styles.tabBtnActive]}
           onPress={() => setTab('consultations')}>
           <Text style={[styles.tabText, tab === 'consultations' && styles.tabTextActive]}>
-            🩺 Consultations ({consultations.length})
+            🩺 Consultations{consultsLoaded && consultError === null ? ` (${consultations.length})` : ''}
           </Text>
         </Pressable>
 
@@ -78,7 +98,7 @@ export default function HealthScreen() {
           style={[styles.tabBtn, tab === 'tests' && styles.tabBtnActive]}
           onPress={() => setTab('tests')}>
           <Text style={[styles.tabText, tab === 'tests' && styles.tabTextActive]}>
-            🧪 Lab Tests ({testBookings.length})
+            🧪 Lab Tests{testsLoaded && testsError === null ? ` (${testBookings.length})` : ''}
           </Text>
         </Pressable>
       </View>
@@ -88,6 +108,14 @@ export default function HealthScreen() {
         <View style={styles.centerBox}>
           <ActivityIndicator size="large" color={Colors.primary} />
           <Text style={styles.loadingText}>Loading health records...</Text>
+        </View>
+      ) : tab === 'consultations' && consultError !== null ? (
+        <View style={styles.listContent}>
+          <ErrorState message={consultError} onRetry={() => void fetchData()} />
+        </View>
+      ) : tab === 'tests' && testsError !== null ? (
+        <View style={styles.listContent}>
+          <ErrorState message={testsError} onRetry={() => void fetchData()} />
         </View>
       ) : tab === 'consultations' ? (
         consultations.length === 0 ? (

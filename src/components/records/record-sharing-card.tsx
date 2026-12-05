@@ -5,7 +5,7 @@ import { ActionButton, Notice } from '@/components/doctor/ui';
 import { Colors, Radius, Type } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
 import { recordShareText } from '@/lib/consult/consent';
-import { sharingStatus } from '@/lib/consult/records';
+import { sharingEnded, sharingStatus } from '@/lib/consult/records';
 import { formatIstDateTime } from '@/lib/consult/time';
 import type { RecordSharing } from '@/lib/consult/types';
 
@@ -44,19 +44,23 @@ export function RecordSharingCard({ bookingId, doctorName, patientName, forName,
     }
   }
 
+  const ended = sharingEnded(sharing);
+  const title = ended ? 'Health record sharing ended' : sharing.shared ? 'Health record shared with the doctor' : 'Health record not shared';
+
   return (
     <View style={styles.card} testID="record-sharing-card" accessibilityLabel="Health record sharing">
-      <Text style={styles.title} accessibilityRole="header">{sharing.shared ? 'Health record shared with the doctor' : 'Health record not shared'}</Text>
+      <Text style={styles.title} accessibilityRole="header">{title}</Text>
       <Text style={styles.body} testID="record-sharing-status">{sharingStatus(sharing, doctorName, patientName)}</Text>
       {sharing.lastViewedAt ? <Text style={styles.small}>Last opened by the doctor {formatIstDateTime(sharing.lastViewedAt)}</Text> : null}
-      {sharing.shared ? (
+      {sharing.shared && !ended ? (
         <ActionButton label="Stop sharing" busyLabel="Stopping..." variant="soft" busy={busy} onPress={() => void set(false)} />
-      ) : (
+      ) : sharing.canShare ? (
+        // Not shared, or a lapsed share on a booking that can be shared again.
         <View style={styles.offer}>
           <Text style={styles.body}>{recordShareText(doctorName, forName)}</Text>
           <ActionButton label="I agree, share it" busyLabel="Sharing..." busy={busy} onPress={() => void set(true)} />
         </View>
-      )}
+      ) : null}
       {error ? <Notice tone="error">{error}</Notice> : null}
     </View>
   );
