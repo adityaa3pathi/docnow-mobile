@@ -42,7 +42,7 @@ export function PrescriptionTimeline({ booking, onRefresh }: Props) {
   }, [isCompleted, isDrafting, isIssued, isNotRequired, onRefresh]);
 
   return (
-    <View style={styles.card} accessibilityRole="region" accessibilityLabel="Prescription progress timeline">
+    <View style={styles.card} accessibilityRole="summary" accessibilityLabel="Prescription progress timeline">
       <View style={styles.headerRow}>
         <Text style={styles.cardTitle}>Consultation Status</Text>
         {isDrafting && (
