@@ -56,7 +56,7 @@ export function usePlaceSearch(near?: Point | null) {
             } catch {
                 if (mine === run.current) {
                     setResults([]);
-                    setError('Search is not working right now. Move the map to your place instead.');
+                    setError('Search is not working right now. Try again in a moment, or use your current location.');
                 }
             } finally {
                 if (mine === run.current) setBusy(false);
@@ -79,7 +79,7 @@ export function usePlaceSearch(near?: Point | null) {
             setText(s.title);
             return place;
         } catch {
-            if (mine === run.current) setError('Could not open that place. Try another, or move the map.');
+            if (mine === run.current) setError('Could not open that place. Try another one.');
             return null;
         } finally {
             if (mine === run.current) setBusy(false);

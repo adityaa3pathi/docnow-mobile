@@ -1,19 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { RouteRequest } from '@/lib/location/route-request';
 
 /**
- * The request this screen was opened for. Leaving without answering settles it with null. The
- * cancel is deferred, so React's dev-mode unmount-remount check doesn't cancel the request.
+ * The request this screen was opened for. Leaving without answering settles it with `onLeave()`'s
+ * answer, or null. Deferred, so React's dev-mode unmount-remount check doesn't settle the request.
  */
-export function useRouteRequest<Start, Result>(route: RouteRequest<Start, Result>) {
+export function useRouteRequest<Start, Result>(route: RouteRequest<Start, Result>, onLeave?: () => Result | null) {
     const [request] = useState(() => route.current());
+    const alive = useRef(false);
+    const leave = useRef(onLeave);
     useEffect(() => {
-        let alive = true;
+        leave.current = onLeave;
+    });
+    useEffect(() => {
+        alive.current = true;
         return () => {
-            alive = false;
+            alive.current = false;
             setTimeout(() => {
-                if (!alive) route.cancel(request);
+                if (alive.current) return;
+                const last = leave.current?.() ?? null;
+                if (last) route.answer(request, last);
+                else route.cancel(request);
             }, 0);
         };
     }, [route, request]);

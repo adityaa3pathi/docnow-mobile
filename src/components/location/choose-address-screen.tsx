@@ -43,7 +43,9 @@ type Sheet = { address: SavedAddress } | { spot: PickedSpot } | null;
 export function ChooseAddressScreen() {
     const insets = useSafeAreaInsets();
     const queryClient = useQueryClient();
-    const request = useRouteRequest(chooseRequest);
+    /** The selected address was edited (new id): leaving answers with it, so the opener follows. */
+    const replaced = useRef<SavedAddress | null>(null);
+    const request = useRouteRequest(chooseRequest, () => replaced.current);
     const [selectedId, setSelectedId] = useState(request?.start.selectedId ?? null);
     const [checking, setChecking] = useState<string | null>(null);
     const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
@@ -152,14 +154,18 @@ export function ChooseAddressScreen() {
         if (sheet && 'address' in sheet) {
             // Editing replaces the row with a new id: the marks that pointed at the old one follow it.
             const old = sheet.address.id;
-            if (selectedId === old) setSelectedId(address.id);
+            if (selectedId === old) {
+                setSelectedId(address.id);
+                replaced.current = address;
+            }
             if ((await readDefaultAddressId().catch(() => null)) === old) await saveDefaultAddressId(address.id).catch(() => undefined);
             return;
         }
         answer(address);
     }
 
-    const addresses = list.data ?? [];
+    // Soft-deleted rows (an edit replaces its row) are never offered, as on the old sheet.
+    const addresses = (list.data ?? []).filter((a) => !(a as { isDeleted?: boolean }).isDeleted);
     const recents = recent.data ?? [];
     const locked = Boolean(checking) || opening || remove.isPending;
 

@@ -231,6 +231,19 @@ describe('LocationPickerScreen', () => {
     await flush();
   }
 
+  it('a double tap on the search pill opens one search page', async () => {
+    await open();
+    await settle();
+    nav.push.mockClear();
+    await act(async () => {
+      byLabel('Search for an area, street or building')!.click();
+      byLabel('Search for an area, street or building')!.click();
+    });
+    expect(nav.push).toHaveBeenCalledTimes(1);
+    const { searchRequest } = await import('@/lib/location/search-request');
+    await act(async () => searchRequest.finish(null));
+  });
+
   it('a search pick names the spot once, and its glide does not ask again', async () => {
     await open();
     await settle();

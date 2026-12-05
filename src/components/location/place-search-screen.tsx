@@ -88,7 +88,7 @@ export function PlaceSearchScreen() {
                         {search.results.map((s) => (
                             <SuggestionRow key={s.placeId} suggestion={s} query={search.query} disabled={opening} onPress={() => void choose(s)} />
                         ))}
-                        {!search.busy && !search.error && !search.results.length ? (
+                        {!opening && !search.busy && !search.error && !search.results.length ? (
                             <Text style={styles.empty}>No places found. Try a different spelling or a nearby landmark.</Text>
                         ) : null}
                     </>

@@ -14,7 +14,7 @@ import {
   ShoppingCart,
   Stethoscope,
 } from 'lucide-react-native';
-import React from 'react';
+import React, { useRef } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -84,8 +84,13 @@ function LocationPill() {
   const current = pickInitialAddress(addresses.data ?? [], preferredAddressId);
   const place = current ? [current.city, current.pincode].filter(Boolean).join(' ') : null;
 
+  // A double tap must not stack two Choose screens.
+  const choosing = useRef(false);
   async function choose() {
+    if (choosing.current) return;
+    choosing.current = true;
     const chosen = await chooseAddress({ selectedId: current?.id ?? null });
+    choosing.current = false;
     if (chosen) setPreferredAddressId(chosen.id);
     void queryClient.invalidateQueries({ queryKey: ['profile', 'addresses'] });
   }

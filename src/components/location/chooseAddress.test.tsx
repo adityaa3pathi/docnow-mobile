@@ -5,7 +5,7 @@
  * Delete, current location and search lead to the map and then the details step).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act } from 'react';
+import { act, StrictMode } from 'react';
 import { Alert } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -195,7 +195,7 @@ describe('place search page', () => {
     await typeInto('Search for your address', 'green valley');
     await wait(delay + 50);
     await flush();
-    expect(text()).toContain('Move the map to your place instead');
+    expect(text()).toContain('Search is not working right now');
     await typeInto('Search for your address', 'green valley 2');
     await wait(delay + 50);
     await flush();
@@ -324,8 +324,8 @@ describe('Choose address screen', () => {
     expect(sheet.props?.spot).toBeNull();
   });
 
-  it('editing the selected address keeps it selected under its new id', async () => {
-    await open('a2');
+  it('editing the selected address keeps it selected under its new id, and back answers with it', async () => {
+    const { asked } = await open('a2');
     await click(`More options for ${office.line1}, ${office.city} - ${office.pincode}`);
     await click('Edit address');
     const replaced = { ...office, id: 'a9' };
@@ -335,6 +335,10 @@ describe('Choose address screen', () => {
     await settle();
     expect(text()).toContain('Selected');
     expect(nav.back).not.toHaveBeenCalled();
+    // Going back now hands the opener the edited address, so Home follows the new id.
+    await cleanup();
+    await wait(5);
+    await expect(asked).resolves.toEqual(replaced);
   });
 
   it('Use current location opens the map, then the details step; the new address answers the opener', async () => {
@@ -399,5 +403,31 @@ describe('Choose address screen', () => {
     await cleanup();
     await wait(5);
     await expect(asked).resolves.toBeNull();
+  });
+
+  it('never offers a soft-deleted row', async () => {
+    api.list.mockResolvedValue([flat, { ...office, isDeleted: true }]);
+    await open();
+    expect(card(flat, '990 m')).not.toBeNull();
+    expect(text()).not.toContain('Tower B');
+  });
+
+  it("still answers under React's dev-mode double effects", async () => {
+    api.serviceability.mockResolvedValue({ data: { zone_id: 7 } });
+    const { chooseAddress } = await import('@/lib/location/choose-request');
+    const asked = chooseAddress({ selectedId: null });
+    const { ChooseAddressScreen } = await import('./choose-address-screen');
+    await render(
+      <StrictMode>
+        <QueryClientProvider client={client}>
+          <ChooseAddressScreen />
+        </QueryClientProvider>
+      </StrictMode>,
+    );
+    await settle();
+    await wait(5);
+    await act(async () => card(flat, '990 m')!.click());
+    await flush();
+    await expect(asked).resolves.toEqual(flat);
   });
 });

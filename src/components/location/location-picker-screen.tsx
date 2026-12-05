@@ -52,6 +52,7 @@ export function LocationPickerScreen() {
     const expected = useRef<{ point: Point; known?: PickedPlace | null } | null>(null);
     const toSettings = useRef(false);
     const finding = useRef(false);
+    const searching = useRef(false);
     const alive = useRef(false);
 
     /**
@@ -166,7 +167,11 @@ export function LocationPickerScreen() {
 
     /** The full-screen search; a pick moves the map there with its name already known. */
     async function openSearch() {
+        // A double tap must not stack two search pages.
+        if (searching.current) return;
+        searching.current = true;
         const picked = await searchPlace({ near: hereNow.current });
+        searching.current = false;
         if (picked && alive.current) found(picked.place);
     }
 
