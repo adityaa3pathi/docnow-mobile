@@ -117,8 +117,8 @@ const monthFormat = new Intl.DateTimeFormat('en-IN', { month: 'long', year: 'num
 
 /** "24 Nov 2026" for a YYYY-MM-DD day (no time zone shift). */
 export const formatDay = (day: string) => dayFormat.format(new Date(`${day}T00:00:00Z`));
-/** "24 Nov, 8:30 am" in IST. */
-export const formatReadingTime = (iso: string) => readingFormat.format(new Date(iso));
+/** "24 Nov, 8:30 AM" in IST (AM/PM in capitals, as in the consult screens). */
+export const formatReadingTime = (iso: string) => readingFormat.format(new Date(iso)).replace(/\b(am|pm)\b/gi, (m) => m.toUpperCase());
 /** "24 Nov" in IST, for chart ends. */
 export const formatChartDay = (t: number) => shortDayFormat.format(new Date(t));
 /** "November 2026" for YYYY-MM. */
