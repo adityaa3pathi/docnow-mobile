@@ -212,7 +212,7 @@ describe('Consult a Doc now', () => {
       await vi.advanceTimersByTimeAsync(2600);
     });
     await flush();
-    expect(router.replace).toHaveBeenCalledWith({ pathname: '/consult/booking/[id]', params: { id: 'c7' } });
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/consult/booking/[id]', params: { id: 'c7', booked: '1' } });
   });
 
   it('shows the emergency line from three minutes into a search, and on no match', async () => {
@@ -257,6 +257,6 @@ describe('Consult a Doc now', () => {
     await waitFor(() => expect(byLabel('Not now')).not.toBeNull());
     poll.mockResolvedValue({ ...ACCEPTED(), status: 'BOOKED', consultationId: 'c5' });
     await tap(byLabel('Not now'));
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith({ pathname: '/consult/booking/[id]', params: { id: 'c5' } }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith({ pathname: '/consult/booking/[id]', params: { id: 'c5', booked: '1' } }));
   });
 });

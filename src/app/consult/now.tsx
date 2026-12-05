@@ -171,7 +171,7 @@ export default function ConsultNowScreen() {
   // Paid (the wallet, or from the web): straight to the booking. Replace, so back skips this screen.
   useEffect(() => {
     if (request?.status === 'BOOKED' && request.consultationId) {
-      router.replace({ pathname: '/consult/booking/[id]', params: { id: request.consultationId } });
+      router.replace({ pathname: '/consult/booking/[id]', params: { id: request.consultationId, booked: '1' } });
     }
   }, [request?.status, request?.consultationId]);
 
@@ -259,7 +259,7 @@ export default function ConsultNowScreen() {
       await saveActiveBooking({ id: res.consultationId, slotId, patientId, userId });
       router.replace({
         pathname: '/consult/booking/[id]',
-        params: res.status === 'CONFIRMED' ? { id: res.consultationId } : { id: res.consultationId, pay: '1' },
+        params: res.status === 'CONFIRMED' ? { id: res.consultationId, booked: '1' } : { id: res.consultationId, pay: '1' },
       });
     } catch (e) {
       const action = mapCreateError(errorStatus(e), errorText(e));

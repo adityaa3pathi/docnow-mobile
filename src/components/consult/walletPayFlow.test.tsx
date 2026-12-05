@@ -123,7 +123,7 @@ describe('Review and pay with the DocNow wallet', () => {
     expect(text()).toContain('Paid from your DocNow wallet. Confirmed at once.');
 
     await tap(byLabel('Book · ₹500 from wallet'));
-    expect(router.replace).toHaveBeenCalledWith({ pathname: '/consult/booking/[id]', params: { id: 'c1' } });
+    expect(router.replace).toHaveBeenCalledWith({ pathname: '/consult/booking/[id]', params: { id: 'c1', booked: '1' } });
   });
 
   it('never leaves the card under ₹1', async () => {

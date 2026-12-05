@@ -59,9 +59,11 @@ function RefundLine({ booking }: { booking: BookingView }) {
 }
 
 export default function BookingScreen() {
-  const { id, pay: payParam, join: joinParam, change: changeParam, review: reviewParam, followup: followUpParam, medicines: medicinesParam } =
-    useLocalSearchParams<{ id: string; pay?: string; join?: string; change?: string; review?: string; followup?: string; medicines?: string }>();
+  const { id, pay: payParam, booked: bookedParam, join: joinParam, change: changeParam, review: reviewParam, followup: followUpParam, medicines: medicinesParam } =
+    useLocalSearchParams<{ id: string; pay?: string; booked?: string; join?: string; change?: string; review?: string; followup?: string; medicines?: string }>();
   const autoPay = payParam === '1';
+  // Straight from booking (covered by the wallet or a promo, or an instant request that was paid).
+  const justBooked = bookedParam === '1';
   // From My Consultations: open the change-time sheet straight away.
   const autoChange = changeParam === '1';
   const flow = useBookingFlow(id, true);
@@ -169,7 +171,7 @@ export default function BookingScreen() {
   const forFamily = !forYou && !!booking.guestJoinUrl;
 
   const info = statusInfo(booking.status);
-  const fresh = autoPay || flow.paidHere;
+  const fresh = autoPay || justBooked || flow.paidHere;
   const paidButUnsettled = booking.status === 'PENDING_PAYMENT' && (booking.paymentCaptured || flow.paidHere);
   const summary = (
     <BookingSummary

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import {
   announceThreshold, applyVerifyHint, decide, isFinalResult, LATE_WATCH_INTERVAL_MS, LATE_WATCH_MAX_TICKS,
-  POLL_INTERVAL_MS, RECENT_CHECKOUT_POLL_MS, recentCheckout, type Decision,
+  POLL_INTERVAL_MS, RECENT_CHECKOUT_POLL_MS, recentCheckout, startsConfirming, type Decision,
 } from '@/lib/consult/bookingFlow';
 import { consult, errorStatus, friendlyError } from '@/lib/consult/api';
 import { acquire, checkoutKey, release } from '@/lib/consult/checkoutLock';
@@ -93,11 +93,13 @@ export function useBookingFlow(id: string, enabled: boolean) {
     return () => clearInterval(t);
   }, [ticking]);
 
-  // A payment seen on the server starts the 60 second confirming window.
+  // A payment seen on the server starts the 60 second confirming window, while the booking is still
+  // settling or after paying from this screen (a UPI payment can land after checkout closes).
+  const payStarted = useRef(false);
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (booking?.paymentCaptured && confirmStartedAt === null) setConfirmStartedAt(serverNow());
-  }, [booking?.paymentCaptured, confirmStartedAt]);
+    if (!booking || confirmStartedAt !== null) return;
+    if (startsConfirming(booking, payStarted.current)) setConfirmStartedAt(serverNow());
+  }, [booking, confirmStartedAt]);
 
   // Timer reads skip a tick while one is still in flight, so slow networks never stack requests.
   const watchLoad = useCallback(async () => {
@@ -200,6 +202,7 @@ export function useBookingFlow(id: string, enabled: boolean) {
   const pay = useCallback(async () => {
     const lockId = checkoutKey(id);
     if (!booking || opening || !acquire(lockId)) return;
+    payStarted.current = true;
     setPayNote(null);
     const fresh = await load();
     if (!fresh) {

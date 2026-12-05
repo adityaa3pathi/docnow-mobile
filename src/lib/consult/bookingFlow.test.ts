@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 // Decision tests copied from docnowtesting/client/src/lib/consult/bookingFlow.test.ts
 import {
     announceThreshold, applyVerifyHint, clearSavedBooking, decide, groupBookings, loadSavedBooking,
-    mapCreateError, resumeAction, saveBooking, EXPIRED_GRACE_MS, CONFIRM_WINDOW_MS, type AsyncStore,
+    mapCreateError, resumeAction, saveBooking, startsConfirming, EXPIRED_GRACE_MS, CONFIRM_WINDOW_MS, type AsyncStore,
 } from './bookingFlow';
 import type { BookingView } from './types';
 
@@ -233,4 +233,24 @@ describe('recentCheckout', () => {
     expect(recentCheckout(t, t + RECENT_CHECKOUT_MS - 1)).toBe(true);
     expect(recentCheckout(t, t + RECENT_CHECKOUT_MS)).toBe(false);
   });
+});
+
+describe('startsConfirming', () => {
+    it('starts the window for a payment still settling', () => {
+        expect(startsConfirming(booking({ paymentCaptured: true }), false)).toBe(true);
+        expect(startsConfirming(booking({ status: 'EXPIRED', paymentCaptured: true }), false)).toBe(true);
+    });
+
+    it('does not celebrate an old paid booking opened later', () => {
+        expect(startsConfirming(booking({ status: 'COMPLETED', paymentCaptured: true }), false)).toBe(false);
+        expect(startsConfirming(booking({ status: 'CONFIRMED', paymentCaptured: true }), false)).toBe(false);
+    });
+
+    it('celebrates when the patient paid from this screen, even if the booking is already confirmed', () => {
+        expect(startsConfirming(booking({ status: 'CONFIRMED', paymentCaptured: true }), true)).toBe(true);
+    });
+
+    it('needs a captured payment', () => {
+        expect(startsConfirming(booking(), true)).toBe(false);
+    });
 });

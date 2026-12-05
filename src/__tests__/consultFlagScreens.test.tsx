@@ -1,8 +1,9 @@
 /** Home, Profile, search and the Records tab while consult is dark-launched (off for this person). */
+import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { FeaturesState } from '@/lib/features';
-import { cleanup, render } from '@/test-utils/render';
+import { cleanup, flush, render } from '@/test-utils/render';
 
 const flags = vi.hoisted(() => ({
   value: { consult: false, push_campaigns: false, ready: true, failed: false, refetch: () => {} } as FeaturesState,
@@ -145,5 +146,40 @@ describe('Records tab', () => {
     await render(<Records />);
     expect(text()).not.toContain('Consultations (');
     expect(consult.bookings).not.toHaveBeenCalled();
+  });
+
+  it('says a failed load failed, with Try again, instead of "0 consultations"', async () => {
+    set({ consult: true, push_campaigns: false });
+    const { consult } = await import('@/lib/consult/api');
+    vi.mocked(consult.bookings).mockRejectedValue(new Error('timeout'));
+    const { default: Records } = await import('@/app/(tabs)/health');
+    await render(<Records />);
+    expect(text()).not.toContain('Consultations (0)');
+    expect(text()).not.toContain('No consultations yet');
+    const retry = byLabel('Try again') as HTMLElement;
+    expect(retry).not.toBeNull();
+    vi.mocked(consult.bookings).mockResolvedValue([]);
+    await act(async () => {
+      retry.click();
+    });
+    await flush();
+    expect(text()).toContain('No consultations yet');
+    expect(text()).toContain('Consultations (0)');
+  });
+
+  it('lists the latest consultation first', async () => {
+    set({ consult: true, push_campaigns: false });
+    const { consult } = await import('@/lib/consult/api');
+    const row = (id: string, name: string, startsAt: string) =>
+      ({ consultationId: id, doctorName: name, specialty: 'GP', status: 'COMPLETED', startsAt, amountPaise: 49900 }) as never;
+    vi.mocked(consult.bookings).mockResolvedValue([
+      row('a', 'Dr Early', '2026-11-05T10:30:00Z'),
+      row('b', 'Dr Late', '2026-11-25T05:30:00Z'),
+    ]);
+    const { default: Records } = await import('@/app/(tabs)/health');
+    await render(<Records />);
+    expect(text().indexOf('Dr Late')).toBeGreaterThan(-1);
+    expect(text().indexOf('Dr Late')).toBeLessThan(text().indexOf('Dr Early'));
+    vi.mocked(consult.bookings).mockResolvedValue([]);
   });
 });

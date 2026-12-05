@@ -139,6 +139,26 @@ describe('Review and pay: share the health record', () => {
 });
 
 describe('booking page: sharing card', () => {
+  // The sample window ends on 8 Dec; read the card as of 1 Dec so it stays live whatever today is.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('says sharing has ended once the window passes, with no "Stop sharing"', async () => {
+    vi.setSystemTime(new Date('2026-12-09T00:00:00Z'));
+    await render(<RecordSharingCard bookingId="c1" doctorName="Rao" patientName="Asha" sharing={sharing({ shared: true, canShare: false })} />);
+    expect(text()).toContain('Health record sharing ended');
+    expect($('record-sharing-status')!.textContent).toBe(
+      "Dr. Rao could see Asha's DocNow lab reports, past consultations, medical files and vitals until Tue, 8 Dec. That access has ended.",
+    );
+    expect(text()).not.toContain('Stop sharing');
+    expect(text()).not.toContain('I agree, share it');
+  });
+
   it('switches sharing on with the wording, then off', async () => {
     const set = vi.spyOn(consult, 'setRecordSharing')
       .mockResolvedValueOnce(sharing({ shared: true, sharedAt: '2026-11-30T05:00:00Z' }))

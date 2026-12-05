@@ -23,11 +23,21 @@ export function closedMessage(r: Extract<SharedRecord, { shared: false }>): stri
 const VITALS_VERSIONS = ['record-share-v2'];
 
 /** The line under the title of the booking page's sharing card. A v1 consent never covered vitals. */
-export function sharingStatus(s: RecordSharing, doctorName: string, patientName: string): string {
+export function sharingStatus(s: RecordSharing, doctorName: string, patientName: string, now: number = Date.now()): string {
   const dr = doctorName.startsWith('Dr') ? doctorName : `Dr. ${doctorName}`;
   if (!s.shared) return `${dr} sees only the details on this booking.`;
   const what = VITALS_VERSIONS.includes(s.version) ? 'lab reports, past consultations, medical files and vitals' : 'lab reports, past consultations and medical files';
+  if (sharingEnded(s, now)) return `${dr} could see ${patientName}'s DocNow ${what} until ${formatIstDay(s.until)}. That access has ended.`;
   return `${dr} can see ${patientName}'s DocNow ${what} until ${formatIstDay(s.until)}.`;
+}
+
+/**
+ * Sharing was on but its window has passed. The server already stops the doctor's access then (it
+ * still reports shared: true), so the card must not offer "Stop sharing" for it.
+ */
+export function sharingEnded(s: RecordSharing, now: number = Date.now()): boolean {
+  const until = Date.parse(s.until);
+  return s.shared && Number.isFinite(until) && until <= now;
 }
 
 /** The card shows while sharing is on (so it can be switched off) or can still be switched on. */
@@ -44,4 +54,9 @@ export function pickedName(fileName: string | null | undefined, mimeType: string
   if (fileName) return fileName;
   const ext = mimeType === 'image/png' ? 'png' : mimeType === 'image/webp' ? 'webp' : mimeType === 'image/heic' ? 'heic' : 'jpg';
   return `medical-record-${n}.${ext}`;
+}
+
+/** Records → Consultations: the latest visit first (upcoming ones lead, then the past, newest first). */
+export function newestFirst<T extends { startsAt: string }>(list: readonly T[]): T[] {
+  return [...list].sort((a, b) => (Date.parse(b.startsAt) || 0) - (Date.parse(a.startsAt) || 0));
 }
