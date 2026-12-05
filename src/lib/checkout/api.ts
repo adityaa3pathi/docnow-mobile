@@ -48,7 +48,31 @@ export const location = {
         }),
     geocodePincode: (pincode: string) =>
         get<{ lat?: string; long?: string; city?: string }>('/api/location/geocode', { params: { pincode } }),
+    /** Google place search through the server (the app's Maps key only draws maps). */
+    search: (q: string, session: string, near?: { latitude: number; longitude: number }) =>
+        get<{ suggestions?: PlaceSuggestion[] }>('/api/location/search', {
+            params: { q, session, ...(near ? { lat: near.latitude, lng: near.longitude } : {}) },
+        }).then((r) => r.suggestions ?? []),
+    place: (placeId: string, session: string) =>
+        get<ServerPlace & { latitude: number; longitude: number }>(`/api/location/place/${encodeURIComponent(placeId)}`, { params: { session } }),
+    /** Names a pinned point with Google. 404 when nothing is there. */
+    reverse: (latitude: number, longitude: number) =>
+        get<ServerPlace>('/api/location/reverse', { params: { lat: latitude, lng: longitude } }),
 };
+
+export interface PlaceSuggestion {
+    placeId: string;
+    title: string;
+    subtitle: string;
+}
+
+/** The server's Google lookup reply (search pick or reverse geocode). */
+export interface ServerPlace {
+    formattedAddress: string;
+    city: string | null;
+    pincode: string | null;
+    state?: string | null;
+}
 
 export const checkoutSlots = {
     /** Calls the lab partner through our server, so it is slower than the rest. */

@@ -103,3 +103,12 @@ export function hasCoords(address: SavedAddress | null | undefined): boolean {
 
 export const LOCATION_DENIED =
     'DocNow could not use your location. Allow location access in Settings, or move the pin by hand.';
+
+/** The server's Google reply as the place the sheet shows; null when it carries nothing usable. */
+export function placeFromServer(reply: { formattedAddress?: string | null; city?: string | null; pincode?: string | null } | null | undefined): PickedPlace | null {
+    const formattedAddress = (reply?.formattedAddress ?? '').trim();
+    const city = (reply?.city ?? '').trim();
+    const pincode = (reply?.pincode ?? '').replace(/\D/g, '');
+    if (!formattedAddress && !city && !pincode) return null;
+    return { formattedAddress, city, pincode: pincode.length === 6 ? pincode : '' };
+}
