@@ -43,9 +43,13 @@ export function LocationPickerScreen() {
     const { lookup, lookAt, hold, retry } = usePinPlace();
     // Where the pin is now (the map's resting point); centre is only where we last sent the map.
     const [here, setHere] = useState<Point>(centre);
+    // The same, for code that runs after an await (locate's fallback naming).
+    const hereNow = useRef<Point>(centre);
     const expected = useRef<{ point: Point; known?: PickedPlace | null } | null>(null);
     const toSettings = useRef(false);
     const finding = useRef(false);
+    /** A pin rest was left unnamed because a locate was running. */
+    const skipped = useRef(false);
     const alive = useRef(false);
 
     /**
@@ -54,6 +58,7 @@ export function LocationPickerScreen() {
      */
     function moveTo(point: Point, known?: PickedPlace | null) {
         expected.current = near(here, point) ? null : { point, known };
+        hereNow.current = point;
         setHere(point);
         setCentre(point);
         lookAt(point, known);
@@ -68,14 +73,16 @@ export function LocationPickerScreen() {
         if (!alive.current) return;
         setLocating(false);
         if (result.kind === 'position') {
+            skipped.current = false;
             setProblem(null);
             setLocated(true);
             moveTo(result.position);
             return;
         }
         setProblem(result);
-        // Nothing to show yet: name the fallback spot so the card isn't stuck loading.
-        if (opening) lookAt(here);
+        // Nothing to show yet: name the spot under the pin so the card isn't stuck loading.
+        if (opening || skipped.current) lookAt(hereNow.current);
+        skipped.current = false;
     }
 
     async function ask() {
@@ -139,10 +146,18 @@ export function LocationPickerScreen() {
 
     function moveEnd(point: Point) {
         setLifted(false);
+        hereNow.current = point;
         setHere(point);
         const glide = expected.current;
         expected.current = null;
         if (glide && near(glide.point, point)) return;
+        // Still finding the phone: the map is about to move there, so don't name the fallback spot
+        // (or a nudge) in between. A failed locate names wherever the pin is then.
+        if (finding.current) {
+            skipped.current = true;
+            hold();
+            return;
+        }
         lookAt(point);
     }
 

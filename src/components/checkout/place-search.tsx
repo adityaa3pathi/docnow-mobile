@@ -27,12 +27,15 @@ export function PlaceSearch({ near, onPick }: Props) {
     const [error, setError] = useState('');
     const session = useRef<string>('');
     const run = useRef(0);
+    /** The name a pick wrote into the box: showing it must not start a new search. */
+    const pickedText = useRef<string | null>(null);
     const nearRef = useRef(near);
     useEffect(() => {
         nearRef.current = near;
     }, [near]);
 
     function type(value: string) {
+        pickedText.current = null;
         setText(value);
         if (value.trim().length < SEARCH_MIN) {
             ++run.current;
@@ -43,7 +46,7 @@ export function PlaceSearch({ near, onPick }: Props) {
 
     useEffect(() => {
         const q = text.trim();
-        if (q.length < SEARCH_MIN) return;
+        if (q.length < SEARCH_MIN || text === pickedText.current) return;
         const mine = ++run.current;
         const timer = setTimeout(async () => {
             session.current ||= randomUUID();
@@ -73,6 +76,7 @@ export function PlaceSearch({ near, onPick }: Props) {
             if (mine !== run.current) return;
             session.current = '';
             setResults([]);
+            pickedText.current = s.title;
             setText(s.title);
             onPick(place);
         } catch {

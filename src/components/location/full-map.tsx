@@ -64,6 +64,8 @@ export function FullMap({ centre, onMoveStart, onMoveEnd, showsUser = false }: P
             ref={map}
             style={StyleSheet.absoluteFill}
             provider={PROVIDER_DEFAULT}
+            // The app is light-only; a dark map under the screen's dark status bar hid the clock.
+            userInterfaceStyle="light"
             initialRegion={{ ...centre, latitudeDelta: DEFAULT_DELTA / 4, longitudeDelta: DEFAULT_DELTA / 4 }}
             onRegionChange={changing}
             onRegionChangeComplete={settled}

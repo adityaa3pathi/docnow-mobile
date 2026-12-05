@@ -255,6 +255,36 @@ describe('LocationPickerScreen', () => {
     expect(api.reverse).toHaveBeenCalledWith(28.44, 77.05);
   });
 
+  it('while finding the phone, the map settling on the fallback spot is not named', async () => {
+    let found!: (v: { coords: typeof home }) => void;
+    phone.getCurrentPositionAsync.mockReturnValueOnce(new Promise((r) => { found = r; }));
+    await open(null);
+    await wait(5);
+    // Android's first layout lands a little off the fallback centre and reports it as a rest.
+    await act(async () => map.props!.onRegionChangeComplete({ latitude: 26.9134, longitude: 75.7883 }));
+    await settle();
+    expect(api.reverse).not.toHaveBeenCalled();
+    expect(api.serviceability).not.toHaveBeenCalled();
+    await act(async () => found({ coords: home }));
+    await settle();
+    expect(api.reverse).toHaveBeenCalledTimes(1);
+    expect(api.reverse).toHaveBeenCalledWith(28.44, 77.05);
+  });
+
+  it('a pin moved while locating is named once the locate fails', async () => {
+    let failed!: (e: Error) => void;
+    phone.getCurrentPositionAsync.mockReturnValueOnce(new Promise((_, reject) => { failed = reject; }));
+    await open(null);
+    await wait(5);
+    await act(async () => map.props!.onRegionChange());
+    await act(async () => map.props!.onRegionChangeComplete({ latitude: 27.1, longitude: 75.9 }));
+    await settle();
+    expect(api.reverse).not.toHaveBeenCalled();
+    await act(async () => failed(new Error('no fix')));
+    await settle();
+    expect(api.reverse).toHaveBeenCalledWith(27.1, 75.9);
+  });
+
   it('location denied: says so, still names the map centre, and "Allow" asks again', async () => {
     phone.requestForegroundPermissionsAsync.mockResolvedValueOnce({ status: 'denied', canAskAgain: true });
     await open(null);

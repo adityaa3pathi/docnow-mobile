@@ -125,6 +125,16 @@ describe('PlaceSearch', () => {
     expect(api.place).toHaveBeenCalledWith('p1', 'session-1');
     expect(onPick).toHaveBeenCalledWith(found);
     expect(byLabel('Green Valley, Sector 45, Gurugram')).toBeNull();
+    // The picked name in the box is not a new search: the list stays closed over the map.
+    await wait(delay + 50);
+    await flush();
+    expect(api.search).toHaveBeenCalledTimes(1);
+    expect(byLabel('Green Valley, Sector 45, Gurugram')).toBeNull();
+    // Typing again does search.
+    await typeInto('Search for your address', 'green valley 2');
+    await wait(delay + 50);
+    await flush();
+    expect(api.search).toHaveBeenCalledTimes(2);
   });
 
   it('a failed search says so and points to the map', async () => {
