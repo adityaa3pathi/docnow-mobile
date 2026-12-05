@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -11,7 +11,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AddressSheet } from '@/components/tests/address-sheet';
 import { ErrorRetryState } from '@/components/tests/empty-state';
 import { PromoSection } from '@/components/tests/promo-section';
 import { SlotPicker } from '@/components/tests/slot-picker';
@@ -31,13 +30,15 @@ import {
   cartApi,
   SAMPLE_COLLECTION_FEE,
 } from '@/lib/tests/api';
+import { addressSubtitle, addressTitle, landmarkLine } from '@/lib/location/address-details';
+import { chooseAddress } from '@/lib/location/choose-request';
 import { pickInitialAddress } from '@/lib/tests/address';
 import { useCart } from '@/lib/tests/cart-context';
 import type { Address, Cart, PromoValidationResult, Slot } from '@/lib/tests/types';
 
 export default function TestCheckoutScreen() {
   const insets = useSafeAreaInsets();
-  const { refreshCart, preferredAddressId } = useCart();
+  const { refreshCart, preferredAddressId, setPreferredAddressId } = useCart();
   const { startCheckout, submitting } = useTestCheckout();
 
   const [cart, setCart] = useState<Cart | null>(null);
@@ -47,7 +48,20 @@ export default function TestCheckoutScreen() {
 
   // Address state
   const [selectedAddress, setSelectedAddress] = useState<Address | null>(null);
-  const [showAddressSheet, setShowAddressSheet] = useState(false);
+  const choosing = useRef(false);
+
+  /** Choose address (pick, add, edit or delete); the answer becomes the collection address. */
+  const changeAddress = useCallback(async (selectedId: string | null) => {
+    // A double tap must not stack two Choose screens.
+    if (choosing.current) return;
+    choosing.current = true;
+    const chosen = await chooseAddress({ selectedId });
+    choosing.current = false;
+    if (!chosen) return;
+    setSelectedAddress({ userId: '', isDeleted: false, ...chosen });
+    // Home's pickup pill and the next checkout start from it too.
+    setPreferredAddressId(chosen.id);
+  }, [setPreferredAddressId]);
 
   // Slot state
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
@@ -55,6 +69,12 @@ export default function TestCheckoutScreen() {
 
   // Promo state
   const [appliedPromo, setAppliedPromo] = useState<PromoValidationResult | null>(null);
+
+  // Read when the screen loads; a change made here (Change address) must not reload the screen.
+  const preferredRef = useRef(preferredAddressId);
+  useEffect(() => {
+    preferredRef.current = preferredAddressId;
+  }, [preferredAddressId]);
 
   // Load initial cart and default address
   useEffect(() => {
@@ -72,10 +92,10 @@ export default function TestCheckoutScreen() {
         if (!cancelled) {
           setCart(cartData);
           // From "Book All Tests": the patient's last collection address, so only the slot is left to pick.
-          const initial = pickInitialAddress(addressList ?? [], preferredAddressId);
+          const initial = pickInitialAddress(addressList ?? [], preferredRef.current);
           if (initial) setSelectedAddress(initial);
           // No saved address yet: ask for one straight away rather than at Pay.
-          else if (cartData?.items?.length) setShowAddressSheet(true);
+          else if (cartData?.items?.length) void changeAddress(null);
         }
       } catch {
         if (!cancelled) setLoadFailed(true);
@@ -88,7 +108,7 @@ export default function TestCheckoutScreen() {
     return () => {
       cancelled = true;
     };
-  }, [reloadKey, preferredAddressId]);
+  }, [reloadKey, changeAddress]);
 
   const items = cart?.items || [];
   const subtotal = items.reduce((sum, item) => sum + (item.price || 0), 0);
@@ -99,7 +119,7 @@ export default function TestCheckoutScreen() {
   const handlePay = async () => {
     if (!selectedAddress) {
       Alert.alert('Address Required', 'Please select a home sample pickup address.');
-      setShowAddressSheet(true);
+      void changeAddress(null);
       return;
     }
 
@@ -194,13 +214,14 @@ export default function TestCheckoutScreen() {
               {selectedAddress ? (
                 <View style={styles.selectedAddressBox}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.addressLine}>{selectedAddress.line1}</Text>
-                    <Text style={styles.addressSub}>
-                      {selectedAddress.city} — {selectedAddress.pincode}
-                    </Text>
+                    <Text style={styles.addressLine}>{addressTitle(selectedAddress)}</Text>
+                    <Text style={styles.addressSub}>{addressSubtitle(selectedAddress)}</Text>
+                    {landmarkLine(selectedAddress.landmark) ? <Text style={styles.addressSub}>{landmarkLine(selectedAddress.landmark)}</Text> : null}
                   </View>
                   <Pressable
-                    onPress={() => setShowAddressSheet(true)}
+                    onPress={() => void changeAddress(selectedAddress.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Change the address"
                     style={styles.changeAddressBtn}>
                     <Text style={styles.changeAddressText}>Change</Text>
                   </Pressable>
@@ -208,7 +229,8 @@ export default function TestCheckoutScreen() {
               ) : (
                 <Pressable
                   style={styles.addAddressTrigger}
-                  onPress={() => setShowAddressSheet(true)}>
+                  onPress={() => void changeAddress(null)}
+                  accessibilityRole="button">
                   <Text style={styles.addAddressText}>+ Select or Add Home Address</Text>
                 </Pressable>
               )}
@@ -294,13 +316,6 @@ export default function TestCheckoutScreen() {
         </>
       )}
 
-      {/* Address Selection Modal */}
-      <AddressSheet
-        visible={showAddressSheet}
-        selectedId={selectedAddress?.id}
-        onSelect={(addr) => setSelectedAddress(addr)}
-        onClose={() => setShowAddressSheet(false)}
-      />
     </View>
   );
 }

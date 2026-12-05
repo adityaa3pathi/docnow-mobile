@@ -89,6 +89,12 @@ export interface Address {
   lat?: string | null;
   long?: string | null;
   isDeleted: boolean;
+  /** Address S3 details (none on older rows). */
+  label?: string | null;
+  house?: string | null;
+  street?: string | null;
+  landmark?: string | null;
+  formattedAddress?: string | null;
 }
 
 export interface Slot {

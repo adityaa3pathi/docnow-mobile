@@ -6,7 +6,6 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { AddPersonSheet } from '@/components/consult/add-person-sheet';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { AddressSection } from '@/components/checkout/address-section';
-import { AddressSheet } from '@/components/checkout/address-sheet';
 import { CartItemCard } from '@/components/checkout/cart-item-card';
 import { CheckoutBar } from '@/components/checkout/checkout-bar';
 import { OrderSummary } from '@/components/checkout/order-summary';
@@ -19,6 +18,7 @@ import { useOffers } from '@/hooks/use-offers';
 import { useSlotHold } from '@/hooks/use-slot-hold';
 import { resolveDefaultId } from '@/lib/account/addresses';
 import { readDefaultAddressId } from '@/lib/account/store';
+import { chooseAddress } from '@/lib/location/choose-request';
 import { CART_KEY, cartApi, useCart, useRemoveCartItem } from '@/lib/cart';
 import {
     addresses as addressApi,
@@ -108,7 +108,24 @@ export default function CartScreen() {
     const [askProfile, setAskProfile] = useState<MissingProfileFields | null>(null);
     const [busy, setBusy] = useState(false);
     const paying = useRef(false);
-    const [addressSheet, setAddressSheet] = useState<{ open: boolean; address: SavedAddress | null }>({ open: false, address: null });
+    const choosing = useRef(false);
+
+    /** Choose address (pick, add, edit or delete); the answer becomes the collection address. */
+    async function changeAddress() {
+        // A double tap must not stack two Choose screens.
+        if (choosing.current) return;
+        choosing.current = true;
+        const chosen = await chooseAddress({ selectedId: addressId || null });
+        choosing.current = false;
+        if (!chosen) return;
+        // A new or edited address may not be in the list yet: show it until the refetch lands.
+        queryClient.setQueryData<SavedAddress[]>(['checkout', 'addresses'], (rows) =>
+            rows && !rows.some((row) => row.id === chosen.id) ? [...rows, chosen] : rows,
+        );
+        if (chosen.id !== addressId) hold.release();
+        setChosenAddressId(chosen.id);
+        void queryClient.invalidateQueries({ queryKey: ['checkout', 'addresses'] });
+    }
     const [personFor, setPersonFor] = useState<string | null>(null);
 
     const assign = useMutation({
@@ -302,16 +319,7 @@ export default function CartScreen() {
                 {remove.isError ? <Notice tone="error">{friendlyError(remove.error, 'Could not remove that item. Please try again.')}</Notice> : null}
                 {assign.isError ? <Notice tone="error">{friendlyError(assign.error, 'Could not save that person. Please try again.')}</Notice> : null}
 
-                <AddressSection
-                    addresses={saved}
-                    selectedId={addressId}
-                    onSelect={(id) => {
-                        setChosenAddressId(id);
-                        hold.release();
-                    }}
-                    onAdd={() => setAddressSheet({ open: true, address: null })}
-                    onEdit={(row) => setAddressSheet({ open: true, address: row })}
-                />
+                <AddressSection address={address} onChange={() => void changeAddress()} disabled={addressList.isLoading} />
 
                 {addressId ? (
                     <SlotSection
@@ -362,18 +370,6 @@ export default function CartScreen() {
                 busy={busy}
                 onPress={() => void pay()}
             />
-
-            {addressSheet.open ? (
-                <AddressSheet
-                    address={addressSheet.address}
-                    onClose={() => setAddressSheet({ open: false, address: null })}
-                    onSaved={(next) => {
-                        setChosenAddressId(next.id);
-                        hold.release();
-                        void queryClient.invalidateQueries({ queryKey: ['checkout', 'addresses'] });
-                    }}
-                />
-            ) : null}
 
             <AddPersonSheet
                 visible={personFor !== null}

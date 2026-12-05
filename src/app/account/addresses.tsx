@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { AddressSheet } from '@/components/checkout/address-sheet';
+import { ADDRESS_ICONS } from '@/components/location/address-card';
 import { EmptyState, ErrorState, LoadingBlock } from '@/components/consult/states';
 import { ActionButton, Notice } from '@/components/doctor/ui';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
@@ -10,13 +10,16 @@ import { DEFAULT_BADGE, DEFAULT_NOTE, resolveDefaultId, sortByDefault } from '@/
 import { readDefaultAddressId, saveDefaultAddressId } from '@/lib/account/store';
 import { addresses as addressApi, addressLabel, type SavedAddress } from '@/lib/checkout';
 import { friendlyError } from '@/lib/consult/api';
+import { addAddress, editAddress } from '@/lib/location/address-request';
+import { addressSubtitle, addressTitle, landmarkLine } from '@/lib/location/address-details';
+import { addressIconKind } from '@/lib/location/address-icon';
 
 const ADDRESS_KEY = ['checkout', 'addresses'];
 const DEFAULT_KEY = ['account', 'default-address'];
 
 export default function AddressesScreen() {
     const queryClient = useQueryClient();
-    const [sheet, setSheet] = useState<{ open: boolean; address: SavedAddress | null }>({ open: false, address: null });
+    const busy = useRef(false);
     const [problem, setProblem] = useState('');
 
     const list = useQuery({ queryKey: ADDRESS_KEY, queryFn: addressApi.list });
@@ -45,6 +48,32 @@ export default function AddressesScreen() {
     const saved = list.data ?? [];
     const defaultId = resolveDefaultId(saved, stored.data);
     const ordered = sortByDefault(saved, stored.data);
+
+    /** One map at a time: a double tap must not open two. */
+    async function once(flow: () => Promise<void>) {
+        if (busy.current) return;
+        busy.current = true;
+        setProblem('');
+        try {
+            await flow();
+        } finally {
+            busy.current = false;
+        }
+    }
+
+    const add = () =>
+        once(async () => {
+            if (await addAddress()) refreshAll();
+        });
+
+    const edit = (address: SavedAddress) =>
+        once(async () => {
+            const next = await editAddress(address);
+            if (!next) return;
+            // Editing replaces the row (new id), so the default has to follow it.
+            if (address.id === defaultId) await saveDefaultAddressId(next.id).catch(() => undefined);
+            refreshAll();
+        });
 
     const confirmRemove = (address: SavedAddress) =>
         Alert.alert('Remove this address?', addressLabel(address), [
@@ -88,17 +117,21 @@ export default function AddressesScreen() {
                 return (
                     <View key={address.id} style={[styles.card, isDefault && styles.cardOn]}>
                         <View style={styles.head}>
-                            <Text style={styles.city}>{address.city}</Text>
+                            <AddressIcon address={address} />
+                            <Text style={styles.city} numberOfLines={1}>
+                                {addressTitle(address)}
+                            </Text>
                             {isDefault ? (
                                 <Text style={styles.badge} accessibilityLabel="This is your default address">
                                     {DEFAULT_BADGE}
                                 </Text>
                             ) : null}
                         </View>
-                        <Text style={styles.detail}>{addressLabel(address)}</Text>
+                        <Text style={styles.detail}>{addressSubtitle(address)}</Text>
+                        {landmarkLine(address.landmark) ? <Text style={styles.detail}>{landmarkLine(address.landmark)}</Text> : null}
                         <View style={styles.actions}>
                             <Pressable
-                                onPress={() => setSheet({ open: true, address })}
+                                onPress={() => void edit(address)}
                                 accessibilityRole="button"
                                 accessibilityLabel={`Edit the address ${addressLabel(address)}`}
                                 style={styles.action}>
@@ -129,27 +162,14 @@ export default function AddressesScreen() {
                 );
             })}
 
-            <ActionButton
-                label="Add a new address"
-                onPress={() => {
-                    setProblem('');
-                    setSheet({ open: true, address: null });
-                }}
-            />
-
-            {sheet.open ? (
-                <AddressSheet
-                    address={sheet.address}
-                    onClose={() => setSheet({ open: false, address: null })}
-                    onSaved={(address) => {
-                        // Editing replaces the row, so the default has to follow the new id.
-                        if (sheet.address && sheet.address.id === defaultId) makeDefault.mutate(address.id);
-                        refreshAll();
-                    }}
-                />
-            ) : null}
+            <ActionButton label="Add a new address" onPress={() => void add()} />
         </ScrollView>
     );
+}
+
+function AddressIcon({ address }: { address: SavedAddress }) {
+    const Icon = ADDRESS_ICONS[addressIconKind(address)];
+    return <Icon size={18} color={Colors.primary} />;
 }
 
 const styles = StyleSheet.create({
@@ -167,7 +187,7 @@ const styles = StyleSheet.create({
     },
     cardOn: { borderColor: Colors.primary },
     head: { flexDirection: 'row', alignItems: 'center', gap: Space[2] },
-    city: { ...Type.bodyStrong, color: Colors.ink },
+    city: { ...Type.bodyStrong, color: Colors.ink, flexShrink: 1 },
     badge: {
         ...Type.small,
         fontFamily: Fonts.semibold,

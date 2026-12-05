@@ -6,8 +6,10 @@ import { Colors, Fonts, Radius, Shadow, Space, Type } from '@/constants/theme';
 import { addressLabel } from '@/lib/checkout/address';
 import type { SavedAddress } from '@/lib/checkout/types';
 import { addressIconKind, type AddressIconKind } from '@/lib/location/address-icon';
+import { addressSubtitle, addressTitle } from '@/lib/location/address-details';
 
-const ICONS: Record<AddressIconKind, LucideIcon> = { pin: MapPin, home: House, work: Briefcase, other: MapPin };
+/** The icon for each kind of saved address (Home pill, cards, checkout). */
+export const ADDRESS_ICONS: Record<AddressIconKind, LucideIcon> = { pin: MapPin, home: House, work: Briefcase, other: MapPin };
 
 interface Props {
     address: SavedAddress;
@@ -25,7 +27,7 @@ interface Props {
 
 /** A saved address: icon with its distance, the address, and a ⋯ menu for Edit and Delete. */
 export function AddressCard({ address, distance, selected, checking, refused, disabled, onPress, onMenu }: Props) {
-    const Icon = ICONS[addressIconKind(address)];
+    const Icon = ADDRESS_ICONS[addressIconKind(address)];
     const label = addressLabel(address);
     return (
         <View style={[styles.card, selected && styles.cardOn, refused && styles.cardBad]}>
@@ -44,10 +46,10 @@ export function AddressCard({ address, distance, selected, checking, refused, di
                 </View>
                 <View style={styles.text}>
                     <Text style={styles.title} numberOfLines={2}>
-                        {address.line1 || address.city}
+                        {addressTitle(address)}
                     </Text>
                     <Text style={styles.detail} numberOfLines={2}>
-                        {[address.city, address.pincode].filter(Boolean).join(' - ')}
+                        {addressSubtitle(address)}
                     </Text>
                     {selected ? <Text style={styles.selected}>Selected</Text> : null}
                     {refused ? (

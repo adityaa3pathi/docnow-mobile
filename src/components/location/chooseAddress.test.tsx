@@ -2,7 +2,8 @@
  * Address S2: the full-screen place search (3 letters + a pause, the typed words in bold, recent
  * searches when empty, "powered by Google", a pick answers the opener) and the Choose address screen
  * (saved cards with distance, only the tapped address is checked with the lab partner, ⋯ Edit and
- * Delete, current location and search lead to the map and then the details step).
+ * Delete, current location and search lead to the map and then the details step, whose saved
+ * address answers the opener).
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, StrictMode } from 'react';
@@ -29,7 +30,6 @@ const phone = vi.hoisted(() => ({
 }));
 const nav = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn() }));
 const storage = vi.hoisted(() => new Map<string, string>());
-const sheet = vi.hoisted(() => ({ props: null as null | Record<string, unknown> }));
 let uuid = 0;
 
 vi.mock('expo-crypto', () => ({ randomUUID: () => `session-${++uuid}` }));
@@ -51,13 +51,6 @@ vi.mock('@/lib/checkout/api', async (orig) => {
     addresses: { ...real.addresses, list: api.list, remove: api.remove },
   };
 });
-// The details step is S1's sheet (tested in locationPicker.test.tsx); here only what it is handed.
-vi.mock('@/components/checkout/address-sheet', () => ({
-  AddressSheet: (props: Record<string, unknown>) => {
-    sheet.props = props;
-    return <span data-testid="details-sheet" />;
-  },
-}));
 
 const byLabel = (label: string) => document.querySelector<HTMLElement>(`[aria-label="${label}"]`);
 const text = () => document.body.textContent ?? '';
@@ -95,7 +88,6 @@ beforeEach(() => {
   Object.values(phone).forEach((f) => f.mockReset());
   nav.push.mockReset();
   nav.back.mockReset();
-  sheet.props = null;
   client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   phone.getForegroundPermissionsAsync.mockResolvedValue({ status: 'granted' });
   phone.hasServicesEnabledAsync.mockResolvedValue(true);
@@ -320,23 +312,48 @@ describe('Choose address screen', () => {
     expect(text()).toContain('You need at least one saved address');
   });
 
-  it('⋯ Edit opens the details step for that address (it opens the map at its spot)', async () => {
+  it('⋯ Edit opens the map at that address, already named, with its details to edit', async () => {
     await open();
     await click(`More options for ${office.line1}, ${office.city} - ${office.pincode}`);
     await click('Edit address');
-    expect(sheet.props?.address).toEqual(office);
-    expect(sheet.props?.spot).toBeNull();
+    expect(nav.push).toHaveBeenCalledWith('/location/pick');
+    const { openPick } = await import('@/lib/checkout/pick-request');
+    expect(openPick()?.start).toEqual({
+      point: { latitude: 28.495, longitude: 77.0895 },
+      place: { formattedAddress: '', city: 'Gurugram', pincode: '122002' },
+      details: { edit: office },
+    });
+  });
+
+  it('⋯ Edit of an address at 0,0 opens the map at the phone, not at the saved name', async () => {
+    const zero = { ...office, id: 'a5', line1: 'Plot 5', lat: '0', long: '0' };
+    api.list.mockResolvedValue([flat, zero]);
+    await open();
+    await click(`More options for ${zero.line1}, ${zero.city} - ${zero.pincode}`);
+    await click('Edit address');
+    const { openPick } = await import('@/lib/checkout/pick-request');
+    expect(openPick()?.start).toEqual({ details: { edit: zero } });
+  });
+
+  it('⋯ Edit of an address without coordinates opens the map at the phone', async () => {
+    await open();
+    await click(`More options for ${old.line1}, ${old.city} - ${old.pincode}`);
+    await click('Edit address');
+    const { openPick } = await import('@/lib/checkout/pick-request');
+    expect(openPick()?.start).toEqual({ details: { edit: old } });
   });
 
   it('editing the selected address keeps it selected under its new id, and back answers with it', async () => {
     const { asked } = await open('a2');
     await click(`More options for ${office.line1}, ${office.city} - ${office.pincode}`);
     await click('Edit address');
-    const replaced = { ...office, id: 'a9' };
+    const replaced = { ...office, id: 'a9', label: 'Work' };
     api.list.mockResolvedValue([flat, replaced, old]);
-    await act(async () => (sheet.props!.onSaved as (a: unknown) => void)(replaced));
-    await act(async () => (sheet.props!.onClose as () => void)());
+    const { finishPick } = await import('@/lib/checkout/pick-request');
+    await act(async () => finishPick({ latitude: 28.495, longitude: 77.0895, place: { formattedAddress: '', city: 'Gurugram', pincode: '122002' }, saved: replaced }));
     await settle();
+    // The edited card now carries its label as the title.
+    expect(text()).toContain('Work');
     expect(text()).toContain('Selected');
     expect(nav.back).not.toHaveBeenCalled();
     // Going back now hands the opener the edited address, so Home follows the new id.
@@ -350,14 +367,13 @@ describe('Choose address screen', () => {
     await click('Use current location');
     expect(nav.push).toHaveBeenCalledWith('/location/pick');
     const { finishPick, openPick } = await import('@/lib/checkout/pick-request');
-    expect(openPick()?.start).toEqual({});
+    expect(openPick()?.start).toEqual({ details: {} });
     const spot = { ...here, place: { formattedAddress: 'Ashiana Greens, Jaipur', city: 'Jaipur', pincode: '302021' } };
-    await act(async () => finishPick(spot));
-    await flush();
-    expect(sheet.props?.spot).toEqual(spot);
     const added = { id: 'a7', line1: 'Flat 2', city: 'Jaipur', pincode: '302021', lat: '26.9', long: '75.8' };
-    await act(async () => (sheet.props!.onSaved as (a: unknown) => void)(added));
+    await act(async () => finishPick({ ...spot, saved: added }));
+    await flush();
     await expect(asked).resolves.toEqual(added);
+    expect(nav.back).toHaveBeenCalled();
   });
 
   it('backing out of the map leaves the list as it was', async () => {
@@ -366,7 +382,7 @@ describe('Choose address screen', () => {
     const { finishPick } = await import('@/lib/checkout/pick-request');
     await act(async () => finishPick(null));
     await flush();
-    expect(sheet.props).toBeNull();
+    expect(nav.back).not.toHaveBeenCalled();
     // And the row works again.
     nav.push.mockClear();
     await click('Use current location');
@@ -386,6 +402,7 @@ describe('Choose address screen', () => {
     expect(openPick()?.start).toEqual({
       point: { latitude: 28.5, longitude: 77.1 },
       place: { formattedAddress: greenPlace.formattedAddress, city: 'Gurugram', pincode: '122003' },
+      details: {},
     });
   });
 

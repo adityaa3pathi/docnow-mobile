@@ -1,6 +1,6 @@
 /**
- * Which icon a saved address card shows. Every address is a plain pin until S3 adds the
- * Home / Work / Other label to the server; then this maps the label and the cards follow.
+ * Which icon a saved address shows: its Home / Work / Other label, or a plain pin for an address
+ * without one (every row saved before the label existed).
  */
 export type AddressIconKind = 'pin' | 'home' | 'work' | 'other';
 

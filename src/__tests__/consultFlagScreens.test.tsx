@@ -50,7 +50,6 @@ vi.mock('@/components/consult/family-access', async () => {
   const { Text } = await import('react-native');
   return { BookedForYouBanner: () => createElement(Text, { testID: 'booked-for-you' }, 'booked') };
 });
-vi.mock('@/components/tests/address-sheet', () => ({ AddressSheet: () => null }));
 vi.mock('@/components/tests/package-card', () => ({ PackageCard: () => null }));
 vi.mock('@/lib/consult/api', () => ({
   consult: { specialties: vi.fn(), doctors: vi.fn(), bookings: vi.fn(async () => []) },

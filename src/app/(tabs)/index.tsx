@@ -32,6 +32,9 @@ import { formatRupees } from '@/lib/consult/format';
 import type { Specialty } from '@/lib/consult/types';
 import { useFeatures } from '@/lib/features';
 import { hapticImpact, ImpactFeedbackStyle } from '@/lib/haptics';
+import { ADDRESS_ICONS } from '@/components/location/address-card';
+import { addressIconKind } from '@/lib/location/address-icon';
+import { toLabel } from '@/lib/location/address-details';
 import { chooseAddress } from '@/lib/location/choose-request';
 import { pickInitialAddress } from '@/lib/tests/address';
 import { addressesApi, catalogApi } from '@/lib/tests/api';
@@ -82,7 +85,11 @@ function LocationPill() {
   const { preferredAddressId, setPreferredAddressId } = useCart();
   const addresses = useQuery({ queryKey: ['profile', 'addresses'], queryFn: addressesApi.list, staleTime: 5 * 60_000 });
   const current = pickInitialAddress(addresses.data ?? [], preferredAddressId);
-  const place = current ? [current.city, current.pincode].filter(Boolean).join(' ') : null;
+  const where = current ? [current.city, current.pincode].filter(Boolean).join(' ') : null;
+  // "Home · Jaipur 302021" once the address has a label.
+  const label = current ? toLabel(current.label) : null;
+  const place = where && label ? `${label} · ${where}` : where;
+  const Icon = current ? ADDRESS_ICONS[addressIconKind(current)] : MapPin;
 
   // A double tap must not stack two Choose screens.
   const choosing = useRef(false);
@@ -101,7 +108,7 @@ function LocationPill() {
       onPress={() => void choose()}
       accessibilityRole="button"
       accessibilityLabel={place ? `Sample pickup at ${place}. Change address` : 'Add a sample pickup address'}>
-      <MapPin size={18} color={Colors.primary} strokeWidth={2.4} />
+      <Icon size={18} color={Colors.primary} strokeWidth={2.4} />
       <View style={styles.flexShrink}>
         <Text style={styles.locationKicker}>Sample pickup at</Text>
         <View style={styles.locationRow}>

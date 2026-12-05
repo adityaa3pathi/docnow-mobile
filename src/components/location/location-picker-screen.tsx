@@ -3,18 +3,21 @@ import { StatusBar } from 'expo-status-bar';
 import { onlineManager } from '@tanstack/react-query';
 import { ArrowLeft, LocateFixed } from 'lucide-react-native';
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius, Shadow, Space } from '@/constants/theme';
 import { DEFAULT_CENTRE, placeFromServer, type PickedPlace } from '@/lib/checkout/address';
 import type { FoundPlace } from '@/lib/checkout/api';
 import { currentPosition, turnOnGps } from '@/lib/checkout/location';
-import { cancelPick, finishPick, openPick, type Point } from '@/lib/checkout/pick-request';
+import { cancelPick, finishPick, openPick, type PickedSpot, type Point } from '@/lib/checkout/pick-request';
+import type { SavedAddress } from '@/lib/checkout/types';
+import { formFor, type DetailsForm } from '@/lib/location/address-details';
 import { canConfirm } from '@/lib/checkout/pin';
 import { searchPlace } from '@/lib/location/search-request';
 
 import { CentrePin } from './centre-pin';
+import { DetailsSheet } from './details-sheet';
 import { FullMap } from './full-map';
 import { MapNotice, type MapProblem } from './map-notice';
 import { PinCard } from './pin-card';
@@ -54,6 +57,16 @@ export function LocationPickerScreen() {
     const finding = useRef(false);
     const searching = useRef(false);
     const alive = useRef(false);
+    /** Opened by addAddress()/editAddress(): Confirm leads to the details step instead of answering. */
+    const withDetails = Boolean(start?.details);
+    const edit = start?.details?.edit ?? null;
+    const [details, setDetails] = useState<{ spot: Omit<PickedSpot, 'saved'>; pincodeLocked: boolean } | null>(null);
+    /** What was typed, kept when the person goes back to the map and confirms another spot. */
+    const [draft, setDraft] = useState<DetailsForm | null>(null);
+    /** A save is on its way: the sheet can't be closed, or the saved address would be lost. */
+    const [saving, setSaving] = useState(false);
+    /** The pincode on the last details step came from the map (so it belongs to that spot only). */
+    const lastLocked = useRef(false);
 
     /**
      * Moves the map ourselves (locate me, a search pick) and names the spot once. The glide that
@@ -179,9 +192,36 @@ export function LocationPickerScreen() {
         if (locating || !canConfirm(lookup)) return;
         const place = lookup.phase === 'named' ? lookup.place : { formattedAddress: '', city: '', pincode: '' };
         // Only answer the request this screen was opened for (none if reached by a stale link).
+        if (withDetails) {
+            const fresh = formFor(place, edit);
+            // House, street, landmark and label stay as typed. City and pincode follow the new spot when
+            // it has them; a typed one is kept, but a pincode the old spot locked in is not.
+            const pincode = place.pincode || (lastLocked.current ? fresh.form.pincode : draft?.pincode || fresh.form.pincode);
+            setDraft(draft ? { ...draft, city: place.city || draft.city, pincode } : fresh.form);
+            lastLocked.current = fresh.pincodeLocked;
+            setDetails({ spot: { ...here, place }, pincodeLocked: fresh.pincodeLocked });
+            return;
+        }
         if (request && request === openPick()) finishPick({ ...here, place });
         router.back();
     }
+
+    function saved(address: SavedAddress) {
+        if (!details) return;
+        if (request && request === openPick()) finishPick({ ...details.spot, saved: address });
+        router.back();
+    }
+
+    // Android back on the details step returns to the map, as "Change" does.
+    const sheetOpen = details !== null;
+    useEffect(() => {
+        if (!sheetOpen) return;
+        const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+            if (!saving) setDetails(null);
+            return true;
+        });
+        return () => sub.remove();
+    }, [sheetOpen, saving]);
 
     const shownProblem: MapProblem | null = online ? problem : { kind: 'offline' };
 
@@ -219,7 +259,30 @@ export function LocationPickerScreen() {
                     {locating ? <ActivityIndicator color={Colors.primary} /> : <LocateFixed size={22} color={Colors.primary} />}
                 </Pressable>
             </View>
-            <PinCard lookup={lookup} finding={locating} onConfirm={confirm} onRetry={retry} bottomInset={insets.bottom} />
+            {details && draft ? (
+                <>
+                    <Pressable
+                        style={styles.backdrop}
+                        onPress={() => setDetails(null)}
+                        disabled={saving}
+                        accessibilityRole="button"
+                        accessibilityLabel="Back to the map"
+                    />
+                    <DetailsSheet
+                        spot={details.spot}
+                        form={draft}
+                        pincodeLocked={details.pincodeLocked}
+                        onForm={setDraft}
+                        edit={edit}
+                        onChangeSpot={() => setDetails(null)}
+                        onSaved={saved}
+                        onSaving={setSaving}
+                        bottomInset={insets.bottom}
+                    />
+                </>
+            ) : (
+                <PinCard lookup={lookup} finding={locating} onConfirm={confirm} onRetry={retry} bottomInset={insets.bottom} />
+            )}
         </View>
     );
 }
@@ -243,4 +306,5 @@ const styles = StyleSheet.create({
     },
     pressed: { backgroundColor: Colors.surfaceMuted },
     locate: { position: 'absolute', right: Space[4], bottom: Radius.xl + Space[4] },
+    backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(31,26,43,0.35)' },
 });

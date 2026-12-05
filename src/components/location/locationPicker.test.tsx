@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, flush, render, waitFor } from '@/test-utils/render';
 
 const api = vi.hoisted(() => ({ reverse: vi.fn(), serviceability: vi.fn(), search: vi.fn(), place: vi.fn() }));
+const saveApi = vi.hoisted(() => ({ add: vi.fn(), update: vi.fn() }));
 const phone = vi.hoisted(() => ({
   requestForegroundPermissionsAsync: vi.fn(),
   hasServicesEnabledAsync: vi.fn(),
@@ -33,7 +34,7 @@ vi.mock('expo-router', () => ({ router: nav }));
 vi.mock('expo-location', () => ({ ...phone, Accuracy: { Balanced: 3 } }));
 vi.mock('@/lib/checkout/api', async (orig) => {
   const real = await orig<typeof import('@/lib/checkout/api')>();
-  return { ...real, location: { ...real.location, ...api } };
+  return { ...real, location: { ...real.location, ...api }, addresses: { ...real.addresses, ...saveApi } };
 });
 vi.mock('react-native-maps', () => ({
   PROVIDER_DEFAULT: undefined,
@@ -57,6 +58,7 @@ const greenValley = { latitude: 28.5, longitude: 77.1, formattedAddress: 'Green 
 
 beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset());
+  Object.values(saveApi).forEach((f) => f.mockReset());
   Object.values(phone).forEach((f) => f.mockReset());
   nav.push.mockReset();
   nav.back.mockReset();
@@ -353,61 +355,184 @@ describe('LocationPickerScreen', () => {
   });
 });
 
-describe('checkout AddressSheet', () => {
-  it('opens the map first, then the details form with the confirmed spot filled in', async () => {
-    const { AddressSheet } = await import('@/components/checkout/address-sheet');
-    const { finishPick } = await import('@/lib/checkout/pick-request');
-    const onClose = vi.fn();
-    await render(<AddressSheet onClose={onClose} onSaved={vi.fn()} />);
-    await flush();
-    expect(nav.push).toHaveBeenCalledWith('/location/pick');
-    expect(byLabel('House, flat or building')).toBeNull();
-    await act(async () => finishPick({ ...home, place: { formattedAddress: 'Block D, Sector 46, Gurugram', city: 'Gurugram', pincode: '122003' } }));
-    await flush();
-    expect(text()).toContain('Block D, Sector 46, Gurugram');
-    expect((byLabel('Pincode') as HTMLInputElement).value).toBe('122003');
-    expect((byLabel('City') as HTMLInputElement).value).toBe('Gurugram');
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it('editing: the new spot replaces the old city, and a double tap on Change opens one map', async () => {
-    const { AddressSheet } = await import('@/components/checkout/address-sheet');
-    const { finishPick } = await import('@/lib/checkout/pick-request');
-    const old = { id: 'a1', line1: 'Flat 1', city: 'Jaipur', pincode: '302021', lat: '26.9', long: '75.8' };
-    await render(<AddressSheet address={old as never} onClose={vi.fn()} onSaved={vi.fn()} />);
-    await flush();
-    await act(async () => finishPick({ ...home, place: { formattedAddress: 'Somewhere', city: '', pincode: '' } }));
-    await flush();
-    expect((byLabel('City') as HTMLInputElement).value).toBe('');
-    expect((byLabel('Pincode') as HTMLInputElement).value).toBe('');
-    nav.push.mockClear();
+describe('details step (address S3)', () => {
+  async function typeInto(label: string, value: string) {
+    const el = byLabel(label) as HTMLInputElement | null;
+    if (!el) throw new Error(`No input "${label}"`);
     await act(async () => {
-      byLabel('Change the location')!.click();
-      byLabel('Change the location')!.click();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, value);
+      el.dispatchEvent(new Event('input', { bubbles: true }));
     });
-    expect(nav.push).toHaveBeenCalledTimes(1);
+  }
+  const input = (label: string) => byLabel(label) as HTMLInputElement;
+  const settle = async () => {
+    await wait(350);
+    await flush();
+  };
+  async function openAdd() {
+    const { addAddress } = await import('@/lib/location/address-request');
+    const asked = addAddress({ point: home });
+    const { LocationPickerScreen } = await import('./location-picker-screen');
+    await render(<LocationPickerScreen />);
+    await settle();
+    return { asked };
+  }
+
+  it('Confirm opens the details sheet over the map with the place, city and the found pincode locked', async () => {
+    await openAdd();
+    await act(async () => confirmButton().click());
+    expect(byLabel('Confirm location')).toBeNull();
+    expect(text()).toContain('Add address details');
+    expect(text()).toContain('Block D');
+    expect(input('City').value).toBe('Gurugram');
+    expect(input('Pincode').value).toBe('122003');
+    expect(input('Pincode').readOnly).toBe(true);
+    expect(input('House / flat / floor').value).toBe('');
+    expect(nav.back).not.toHaveBeenCalled();
   });
 
-  it('backing out of the map closes the sheet', async () => {
-    const { AddressSheet } = await import('@/components/checkout/address-sheet');
-    const { finishPick } = await import('@/lib/checkout/pick-request');
-    const onClose = vi.fn();
-    await render(<AddressSheet onClose={onClose} onSaved={vi.fn()} />);
-    await flush();
-    await act(async () => finishPick(null));
-    await flush();
-    expect(onClose).toHaveBeenCalled();
+  it('needs a house before saving, and says so on that field', async () => {
+    await openAdd();
+    await act(async () => confirmButton().click());
+    await act(async () => byLabel('Save address')!.click());
+    expect(text()).toContain('Add your house or flat number');
+    expect(input('House / flat / floor').getAttribute('aria-invalid')).toBe('true');
+    expect(saveApi.add).not.toHaveBeenCalled();
   });
 
-  it('given a spot already confirmed (Choose address), it skips the map and starts at the details', async () => {
-    const { AddressSheet } = await import('@/components/checkout/address-sheet');
-    const spot = { ...home, place: { formattedAddress: 'Block D, Sector 46, Gurugram', city: 'Gurugram', pincode: '122003' } };
-    await render(<AddressSheet spot={spot} onClose={vi.fn()} onSaved={vi.fn()} />);
+  it('saves house, landmark and label with line1 built for older readers, and answers with the saved address', async () => {
+    const saved = { id: 'a7', line1: 'Flat 302, Block D', city: 'Gurugram', pincode: '122003', label: 'Home' };
+    saveApi.add.mockResolvedValue(saved);
+    const { asked } = await openAdd();
+    await act(async () => confirmButton().click());
+    await typeInto('House / flat / floor', ' Flat 302 ');
+    await typeInto('Landmark', 'Near City Mall');
+    await act(async () => byLabel('Home')!.click());
+    expect(byLabel('Home')!.getAttribute('aria-checked')).toBe('true');
+    await act(async () => byLabel('Save address')!.click());
     await flush();
-    expect(nav.push).not.toHaveBeenCalled();
-    expect(text()).toContain('Block D, Sector 46, Gurugram');
-    expect((byLabel('City') as HTMLInputElement).value).toBe('Gurugram');
-    expect((byLabel('Pincode') as HTMLInputElement).value).toBe('122003');
+    expect(saveApi.add).toHaveBeenCalledWith({
+      line1: 'Flat 302, Block D, Sector 46',
+      house: 'Flat 302',
+      street: null,
+      landmark: 'Near City Mall',
+      label: 'Home',
+      formattedAddress: named.formattedAddress,
+      city: 'Gurugram',
+      pincode: '122003',
+      lat: '28.44',
+      long: '77.05',
+    });
+    await expect(asked).resolves.toEqual(saved);
+    expect(nav.back).toHaveBeenCalledTimes(1);
+  });
+
+  it('"Change" goes back to the map, and what was typed survives a new Confirm', async () => {
+    await openAdd();
+    await act(async () => confirmButton().click());
+    await typeInto('House / flat / floor', 'Flat 302');
+    await act(async () => byLabel('Change the location on the map')!.click());
+    expect(byLabel('Save address')).toBeNull();
+    api.reverse.mockResolvedValue({ formattedAddress: 'Somewhere, Jaipur', city: 'Jaipur', pincode: null });
+    await act(async () => map.props!.onRegionChange());
+    await act(async () => map.props!.onRegionChangeComplete({ latitude: 26.9, longitude: 75.8 }));
+    await settle();
+    await act(async () => confirmButton().click());
+    expect(input('House / flat / floor').value).toBe('Flat 302');
+    expect(input('City').value).toBe('Jaipur');
+    // No pincode from the map this time: it can be typed.
+    expect(input('Pincode').readOnly).toBe(false);
+  });
+
+  it('a typed pincode survives going back to the map and confirming another spot without one', async () => {
+    api.reverse.mockResolvedValue({ formattedAddress: 'Somewhere, Jaipur', city: 'Jaipur', pincode: null });
+    await openAdd();
+    await act(async () => confirmButton().click());
+    await typeInto('Pincode', '302021');
+    await act(async () => byLabel('Change the location on the map')!.click());
+    await act(async () => map.props!.onRegionChange());
+    await act(async () => map.props!.onRegionChangeComplete({ latitude: 26.95, longitude: 75.85 }));
+    await settle();
+    await act(async () => confirmButton().click());
+    expect(input('Pincode').value).toBe('302021');
+  });
+
+  it('while saving, the sheet cannot be closed, and the saved address still answers', async () => {
+    let land!: (a: unknown) => void;
+    saveApi.add.mockReturnValue(new Promise((resolve) => { land = resolve; }));
+    const { asked } = await openAdd();
+    await act(async () => confirmButton().click());
+    await typeInto('House / flat / floor', 'Flat 302');
+    await act(async () => byLabel('Save address')!.click());
+    await act(async () => byLabel('Back to the map')!.click());
+    expect(byLabel('Confirm location')).toBeNull();
+    const saved = { id: 'a7', line1: 'Flat 302, Block D, Sector 46', city: 'Gurugram', pincode: '122003' };
+    await act(async () => land(saved));
+    await flush();
+    await expect(asked).resolves.toEqual(saved);
+  });
+
+  it('editing an older row (line1 only) saves line1 unchanged, without repeating its area', async () => {
+    const legacy = { id: 'a1', line1: 'Flat 4B, Block D, Sector 46', city: 'Gurugram', pincode: '122003', lat: '28.44', long: '77.05' };
+    saveApi.update.mockResolvedValue({ ...legacy, id: 'a9' });
+    const { editAddress } = await import('@/lib/location/address-request');
+    void editAddress(legacy);
+    const { LocationPickerScreen } = await import('./location-picker-screen');
+    await render(<LocationPickerScreen />);
+    await settle();
+    await act(async () => confirmButton().click());
+    expect(input('House / flat / floor').value).toBe(legacy.line1);
+    await act(async () => byLabel('Save address')!.click());
+    await flush();
+    expect(saveApi.update).toHaveBeenCalledWith('a1', expect.objectContaining({ line1: legacy.line1, house: legacy.line1 }));
+  });
+
+  it('a failed save says so and stays on the sheet', async () => {
+    saveApi.add.mockRejectedValue(new Error('network'));
+    const { asked } = await openAdd();
+    await act(async () => confirmButton().click());
+    await typeInto('House / flat / floor', 'Flat 302');
+    await act(async () => byLabel('Save address')!.click());
+    await flush();
+    expect(text()).toContain('Please try again');
+    expect(nav.back).not.toHaveBeenCalled();
+    const { openPick } = await import('@/lib/checkout/pick-request');
+    expect(openPick()).not.toBeNull();
+    void asked;
+  });
+
+  it('editing: opens at the address, named as saved, prefills its details and replaces it', async () => {
+    const old = { id: 'a1', line1: 'Flat 1, MG Road', city: 'Jaipur', pincode: '302021', lat: '26.9', long: '75.8', house: 'Flat 1', street: 'MG Road', landmark: 'Opp. temple', label: 'Work', formattedAddress: 'MG Road, Jaipur, Rajasthan 302021, India' };
+    const replaced = { ...old, id: 'a9', house: 'Flat 9', line1: 'Flat 9, MG Road' };
+    saveApi.update.mockResolvedValue(replaced);
+    const { editAddress } = await import('@/lib/location/address-request');
+    const asked = editAddress(old);
+    const { LocationPickerScreen } = await import('./location-picker-screen');
+    await render(<LocationPickerScreen />);
+    await settle();
+    expect(api.reverse).not.toHaveBeenCalled();
+    await act(async () => confirmButton().click());
+    expect(text()).toContain('Edit address details');
+    expect(input('House / flat / floor').value).toBe('Flat 1');
+    expect(input('Building / street').value).toBe('MG Road');
+    expect(input('Landmark').value).toBe('Opp. temple');
+    expect(byLabel('Work')!.getAttribute('aria-checked')).toBe('true');
+    await typeInto('House / flat / floor', 'Flat 9');
+    await act(async () => byLabel('Save address')!.click());
+    await flush();
+    expect(saveApi.update).toHaveBeenCalledWith('a1', expect.objectContaining({ line1: 'Flat 9, MG Road', house: 'Flat 9', label: 'Work', lat: '26.9', long: '75.8' }));
+    await expect(asked).resolves.toEqual(replaced);
+  });
+
+  it('a plain pick (no details) still answers on Confirm', async () => {
+    const { pickLocation } = await import('@/lib/checkout/pick-request');
+    const asked = pickLocation({ point: home });
+    const { LocationPickerScreen } = await import('./location-picker-screen');
+    await render(<LocationPickerScreen />);
+    await settle();
+    await act(async () => confirmButton().click());
+    expect(byLabel('Save address')).toBeNull();
+    await expect(asked).resolves.toMatchObject({ ...home, place: { city: 'Gurugram' } });
   });
 });
 

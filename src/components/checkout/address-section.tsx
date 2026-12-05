@@ -1,83 +1,94 @@
+import { Plus } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ADDRESS_ICONS } from '@/components/location/address-card';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import { addressLabel, type SavedAddress } from '@/lib/checkout';
+import { addressSubtitle, addressTitle, landmarkLine } from '@/lib/location/address-details';
+import { addressIconKind } from '@/lib/location/address-icon';
 
 import { Section } from './section';
 
 interface Props {
-    addresses: SavedAddress[];
-    selectedId: string;
-    onSelect: (id: string) => void;
-    onAdd: () => void;
-    onEdit: (address: SavedAddress) => void;
+    /** The address the sample is collected from; null when none is saved yet. */
+    address: SavedAddress | null;
+    /** Opens Choose address (pick, add, edit or delete). */
+    onChange: () => void;
+    disabled?: boolean;
 }
 
-export function AddressSection({ addresses, selectedId, onSelect, onAdd, onEdit }: Props) {
+/** Step 1 of the cart: where the sample is collected, with "Change" to choose or add another. */
+export function AddressSection({ address, onChange, disabled }: Props) {
+    if (!address) {
+        return (
+            <Section step={1} title="Sample collection address">
+                <Text style={styles.muted}>Add the place the sample collector should come to.</Text>
+                <Pressable
+                    onPress={onChange}
+                    disabled={disabled}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add an address"
+                    style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
+                    <Plus size={18} color={Colors.primary} />
+                    <Text style={styles.addText}>Add an address</Text>
+                </Pressable>
+            </Section>
+        );
+    }
+    const Icon = ADDRESS_ICONS[addressIconKind(address)];
     return (
         <Section step={1} title="Sample collection address">
-            {addresses.length === 0 ? (
-                <Text style={styles.muted}>You have no saved addresses yet. Add the place the collector should come to.</Text>
-            ) : (
-                <View style={styles.list} accessibilityRole="radiogroup">
-                    {addresses.map((address) => {
-                        const checked = address.id === selectedId;
-                        return (
-                            <View key={address.id} style={[styles.row, checked && styles.rowOn]}>
-                                <Pressable
-                                    onPress={() => onSelect(address.id)}
-                                    accessibilityRole="radio"
-                                    accessibilityLabel={addressLabel(address)}
-                                    accessibilityState={{ checked }}
-                                    style={styles.pick}>
-                                    <View style={[styles.dot, checked && styles.dotOn]} />
-                                    <Text style={styles.rowText}>{addressLabel(address)}</Text>
-                                </Pressable>
-                                <Pressable
-                                    onPress={() => onEdit(address)}
-                                    accessibilityRole="button"
-                                    accessibilityLabel={`Edit the address ${addressLabel(address)}`}
-                                    style={styles.edit}>
-                                    <Text style={styles.editText}>Edit</Text>
-                                </Pressable>
-                            </View>
-                        );
-                    })}
+            <View style={styles.row}>
+                <View style={styles.icon}>
+                    <Icon size={18} color={Colors.primary} />
                 </View>
-            )}
-
-            <Pressable
-                onPress={onAdd}
-                accessibilityRole="button"
-                accessibilityLabel="Add a new address"
-                style={({ pressed }) => [styles.add, pressed && styles.addPressed]}>
-                <Text style={styles.addText}>Add a new address</Text>
-            </Pressable>
+                <View style={styles.text}>
+                    <Text style={styles.title} numberOfLines={2}>
+                        {addressTitle(address)}
+                    </Text>
+                    <Text style={styles.detail} numberOfLines={2}>
+                        {addressSubtitle(address)}
+                    </Text>
+                    {landmarkLine(address.landmark) ? (
+                        <Text style={styles.detail} numberOfLines={1}>
+                            {landmarkLine(address.landmark)}
+                        </Text>
+                    ) : null}
+                </View>
+                <Pressable
+                    onPress={onChange}
+                    disabled={disabled}
+                    hitSlop={6}
+                    style={styles.change}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Change the address ${addressLabel(address)}`}>
+                    <Text style={styles.changeText}>Change</Text>
+                </Pressable>
+            </View>
         </Section>
     );
 }
 
 const styles = StyleSheet.create({
     muted: { ...Type.small, color: Colors.inkMuted },
-    list: { gap: Space[2] },
-    row: {
-        flexDirection: 'row',
+    row: { flexDirection: 'row', alignItems: 'center', gap: Space[3] },
+    icon: {
+        width: 36,
+        height: 36,
+        borderRadius: Radius.full,
         alignItems: 'center',
-        gap: Space[2],
-        paddingHorizontal: Space[3],
-        borderRadius: Radius.md,
-        borderWidth: 1,
-        borderColor: Colors.borderStrong,
+        justifyContent: 'center',
+        backgroundColor: Colors.primarySoft,
     },
-    rowOn: { borderColor: Colors.primary, backgroundColor: Colors.primarySoft },
-    pick: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Space[3], minHeight: 56, paddingVertical: Space[2] },
-    dot: { width: 20, height: 20, borderRadius: Radius.full, borderWidth: 2, borderColor: Colors.borderStrong },
-    dotOn: { borderColor: Colors.primary, backgroundColor: Colors.primary },
-    rowText: { ...Type.small, flex: 1, color: Colors.ink },
-    edit: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
-    editText: { ...Type.small, fontFamily: Fonts.semibold, color: Colors.primary },
+    text: { flex: 1, gap: 2 },
+    title: { ...Type.bodyStrong, fontFamily: Fonts.semibold, color: Colors.ink },
+    detail: { ...Type.small, color: Colors.inkMuted },
+    change: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
+    changeText: { ...Type.small, fontFamily: Fonts.semibold, color: Colors.primary },
     add: {
         minHeight: 44,
+        flexDirection: 'row',
+        gap: Space[2],
         alignItems: 'center',
         justifyContent: 'center',
         borderRadius: Radius.md,
@@ -85,6 +96,6 @@ const styles = StyleSheet.create({
         borderStyle: 'dashed',
         borderColor: Colors.borderStrong,
     },
-    addPressed: { backgroundColor: Colors.surfaceMuted },
+    pressed: { backgroundColor: Colors.surfaceMuted },
     addText: { ...Type.small, fontFamily: Fonts.semibold, color: Colors.primary },
 });

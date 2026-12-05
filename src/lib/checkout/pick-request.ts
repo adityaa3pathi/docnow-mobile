@@ -6,6 +6,7 @@
 import { routeRequest } from '@/lib/location/route-request';
 
 import type { PickedPlace } from './address';
+import type { SavedAddress } from './types';
 
 export interface Point {
     latitude: number;
@@ -17,10 +18,17 @@ export interface PickStart {
     point?: Point | null;
     /** The name `point` already has (a search pick), so the map doesn't look it up again. */
     place?: PickedPlace | null;
+    /**
+     * Confirm opens the details step (house, landmark, label) and saves the address there; the answer
+     * then carries `saved`. `edit` is the saved address being changed (the server gives it a new id).
+     */
+    details?: { edit?: SavedAddress | null } | null;
 }
 
 export interface PickedSpot extends Point {
     place: PickedPlace;
+    /** The address the details step saved (only when opened with `details`). */
+    saved?: SavedAddress;
 }
 
 const pick = routeRequest<PickStart, PickedSpot>('/location/pick');
