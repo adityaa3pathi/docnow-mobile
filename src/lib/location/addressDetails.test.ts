@@ -6,6 +6,7 @@ import {
     areaOf,
     composeLine1,
     formFor,
+    landmarkLine,
     toAddressInput,
     toLabel,
     validateDetails,
@@ -104,5 +105,29 @@ describe('card text', () => {
         expect(addressTitle({ ...row, label: null })).toBe('Flat 302, Sipri Bazar');
         expect(addressSubtitle(row as never)).toBe('Jhansi - 284003');
         expect(addressTitle({ line1: '', city: 'Jhansi', label: 'Gym' })).toBe('Jhansi');
+    });
+});
+
+describe('landmarkLine', () => {
+    it('adds "Near" to a bare landmark', () => {
+        expect(landmarkLine('City Mall')).toBe('Near City Mall');
+    });
+
+    it('keeps a landmark that already says where it is', () => {
+        expect(landmarkLine('Near gate 2')).toBe('Near gate 2');
+        expect(landmarkLine('near gate 2')).toBe('near gate 2');
+        expect(landmarkLine('Opp. SBI bank')).toBe('Opp. SBI bank');
+        expect(landmarkLine('Behind the temple')).toBe('Behind the temple');
+        expect(landmarkLine('Next to Metro')).toBe('Next to Metro');
+    });
+
+    it('does not mistake a word that only starts the same way', () => {
+        expect(landmarkLine('Nearby Park')).toBe('Near Nearby Park');
+        expect(landmarkLine('Oppo store')).toBe('Near Oppo store');
+    });
+
+    it('shows nothing for an empty landmark', () => {
+        expect(landmarkLine(null)).toBeNull();
+        expect(landmarkLine('   ')).toBeNull();
     });
 });

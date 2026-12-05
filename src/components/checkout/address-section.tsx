@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ADDRESS_ICONS } from '@/components/location/address-card';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import { addressLabel, type SavedAddress } from '@/lib/checkout';
-import { addressSubtitle, addressTitle } from '@/lib/location/address-details';
+import { addressSubtitle, addressTitle, landmarkLine } from '@/lib/location/address-details';
 import { addressIconKind } from '@/lib/location/address-icon';
 
 import { Section } from './section';
@@ -49,9 +49,9 @@ export function AddressSection({ address, onChange, disabled }: Props) {
                     <Text style={styles.detail} numberOfLines={2}>
                         {addressSubtitle(address)}
                     </Text>
-                    {address.landmark ? (
+                    {landmarkLine(address.landmark) ? (
                         <Text style={styles.detail} numberOfLines={1}>
-                            Near {address.landmark}
+                            {landmarkLine(address.landmark)}
                         </Text>
                     ) : null}
                 </View>

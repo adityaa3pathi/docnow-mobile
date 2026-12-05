@@ -130,3 +130,13 @@ export function addressSubtitle(address: Pick<SavedAddress, 'label' | 'line1' | 
     const place = [address.city, address.pincode].filter(Boolean).join(' - ');
     return toLabel(address.label) ? [address.line1?.trim(), place].filter(Boolean).join(', ') : place;
 }
+
+/** Words people already start a landmark with, so the card doesn't say "Near near gate 2". */
+const LANDMARK_LEAD = /^(near|nr\.?|opp\.?|opposite|behind|beside|next to|in front of|close to|adjacent to)\b/i;
+
+/** The landmark line on a card: "Near <landmark>", unless the text already says where it is. */
+export function landmarkLine(landmark: string | null | undefined): string | null {
+    const text = landmark?.trim();
+    if (!text) return null;
+    return LANDMARK_LEAD.test(text) ? text : `Near ${text}`;
+}

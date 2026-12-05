@@ -11,7 +11,7 @@ import { readDefaultAddressId, saveDefaultAddressId } from '@/lib/account/store'
 import { addresses as addressApi, addressLabel, type SavedAddress } from '@/lib/checkout';
 import { friendlyError } from '@/lib/consult/api';
 import { addAddress, editAddress } from '@/lib/location/address-request';
-import { addressSubtitle, addressTitle } from '@/lib/location/address-details';
+import { addressSubtitle, addressTitle, landmarkLine } from '@/lib/location/address-details';
 import { addressIconKind } from '@/lib/location/address-icon';
 
 const ADDRESS_KEY = ['checkout', 'addresses'];
@@ -128,7 +128,7 @@ export default function AddressesScreen() {
                             ) : null}
                         </View>
                         <Text style={styles.detail}>{addressSubtitle(address)}</Text>
-                        {address.landmark ? <Text style={styles.detail}>Near {address.landmark}</Text> : null}
+                        {landmarkLine(address.landmark) ? <Text style={styles.detail}>{landmarkLine(address.landmark)}</Text> : null}
                         <View style={styles.actions}>
                             <Pressable
                                 onPress={() => void edit(address)}

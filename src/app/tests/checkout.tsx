@@ -30,7 +30,7 @@ import {
   cartApi,
   SAMPLE_COLLECTION_FEE,
 } from '@/lib/tests/api';
-import { addressSubtitle, addressTitle } from '@/lib/location/address-details';
+import { addressSubtitle, addressTitle, landmarkLine } from '@/lib/location/address-details';
 import { chooseAddress } from '@/lib/location/choose-request';
 import { pickInitialAddress } from '@/lib/tests/address';
 import { useCart } from '@/lib/tests/cart-context';
@@ -216,7 +216,7 @@ export default function TestCheckoutScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.addressLine}>{addressTitle(selectedAddress)}</Text>
                     <Text style={styles.addressSub}>{addressSubtitle(selectedAddress)}</Text>
-                    {selectedAddress.landmark ? <Text style={styles.addressSub}>Near {selectedAddress.landmark}</Text> : null}
+                    {landmarkLine(selectedAddress.landmark) ? <Text style={styles.addressSub}>{landmarkLine(selectedAddress.landmark)}</Text> : null}
                   </View>
                   <Pressable
                     onPress={() => void changeAddress(selectedAddress.id)}
