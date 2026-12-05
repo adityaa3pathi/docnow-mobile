@@ -14,6 +14,7 @@ interface Props {
     /** "1.2 km" from where the phone is; empty when either end is unknown. */
     distance: string;
     selected: boolean;
+    /** Being checked with the lab partner, or being deleted. */
     checking: boolean;
     /** The lab partner turned this address down when it was tapped. */
     refused: boolean;
@@ -56,7 +57,7 @@ export function AddressCard({ address, distance, selected, checking, refused, di
                         </View>
                     ) : null}
                 </View>
-                {checking ? <ActivityIndicator color={Colors.primary} accessibilityLabel="Checking this address" /> : null}
+                {checking ? <ActivityIndicator color={Colors.primary} accessibilityLabel="Working on this address" /> : null}
             </Pressable>
             <Pressable
                 onPress={onMenu}

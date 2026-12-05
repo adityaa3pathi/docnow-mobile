@@ -306,11 +306,15 @@ describe('Choose address screen', () => {
 
   it('⋯ Delete asks first, then deletes; the server refusing the only address is shown', async () => {
     vi.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.style === 'destructive')?.onPress?.());
-    api.remove.mockRejectedValueOnce(Object.assign(new Error('400'), { isAxiosError: true, response: { status: 400, data: { error: 'You need at least one saved address' } } }));
+    let refuse!: () => void;
+    api.remove.mockReturnValueOnce(new Promise((_, reject) => { refuse = () => reject(Object.assign(new Error('400'), { isAxiosError: true, response: { status: 400, data: { error: 'You need at least one saved address' } } })); }));
     await open();
     await click(`More options for ${flat.line1}, ${flat.city} - ${flat.pincode}`);
     await click('Delete address');
+    expect(byLabel('Working on this address')).not.toBeNull();
+    await act(async () => refuse());
     await settle();
+    expect(byLabel('Working on this address')).toBeNull();
     expect(Alert.alert).toHaveBeenCalled();
     expect(api.remove).toHaveBeenCalledWith('a1');
     expect(text()).toContain('You need at least one saved address');

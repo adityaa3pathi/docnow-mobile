@@ -181,7 +181,7 @@ export function ChooseAddressScreen() {
                     accessibilityRole="button"
                     accessibilityLabel="Use current location">
                     <LocateFixed size={20} color={Colors.primary} />
-                    <View style={styles.flex}>
+                    <View style={styles.grow}>
                         <Text style={styles.currentTitle}>Use current location</Text>
                         <Text style={styles.currentSub}>Find me on the map and add the address</Text>
                     </View>
@@ -204,7 +204,7 @@ export function ChooseAddressScreen() {
                             address={address}
                             distance={distanceLabel(here.data, address)}
                             selected={address.id === selectedId}
-                            checking={checking === address.id}
+                            checking={checking === address.id || (remove.isPending && remove.variables === address.id)}
                             refused={refused.has(address.id)}
                             disabled={locked}
                             onPress={() => void pickSaved(address)}
@@ -245,6 +245,7 @@ export function ChooseAddressScreen() {
 
 const styles = StyleSheet.create({
     flex: { flex: 1, backgroundColor: Colors.surfaceSubtle },
+    grow: { flex: 1 },
     content: { padding: Space[4], gap: Space[3] },
     current: {
         minHeight: 56,
