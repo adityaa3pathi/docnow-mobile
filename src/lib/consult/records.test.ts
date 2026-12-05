@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { recordShareText, RECORD_SHARE_VERSION } from './consent';
-import { closedMessage, isInlineImage, newestFirst, pickedName, sharingEnded, sharingStatus, showSharingCard, sizeLabel, visitLine } from './records';
+import { closedMessage, isInlineImage, recordsOrder, pickedName, sharingEnded, sharingStatus, showSharingCard, sizeLabel, visitLine } from './records';
 import type { RecordSharing } from './types';
 
 /** Before the sample window ends (8 Dec), so these read as live sharing whatever today is. */
@@ -74,11 +74,18 @@ describe('doctor patients list', () => {
   });
 });
 
-describe('newestFirst', () => {
-  it('puts the latest visit first, as Records found them out of order on a phone', () => {
-    const at = (startsAt: string) => ({ startsAt });
-    const list = [at('2026-12-08T11:30:00Z'), at('2026-12-07T03:30:00Z'), at('2026-11-05T10:30:00Z'), at('2026-11-25T05:30:00Z')];
-    expect(newestFirst(list).map((b) => b.startsAt.slice(0, 10))).toEqual(['2026-12-08', '2026-12-07', '2026-11-25', '2026-11-05']);
-    expect(list[2].startsAt.slice(0, 10)).toBe('2026-11-05');
+describe('recordsOrder', () => {
+  const at = (startsAt: string) => ({ startsAt });
+  const NOW_MS = Date.parse('2026-12-06T00:00:00Z');
+
+  it('lists past visits latest first, as Records found them out of order on a phone', () => {
+    const list = [at('2026-11-05T10:30:00Z'), at('2026-11-25T05:30:00Z'), at('2026-11-14T05:00:00Z')];
+    expect(recordsOrder(list, NOW_MS).map((b) => b.startsAt.slice(0, 10))).toEqual(['2026-11-25', '2026-11-14', '2026-11-05']);
+  });
+
+  it('puts upcoming visits on top, the soonest first', () => {
+    const list = [at('2026-11-25T05:30:00Z'), at('2027-01-10T05:30:00Z'), at('2026-12-07T03:30:00Z'), at('2026-12-08T11:30:00Z')];
+    expect(recordsOrder(list, NOW_MS).map((b) => b.startsAt.slice(0, 10))).toEqual(['2026-12-07', '2026-12-08', '2027-01-10', '2026-11-25']);
+    expect(list[0].startsAt.slice(0, 10)).toBe('2026-11-25');
   });
 });

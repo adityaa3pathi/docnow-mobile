@@ -159,6 +159,14 @@ describe('booking page: sharing card', () => {
     expect(text()).not.toContain('I agree, share it');
   });
 
+  it('offers to share again when a lapsed share can be switched back on', async () => {
+    vi.setSystemTime(new Date('2026-12-09T00:00:00Z'));
+    await render(<RecordSharingCard bookingId="c1" doctorName="Rao" patientName="Asha" sharing={sharing({ shared: true, canShare: true })} />);
+    expect(text()).toContain('Health record sharing ended');
+    expect(text()).not.toContain('Stop sharing');
+    expect(byLabel('I agree, share it')).not.toBeNull();
+  });
+
   it('switches sharing on with the wording, then off', async () => {
     const set = vi.spyOn(consult, 'setRecordSharing')
       .mockResolvedValueOnce(sharing({ shared: true, sharedAt: '2026-11-30T05:00:00Z' }))

@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AddPersonSheet } from '@/components/consult/add-person-sheet';
@@ -169,11 +169,20 @@ export default function ConsultNowScreen() {
   }, [requestId, live, appActive]);
 
   // Paid (the wallet, or from the web): straight to the booking. Replace, so back skips this screen.
+  // It says "just booked" only when this screen saw the request turn BOOKED, not for one already
+  // booked when the screen opened.
+  const sawUnbooked = useRef(false);
   useEffect(() => {
-    if (request?.status === 'BOOKED' && request.consultationId) {
-      router.replace({ pathname: '/consult/booking/[id]', params: { id: request.consultationId, booked: '1' } });
+    if (!request) return;
+    if (request.status !== 'BOOKED') {
+      sawUnbooked.current = true;
+      return;
     }
-  }, [request?.status, request?.consultationId]);
+    if (request.consultationId) {
+      const id = request.consultationId;
+      router.replace({ pathname: '/consult/booking/[id]', params: sawUnbooked.current ? { id, booked: '1' } : { id } });
+    }
+  }, [request]);
 
   // An ended request: refresh "who is online" for the next step.
   useEffect(() => {

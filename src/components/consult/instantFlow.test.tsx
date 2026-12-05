@@ -201,6 +201,14 @@ describe('Consult a Doc now', () => {
     expect($('wallet-toggle')?.getAttribute('aria-disabled')).toBe('true');
   });
 
+  it('opens a request already booked before this visit without saying it was just booked', async () => {
+    vi.mocked(instant.active).mockResolvedValue({ request: view({ status: 'BOOKED', consultationId: 'c9' }) });
+    vi.spyOn(instant, 'poll').mockResolvedValue(view({ status: 'BOOKED', consultationId: 'c9' }));
+    await render(withQuery(<ConsultNowScreen />));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith({ pathname: '/consult/booking/[id]', params: { id: 'c9' } }));
+    expect(router.replace).not.toHaveBeenCalledWith({ pathname: '/consult/booking/[id]', params: { id: 'c9', booked: '1' } });
+  });
+
   it('moves to the booking once the poll says it was paid', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: false });
     vi.mocked(instant.active).mockResolvedValue({ request: view() });

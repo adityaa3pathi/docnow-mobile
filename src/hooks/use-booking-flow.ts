@@ -202,7 +202,6 @@ export function useBookingFlow(id: string, enabled: boolean) {
   const pay = useCallback(async () => {
     const lockId = checkoutKey(id);
     if (!booking || opening || !acquire(lockId)) return;
-    payStarted.current = true;
     setPayNote(null);
     const fresh = await load();
     if (!fresh) {
@@ -220,6 +219,7 @@ export function useBookingFlow(id: string, enabled: boolean) {
       return;
     }
     setOpening(true);
+    payStarted.current = true;
     const openedAt = serverNow();
     setCheckoutOpenedAt(openedAt);
     await markCheckoutOpened(id, openedAt);

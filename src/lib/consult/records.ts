@@ -56,7 +56,13 @@ export function pickedName(fileName: string | null | undefined, mimeType: string
   return `medical-record-${n}.${ext}`;
 }
 
-/** Records → Consultations: the latest visit first (upcoming ones lead, then the past, newest first). */
-export function newestFirst<T extends { startsAt: string }>(list: readonly T[]): T[] {
-  return [...list].sort((a, b) => (Date.parse(b.startsAt) || 0) - (Date.parse(a.startsAt) || 0));
+/**
+ * Records → Consultations: upcoming visits first, the soonest at the top, then past visits with the
+ * latest first.
+ */
+export function recordsOrder<T extends { startsAt: string }>(list: readonly T[], now: number = Date.now()): T[] {
+  const at = (b: T) => Date.parse(b.startsAt) || 0;
+  const upcoming = list.filter((b) => at(b) >= now).sort((a, b) => at(a) - at(b));
+  const past = list.filter((b) => at(b) < now).sort((a, b) => at(b) - at(a));
+  return [...upcoming, ...past];
 }

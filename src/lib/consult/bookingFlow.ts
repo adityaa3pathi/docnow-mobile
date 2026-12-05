@@ -34,7 +34,6 @@ export interface DecideContext {
 
 const BOOKED: ConsultationStatus[] = ['CONFIRMED', 'RESCHEDULED', 'WAITING', 'IN_PROGRESS', 'COMPLETED'];
 
-/** What the screen should do next, from the booking the server last returned. */
 /**
  * Whether a captured payment starts the "we have your payment" window on this screen. Only while the
  * booking is still settling, or when the patient paid from this screen: an old paid booking opened from
@@ -45,6 +44,7 @@ export function startsConfirming(view: Pick<BookingView, 'status' | 'paymentCapt
     return payStartedHere || !BOOKED.includes(view.status);
 }
 
+/** What the screen should do next, from the booking the server last returned. */
 export function decide(view: BookingView, ctx: DecideContext): Decision {
     const { status } = view;
     if (BOOKED.includes(status)) return { kind: 'result', result: 'booked' };

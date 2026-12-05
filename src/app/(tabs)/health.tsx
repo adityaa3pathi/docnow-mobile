@@ -15,7 +15,7 @@ import { Colors, Radius } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
 import { formatPaise, formatRupees } from '@/lib/consult/format';
 import { bookingTotalPaise } from '@/lib/consult/price';
-import { newestFirst } from '@/lib/consult/records';
+import { recordsOrder } from '@/lib/consult/records';
 import type { BookingView } from '@/lib/consult/types';
 import { useFeatures } from '@/lib/features';
 import { bookingsApi } from '@/lib/tests/api';
@@ -43,7 +43,7 @@ export default function HealthScreen() {
         bookingsApi.list(),
       ]);
       if (cons.status === 'fulfilled') {
-        setConsultations(newestFirst(cons.value || []));
+        setConsultations(recordsOrder(cons.value || []));
         setConsultError(null);
       } else {
         setConsultError(friendlyError(cons.reason, 'Could not load your consultations. Check your connection and try again.'));
