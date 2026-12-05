@@ -156,6 +156,7 @@ describe('Records tab', () => {
     await render(<Records />);
     expect(text()).not.toContain('Consultations (0)');
     expect(text()).not.toContain('No consultations yet');
+    expect(text()).toContain('Lab Tests (0)');
     const retry = byLabel('Try again') as HTMLElement;
     expect(retry).not.toBeNull();
     vi.mocked(consult.bookings).mockResolvedValue([]);
@@ -165,6 +166,17 @@ describe('Records tab', () => {
     await flush();
     expect(text()).toContain('No consultations yet');
     expect(text()).toContain('Consultations (0)');
+  });
+
+  it('shows no counts while the first load is still running', async () => {
+    set({ consult: true, push_campaigns: false });
+    const { consult } = await import('@/lib/consult/api');
+    vi.mocked(consult.bookings).mockReturnValue(new Promise(() => {}));
+    const { default: Records } = await import('@/app/(tabs)/health');
+    await render(<Records />);
+    expect(text()).toContain('Loading health records');
+    expect(text()).not.toContain('(0)');
+    vi.mocked(consult.bookings).mockResolvedValue([]);
   });
 
   it('lists the latest consultation first', async () => {

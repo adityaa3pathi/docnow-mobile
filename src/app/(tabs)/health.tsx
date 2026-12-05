@@ -34,6 +34,9 @@ export default function HealthScreen() {
   // A list that failed to load says so, with Try again, instead of passing for an empty one.
   const [consultError, setConsultError] = useState<string | null>(null);
   const [testsError, setTestsError] = useState<string | null>(null);
+  // Counts show once a list has loaded, so the first load does not read "(0)".
+  const [consultsLoaded, setConsultsLoaded] = useState(false);
+  const [testsLoaded, setTestsLoaded] = useState(false);
 
   const fetchData = useCallback(async () => {
     try {
@@ -45,12 +48,14 @@ export default function HealthScreen() {
       if (cons.status === 'fulfilled') {
         setConsultations(recordsOrder(cons.value || []));
         setConsultError(null);
+        setConsultsLoaded(true);
       } else {
         setConsultError(friendlyError(cons.reason, 'Could not load your consultations. Check your connection and try again.'));
       }
       if (tests.status === 'fulfilled') {
         setTestBookings(tests.value || []);
         setTestsError(null);
+        setTestsLoaded(true);
       } else {
         setTestsError(friendlyError(tests.reason, 'Could not load your lab tests. Check your connection and try again.'));
       }
@@ -85,7 +90,7 @@ export default function HealthScreen() {
           style={[styles.tabBtn, tab === 'consultations' && styles.tabBtnActive]}
           onPress={() => setTab('consultations')}>
           <Text style={[styles.tabText, tab === 'consultations' && styles.tabTextActive]}>
-            🩺 Consultations{consultError !== null ? '' : ` (${consultations.length})`}
+            🩺 Consultations{consultsLoaded && consultError === null ? ` (${consultations.length})` : ''}
           </Text>
         </Pressable>
 
@@ -93,7 +98,7 @@ export default function HealthScreen() {
           style={[styles.tabBtn, tab === 'tests' && styles.tabBtnActive]}
           onPress={() => setTab('tests')}>
           <Text style={[styles.tabText, tab === 'tests' && styles.tabTextActive]}>
-            🧪 Lab Tests{testsError !== null ? '' : ` (${testBookings.length})`}
+            🧪 Lab Tests{testsLoaded && testsError === null ? ` (${testBookings.length})` : ''}
           </Text>
         </Pressable>
       </View>
