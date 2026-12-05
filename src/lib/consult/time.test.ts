@@ -7,6 +7,8 @@ describe('Indian time', () => {
         expect(istDayKey('2026-10-06T22:00:00Z')).toBe('2026-10-07');
         expect(formatIstTime('2026-10-06T22:00:00Z')).toBe('3:30 AM');
         expect(formatIstDateTime('2026-10-06T22:00:00Z')).toMatch(/7 Oct/);
+        expect(formatIstDateTime('2026-10-06T22:00:00Z')).toMatch(/3:30 AM$/);
+        expect(formatIstDateTime('2026-10-07T10:30:00Z')).toMatch(/4:00 PM$/);
     });
     it('groups slots by Indian day in time order and skips empty days', () => {
         const days = groupSlotsByDay([
