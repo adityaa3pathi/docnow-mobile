@@ -13,6 +13,7 @@ export {
     isPincode,
     LOCATION_DENIED,
     PINCODE_LENGTH,
+    placeFromServer,
     readServiceability,
     serviceabilityText,
     slotCoords,
@@ -20,6 +21,7 @@ export {
 } from './address';
 export type { PickedPlace, PlaceParts, Serviceable } from './address';
 export { addresses, checkoutSlots, initiateErrorBody, location, offers, payments, profile } from './api';
+export type { PlaceSuggestion, ServerPlace } from './api';
 export {
     attemptName,
     checkoutAttemptKey,

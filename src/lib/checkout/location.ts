@@ -1,7 +1,8 @@
 // The only checkout file that touches expo-location, so the tested files stay free of native code.
 import * as Location from 'expo-location';
 
-import { formatPlace, type PickedPlace } from './address';
+import { formatPlace, placeFromServer, type PickedPlace } from './address';
+import { location } from './api';
 
 export type Position = { latitude: number; longitude: number };
 
@@ -19,8 +20,17 @@ export async function currentPosition(): Promise<PositionResult> {
     }
 }
 
-/** The phone's own geocoder names the pinned point. Null means the person types the pincode. */
+/**
+ * Names the pinned point: Google through the server first (like the website), the phone's own
+ * geocoder when that fails or finds nothing. Null means the person types the pincode.
+ */
 export async function describePosition(position: Position): Promise<PickedPlace | null> {
+    try {
+        const place = placeFromServer(await location.reverse(position.latitude, position.longitude));
+        if (place?.pincode) return place;
+    } catch {
+        // Offline, rate-limited or nothing there: try the phone.
+    }
     try {
         const [place] = await Location.reverseGeocodeAsync(position);
         return place ? formatPlace(place) : null;

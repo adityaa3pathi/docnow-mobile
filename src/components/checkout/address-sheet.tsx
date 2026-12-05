@@ -10,9 +10,11 @@ import {
     location as locationApi,
     LOCATION_DENIED,
     PINCODE_LENGTH,
+    placeFromServer,
     readServiceability,
     serviceabilityText,
     validateAddress,
+    type PickedPlace,
     type SavedAddress,
     type Serviceable,
 } from '@/lib/checkout';
@@ -20,6 +22,7 @@ import { currentPosition, describePosition } from '@/lib/checkout/location';
 import { friendlyError } from '@/lib/consult/api';
 
 import { MapPicker, type Point } from './map-picker';
+import { PlaceSearch, type FoundPlace } from './place-search';
 
 interface Props {
     /** Set to edit a saved address; the server replaces it and returns a new id. */
@@ -45,10 +48,11 @@ export function AddressSheet({ address, onClose, onSaved }: Props) {
     const [error, setError] = useState('');
     const lookup = useRef(0);
 
-    async function describe(point: Point) {
+    /** Names the point (unless a search pick already named it), then asks the lab partner about it. */
+    async function describe(point: Point, known?: PickedPlace | null) {
         const run = ++lookup.current;
         setServiceable('checking');
-        const place = await describePosition(point);
+        const place = known ?? (await describePosition(point));
         if (run !== lookup.current) return;
         if (place) {
             setPicked(place.formattedAddress);
@@ -72,6 +76,13 @@ export function AddressSheet({ address, onClose, onSaved }: Props) {
     function moved(point: Point) {
         setCentre(point);
         void describe(point);
+    }
+
+    function found(place: FoundPlace) {
+        const point = { latitude: place.latitude, longitude: place.longitude };
+        setError('');
+        setCentre(point);
+        void describe(point, placeFromServer(place));
     }
 
     async function useMyLocation() {
@@ -129,6 +140,7 @@ export function AddressSheet({ address, onClose, onSaved }: Props) {
 
                         {step === 'map' ? (
                             <>
+                                <PlaceSearch near={centre} onPick={found} />
                                 <MapPicker centre={centre} onCentreChange={moved} />
                                 <Pressable
                                     onPress={useMyLocation}

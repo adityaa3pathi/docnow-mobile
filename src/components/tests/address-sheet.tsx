@@ -7,14 +7,15 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, Radius } from '@/constants/theme';
-import { addressesApi, locationApi } from '@/lib/tests/api';
+import { addressesApi } from '@/lib/tests/api';
 import type { Address } from '@/lib/tests/types';
+import { AddressSheet as MapAddressSheet } from '@/components/checkout/address-sheet';
+import type { SavedAddress } from '@/lib/checkout';
 
 interface Props {
   visible: boolean;
@@ -28,13 +29,6 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
   const [addresses, setAddresses] = useState<Address[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAdding, setIsAdding] = useState(false);
-
-  // Form fields
-  const [line1, setLine1] = useState('');
-  const [pincode, setPincode] = useState('');
-  const [city, setCity] = useState('');
-  const [geocoding, setGeocoding] = useState(false);
-  const [saving, setSaving] = useState(false);
 
   const fetchAddresses = React.useCallback(async () => {
     try {
@@ -67,63 +61,19 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
     };
   }, [visible]);
 
-  // Auto-geocode when 6-digit pincode is entered
-  const handlePincodeChange = async (val: string) => {
-    setPincode(val);
-    if (val.trim().length === 6) {
-      try {
-        setGeocoding(true);
-        const geo = await locationApi.geocode(val.trim());
-        if (geo?.city) {
-          setCity(geo.city);
-        }
-      } catch {
-        // Geocode might fail for unsupported pins; user can still type city manually
-      } finally {
-        setGeocoding(false);
-      }
-    }
-  };
-
-  const handleSaveAddress = async () => {
-    if (!line1.trim() || !pincode.trim() || !city.trim()) {
-      Alert.alert('Missing Info', 'Please fill in flat/house address, pincode, and city');
-      return;
-    }
-
-    if (pincode.trim().length !== 6) {
-      Alert.alert('Invalid Pincode', 'Please enter a valid 6-digit postal code');
-      return;
-    }
-
+  /** Saved from the map sheet: refresh the list and pick the new address, as the old form did. */
+  const added = async (saved: SavedAddress) => {
+    setIsAdding(false);
+    let chosen: Address = { ...saved, userId: '', isDeleted: false };
     try {
-      setSaving(true);
-      // Verify serviceability first
-      try {
-        const serv = await locationApi.serviceability({ zipcode: pincode.trim() });
-        if (serv && serv.status === false) {
-          Alert.alert('Not Serviceable', 'Sorry, our phlebotomist partners do not yet service this pincode.');
-          return;
-        }
-      } catch {
-        // continue if serviceability check returns fallback
-      }
-
-      const created = await addressesApi.add({
-        line1: line1.trim(),
-        city: city.trim(),
-        pincode: pincode.trim(),
-      });
-
-      await fetchAddresses();
-      setIsAdding(false);
-      onSelect(created);
-      onClose();
-    } catch (err: any) {
-      Alert.alert('Save Failed', err?.response?.data?.message || err?.message || 'Could not save address');
-    } finally {
-      setSaving(false);
+      const list = (await addressesApi.list()).filter((a) => !a.isDeleted);
+      setAddresses(list);
+      chosen = list.find((a) => a.id === saved.id) ?? chosen;
+    } catch {
+      // The new address is still usable; the list refreshes next time the sheet opens.
     }
+    onSelect(chosen);
+    onClose();
   };
 
   const handleDeleteAddress = (a: Address) => {
@@ -145,13 +95,14 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+    <>
+    <Modal visible={visible && !isAdding} animationType="slide" transparent onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={styles.header}>
-            <Text style={styles.title}>{isAdding ? 'Add Sample Collection Address' : 'Sample Pickup Address'}</Text>
-            <Pressable onPress={isAdding ? () => setIsAdding(false) : onClose} hitSlop={10}>
-              <Text style={styles.closeBtn}>{isAdding ? 'Back' : 'Done'}</Text>
+            <Text style={styles.title}>Sample Pickup Address</Text>
+            <Pressable onPress={onClose} hitSlop={10} accessibilityRole="button" accessibilityLabel="Done">
+              <Text style={styles.closeBtn}>Done</Text>
             </Pressable>
           </View>
 
@@ -159,57 +110,6 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
             <View style={styles.loadingBox}>
               <ActivityIndicator color={Colors.primary} size="large" />
             </View>
-          ) : isAdding ? (
-            <ScrollView style={styles.formScroll} keyboardShouldPersistTaps="handled">
-              <Text style={styles.label}>Pincode (6 digits)</Text>
-              <View style={styles.inputWithSpinner}>
-                <TextInput
-                  style={[styles.input, { flex: 1 }]}
-                  placeholder="e.g. 110001"
-                  placeholderTextColor={Colors.mutedForeground}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  value={pincode}
-                  onChangeText={handlePincodeChange}
-                />
-                {geocoding && <ActivityIndicator color={Colors.primary} style={{ marginLeft: 8 }} />}
-              </View>
-
-              <Text style={styles.label}>City / District</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g. New Delhi"
-                placeholderTextColor={Colors.mutedForeground}
-                value={city}
-                onChangeText={setCity}
-              />
-
-              <Text style={styles.label}>Flat / House No. / Building / Street</Text>
-              <TextInput
-                style={[styles.input, { height: 75, textAlignVertical: 'top' }]}
-                placeholder="e.g. Flat 302, Tower B, Lotus Apartments, Sector 45"
-                placeholderTextColor={Colors.mutedForeground}
-                multiline
-                numberOfLines={3}
-                value={line1}
-                onChangeText={setLine1}
-              />
-
-              <Text style={styles.helperNote}>
-                Home sample collection will be conducted at this address by Healthians certified technicians.
-              </Text>
-
-              <Pressable
-                style={[styles.saveBtn, saving && { opacity: 0.7 }]}
-                disabled={saving}
-                onPress={handleSaveAddress}>
-                {saving ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <Text style={styles.saveBtnText}>Save and Select Address</Text>
-                )}
-              </Pressable>
-            </ScrollView>
           ) : (
             <ScrollView style={styles.listScroll}>
               {addresses.map((a) => {
@@ -244,7 +144,7 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
                 );
               })}
 
-              <Pressable style={styles.addBtn} onPress={() => setIsAdding(true)}>
+              <Pressable style={styles.addBtn} onPress={() => setIsAdding(true)} accessibilityRole="button" accessibilityLabel="Add a new address">
                 <Text style={styles.addBtnText}>+ Add New Address</Text>
               </Pressable>
             </ScrollView>
@@ -252,6 +152,9 @@ export function AddressSheet({ visible, selectedId, onSelect, onClose }: Props) 
         </View>
       </View>
     </Modal>
+    {/* Pick the spot on the map (search, my location or the pin), then the house details: as on the website. */}
+    {visible && isAdding ? <MapAddressSheet onClose={() => setIsAdding(false)} onSaved={added} /> : null}
+    </>
   );
 }
 
