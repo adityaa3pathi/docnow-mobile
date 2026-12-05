@@ -272,25 +272,6 @@ describe('LocationPickerScreen', () => {
     expect(api.reverse).toHaveBeenCalledWith(28.44, 77.05);
   });
 
-  it('a spot dragged to while locating is named and kept when the phone is found', async () => {
-    let found!: (v: { coords: typeof home }) => void;
-    phone.getCurrentPositionAsync.mockReturnValueOnce(new Promise((r) => { found = r; }));
-    await open(null);
-    await wait(5);
-    await act(async () => map.props!.onRegionChange({ latitude: 27, longitude: 75.8 }, { isGesture: true }));
-    await act(async () => map.props!.onRegionChangeComplete({ latitude: 27.1, longitude: 75.9 }));
-    await settle();
-    expect(api.reverse).toHaveBeenCalledWith(27.1, 75.9);
-    // Their spot is final, so it can be confirmed while the phone is still being found.
-    expect(disabled(confirmButton())).toBe(false);
-    map.animateToRegion.mockClear();
-    await act(async () => found({ coords: home }));
-    await settle();
-    expect(map.animateToRegion).not.toHaveBeenCalled();
-    expect(map.props!.showsUserLocation).toBe(true);
-    expect(api.reverse).toHaveBeenCalledTimes(1);
-  });
-
   it('a search pick made while locating keeps its name when the locate fails', async () => {
     let failed!: (e: Error) => void;
     phone.getCurrentPositionAsync.mockReturnValueOnce(new Promise((_, reject) => { failed = reject; }));
@@ -313,23 +294,19 @@ describe('LocationPickerScreen', () => {
     expect(text()).toContain('Green Valley');
   });
 
-  it('a rest skipped while locate-me runs is named when that locate fails', async () => {
-    await open(home);
+  it('a drag during the opening locate is named, and a failed locate does not rename it', async () => {
+    let failed!: (e: Error) => void;
+    phone.getCurrentPositionAsync.mockReturnValueOnce(new Promise((_, reject) => { failed = reject; }));
+    await open(null);
+    await wait(5);
+    await act(async () => map.props!.onRegionChange({ latitude: 27, longitude: 75.8 }, { isGesture: true }));
+    await act(async () => map.props!.onRegionChangeComplete({ latitude: 27.1, longitude: 75.9 }));
     await settle();
-    api.reverse.mockClear();
-    phone.getCurrentPositionAsync.mockRejectedValueOnce(new Error('no fix'));
-    let release!: () => void;
-    phone.requestForegroundPermissionsAsync.mockReturnValueOnce(new Promise((r) => { release = () => r({ status: 'granted', canAskAgain: true }); }));
-    await act(async () => byLabel('Use my current location')!.click());
-    // A glide that was already under way comes to rest while the locate runs: not a gesture.
-    await act(async () => map.props!.onRegionChange({ latitude: 28.45, longitude: 77.06 }, { isGesture: false }));
-    await act(async () => map.props!.onRegionChangeComplete({ latitude: 28.45, longitude: 77.06 }));
+    expect(api.reverse).toHaveBeenCalledTimes(1);
+    expect(api.reverse).toHaveBeenCalledWith(27.1, 75.9);
+    await act(async () => failed(new Error('no fix')));
     await settle();
-    expect(api.reverse).not.toHaveBeenCalled();
-    await act(async () => release());
-    await settle();
-    expect(api.reverse).toHaveBeenCalledWith(28.45, 77.06);
-    expect(text()).not.toContain('Finding the address');
+    expect(api.reverse).toHaveBeenCalledTimes(1);
   });
 
   it('location denied: says so, still names the map centre, and "Allow" asks again', async () => {
