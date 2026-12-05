@@ -1,13 +1,16 @@
 /**
- * Where the app opens. expo-router opens the first screen the guards leave available, so a signed-out
- * phone (first launch, or right after signing out) must land on Login, not on the Help page.
+ * Where the app opens. Signed out, expo-router sends a guarded screen to its group's `redirectTo`; with
+ * none it picks the first unguarded route in FILE-NAME order (call, info, login), which opened the app
+ * on Help on a real phone. So the guards must say where to go, whatever order the screens are written in.
  */
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { cleanup, flush, render } from '@/test-utils/render';
 
+type Group = { guard: boolean; redirectTo?: string; screens: string[] };
 const screens = vi.hoisted(() => [] as string[]);
+const groups = vi.hoisted(() => [] as { guard: boolean; redirectTo?: string; screens: string[] }[]);
 const auth = vi.hoisted(() => ({ user: null as null | { id: string } }));
 vi.mock('expo-router', () => {
   const Stack = ({ children }: { children?: ReactNode }) => children;
@@ -15,7 +18,14 @@ vi.mock('expo-router', () => {
     screens.push(name);
     return null;
   };
-  const Protected = ({ guard, children }: { guard: boolean; children?: ReactNode }) => (guard ? children : null);
+  // Like expo-router: every screen stays registered; the group records its guard and where it redirects.
+  const Protected = ({ guard, redirectTo, children }: { guard: boolean; redirectTo?: string; children?: ReactNode }) => {
+    const group = { guard, redirectTo, screens: [] as string[] };
+    groups.push(group);
+    const names = (Array.isArray(children) ? children : [children]).map((c: any) => c?.props?.name).filter(Boolean);
+    group.screens.push(...names);
+    return children;
+  };
   return { Stack: Object.assign(Stack, { Screen, Protected }), router: { back: vi.fn(), replace: vi.fn() }, useLocalSearchParams: () => ({}) };
 });
 vi.mock('@expo-google-fonts/inter', () => ({ useFonts: () => [true, null], Inter_400Regular: 1, Inter_500Medium: 1, Inter_600SemiBold: 1, Inter_700Bold: 1 }));
@@ -36,23 +46,36 @@ vi.mock('@/lib/auth', () => ({ AuthProvider: ({ children }: { children: ReactNod
 afterEach(async () => {
   await cleanup();
   screens.length = 0;
+  groups.length = 0;
 });
 
-async function landing() {
+async function guards(): Promise<Group[]> {
   const { default: RootLayout } = await import('@/app/_layout');
   await render(<RootLayout />);
   await flush();
-  return screens[0];
+  return groups;
 }
+const groupOf = (all: Group[], screen: string) => all.find((g) => g.screens.includes(screen));
 
 describe('root landing screen', () => {
-  it('opens on Login when signed out', async () => {
+  it('signed out: the app screens are guarded and redirect to Login, and Login is open', async () => {
     auth.user = null;
-    expect(await landing()).toBe('login');
+    const all = await guards();
+    expect(groupOf(all, '(tabs)')).toMatchObject({ guard: false, redirectTo: '/login' });
+    expect(groupOf(all, 'login')).toMatchObject({ guard: true });
   });
 
-  it('opens on the tabs when signed in', async () => {
+  it('signed in: the app screens are open and Login redirects home', async () => {
     auth.user = { id: 'u1' };
-    expect(await landing()).toBe('(tabs)');
+    const all = await guards();
+    expect(groupOf(all, '(tabs)')).toMatchObject({ guard: true });
+    expect(groupOf(all, 'login')).toMatchObject({ guard: false, redirectTo: '/' });
+  });
+
+  it('every guarded group says where to go (never falls back to file-name order)', async () => {
+    auth.user = null;
+    const all = await guards();
+    expect(all.length).toBeGreaterThan(0);
+    for (const g of all) expect(g.redirectTo, `group with ${g.screens.join(', ')}`).toBeTruthy();
   });
 });

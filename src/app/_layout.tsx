@@ -76,7 +76,9 @@ function Routes() {
       {/* Booking resume, the allergy question and, for approved GPs, the instant desk: only while consult is on. */}
       <ConsultAppWide userId={user?.id ?? null}>
       <Stack screenOptions={{ headerShown: false }}>
-        <Stack.Protected guard={!!user}>
+        {/* Signed out, a guarded screen redirects to `redirectTo`. Without it expo-router picks the first
+            unguarded route in file-name order (call, info, login), so the app opened on Help. */}
+        <Stack.Protected guard={!!user} redirectTo="/login">
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="account" />
           <Stack.Screen name="consult" />
@@ -88,8 +90,7 @@ function Routes() {
           <Stack.Screen name="support" />
           <Stack.Screen name="location" />
         </Stack.Protected>
-        {/* Signed out, the first screen left is where the app opens (and where sign-out lands): keep Login above Info. */}
-        <Stack.Protected guard={!user}>
+        <Stack.Protected guard={!user} redirectTo="/">
           <Stack.Screen name="login" />
         </Stack.Protected>
         {/* Info pages carry no personal data, so they stay reachable either side of sign-in. */}
