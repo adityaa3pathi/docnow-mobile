@@ -11,12 +11,14 @@ import {
     validateAddress,
     type SavedAddress,
 } from '@/lib/checkout';
-import { pickLocation, type Point } from '@/lib/checkout/pick-request';
+import { pickLocation, type PickedSpot, type Point } from '@/lib/checkout/pick-request';
 import { friendlyError } from '@/lib/consult/api';
 
 interface Props {
     /** Set to edit a saved address; the server replaces it and returns a new id. */
     address?: SavedAddress | null;
+    /** A spot already confirmed on the map (Choose address): the sheet starts at the details step. */
+    spot?: PickedSpot | null;
     onClose: () => void;
     onSaved: (address: SavedAddress) => void;
 }
@@ -25,7 +27,7 @@ interface Props {
  * Pick the spot on the full-screen map (only a spot we collect at can be confirmed), then add the
  * house details here. Mounted only while open, so every visit starts from the saved address.
  */
-export function AddressSheet({ address, onClose, onSaved }: Props) {
+export function AddressSheet({ address, spot: startSpot, onClose, onSaved }: Props) {
     // 'picking' while the full-screen map is open: the sheet hides so the map route shows.
     const [step, setStep] = useState<'picking' | 'details'>('picking');
     const [centre, setCentre] = useState<Point>(() => centreFor(address));
@@ -47,6 +49,11 @@ export function AddressSheet({ address, onClose, onSaved }: Props) {
         const spot = await pickLocation({ point: from });
         picking.current = false;
         if (!spot) return false;
+        fill(spot);
+        return true;
+    }
+
+    function fill(spot: PickedSpot) {
         setCentre({ latitude: spot.latitude, longitude: spot.longitude });
         setPicked(spot.place.formattedAddress);
         // The new spot's own city and pincode, never the old address's. A pincode the map found
@@ -56,11 +63,11 @@ export function AddressSheet({ address, onClose, onSaved }: Props) {
         setPincodeFound(Boolean(spot.place.pincode));
         setError('');
         setStep('details');
-        return true;
     }
 
     const opened = useRef(false);
     const openMap = useEffectEvent(async () => {
+        if (startSpot) return fill(startSpot);
         if ((await chooseSpot(hasCoords(address) ? centreFor(address) : null)) === false) onClose();
     });
     useEffect(() => {

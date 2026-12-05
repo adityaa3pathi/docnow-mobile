@@ -15,6 +15,8 @@ export default function LocationLayout() {
       }}>
       <Stack.Screen name="city" options={{ title: 'Select your location' }} />
       <Stack.Screen name="pick" options={{ headerShown: false, animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="choose" options={{ title: 'Choose address', animation: 'slide_from_bottom' }} />
+      <Stack.Screen name="search" options={{ headerShown: false, animation: 'fade' }} />
     </Stack>
   );
 }
