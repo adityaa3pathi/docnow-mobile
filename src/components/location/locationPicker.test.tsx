@@ -20,7 +20,7 @@ const phone = vi.hoisted(() => ({
 const nav = vi.hoisted(() => ({ push: vi.fn(), back: vi.fn() }));
 const map = vi.hoisted(() => ({
   props: null as null | {
-    onRegionChange: (region?: { latitude: number; longitude: number }, details?: { isGesture?: boolean }) => void;
+    onRegionChange: () => void;
     onRegionChangeComplete: (r: { latitude: number; longitude: number }) => void;
     showsUserLocation: boolean;
   },
@@ -282,7 +282,7 @@ describe('LocationPickerScreen', () => {
     phone.getCurrentPositionAsync.mockReturnValueOnce(new Promise((_, reject) => { failed = reject; }));
     await open(null);
     await wait(5);
-    await act(async () => map.props!.onRegionChange({ latitude: 27, longitude: 75.8 }, { isGesture: true }));
+    await act(async () => map.props!.onRegionChange());
     await act(async () => map.props!.onRegionChangeComplete({ latitude: 27.1, longitude: 75.9 }));
     await settle();
     expect(api.reverse).toHaveBeenCalledTimes(1);
