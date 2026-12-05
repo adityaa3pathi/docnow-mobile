@@ -29,6 +29,7 @@ npm test
 | `development` | developers              | `development`  | whatever `.env` names  |
 | `preview`     | testers, from a link    | `preview`      | staging                |
 | `production`  | the stores              | `production`   | production             |
+| `production-apk` | people outside the Play Store (an APK) | `production` | production    |
 
 Each build only receives over-the-air updates published to its own channel.
 
@@ -59,6 +60,8 @@ The staging server should use Razorpay **test** keys and a LiveKit **test** proj
 eas build --profile preview --platform android   # an APK; share the install link from expo.dev
 eas build --profile preview --platform ios       # register testers' iPhones first: eas device:create
 ```
+
+`production-apk` is the production build as an APK, to hand to someone before the Play listing exists. It uses the store version code counter (each build raises it) and is signed with the upload key, so once Play App Signing is on, a phone with this APK has to uninstall it before installing from Play.
 
 ### Push notifications
 

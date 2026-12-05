@@ -103,7 +103,7 @@ describe('Medicine reminders card', () => {
     await render(withQuery(<MedicineRemindersCard bookingId="c1" />));
     await settle();
     expect(text()).toContain('Medicine reminders off');
-    expect(text()).toContain('Morning and night (8:00 am, 10:00 pm), after food');
+    expect(text()).toContain('Morning and night (8:00 AM, 10:00 PM), after food');
     expect(text()).toContain('Night of Sat, 5 Dec to morning of Thu, 10 Dec');
     expect(text()).toContain('No reminders: the prescription has no dose times');
     await tapLabel('Remind me');
@@ -186,11 +186,11 @@ describe('Profile › Notifications', () => {
       prefs({ ...(body.medicineRemindersOn !== undefined ? { medicineRemindersOn: body.medicineRemindersOn } : {}), times: { ...TIMES, ...body.times } }));
     await render(withQuery(<NotificationsScreen />));
     await settle();
-    expect(byLabel('night time 10:00 pm')).not.toBeNull();
+    expect(byLabel('night time 10:00 PM')).not.toBeNull();
     await tapLabel('night 15 minutes later');
     await settle();
     expect(save).toHaveBeenCalledWith({ times: { NIGHT: '22:15' } });
-    expect(byLabel('night time 10:15 pm')).not.toBeNull();
+    expect(byLabel('night time 10:15 PM')).not.toBeNull();
 
     await tapLabel('Reset dose times');
     await settle();

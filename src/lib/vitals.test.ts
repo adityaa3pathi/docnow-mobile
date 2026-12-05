@@ -45,7 +45,7 @@ describe('reading forms (same limits as the server)', () => {
 
   it('formats days without a zone shift and reading times in IST', () => {
     expect(formatDay('2026-11-24')).toBe('24 Nov 2026');
-    expect(formatReadingTime('2026-11-24T19:00:00Z')).toMatch(/^25 Nov, 12:30\s?am$/i);
+    expect(formatReadingTime('2026-11-24T19:00:00Z')).toMatch(/^25 Nov, 12:30\s?AM$/);
     expect(formatMonth('2026-11')).toBe('November 2026');
   });
 });

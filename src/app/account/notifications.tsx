@@ -131,7 +131,7 @@ function ReminderSettings() {
             <Text style={styles.link}>Reset to {DOSE_SLOTS.map((s) => clockLabel(p.defaults[s])).join(', ')}</Text>
           </Pressable>
         ) : null}
-        <Text style={styles.small}>Times are India time. Nothing is sent between 11 pm and 5 am.</Text>
+        <Text style={styles.small}>Times are India time. Nothing is sent between 11 PM and 5 AM.</Text>
       </View>
       {error ? <Notice tone="error">{error}</Notice> : null}
     </>
