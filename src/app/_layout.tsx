@@ -88,11 +88,12 @@ function Routes() {
           <Stack.Screen name="support" />
           <Stack.Screen name="location" />
         </Stack.Protected>
-        {/* Info pages carry no personal data, so they stay reachable either side of sign-in. */}
-        <Stack.Screen name="info" />
+        {/* Signed out, the first screen left is where the app opens (and where sign-out lands): keep Login above Info. */}
         <Stack.Protected guard={!user}>
           <Stack.Screen name="login" />
         </Stack.Protected>
+        {/* Info pages carry no personal data, so they stay reachable either side of sign-in. */}
+        <Stack.Screen name="info" />
         {/* Family call links work signed in or not: the link itself is the invitation. */}
         <Stack.Screen name="call/[token]" />
       </Stack>
