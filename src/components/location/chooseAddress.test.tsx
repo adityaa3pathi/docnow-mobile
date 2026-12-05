@@ -320,9 +320,19 @@ describe('Choose address screen', () => {
     const { openPick } = await import('@/lib/checkout/pick-request');
     expect(openPick()?.start).toEqual({
       point: { latitude: 28.495, longitude: 77.0895 },
-      place: { formattedAddress: office.line1, city: 'Gurugram', pincode: '122002' },
+      place: { formattedAddress: '', city: 'Gurugram', pincode: '122002' },
       details: { edit: office },
     });
+  });
+
+  it('⋯ Edit of an address at 0,0 opens the map at the phone, not at the saved name', async () => {
+    const zero = { ...office, id: 'a5', line1: 'Plot 5', lat: '0', long: '0' };
+    api.list.mockResolvedValue([flat, zero]);
+    await open();
+    await click(`More options for ${zero.line1}, ${zero.city} - ${zero.pincode}`);
+    await click('Edit address');
+    const { openPick } = await import('@/lib/checkout/pick-request');
+    expect(openPick()?.start).toEqual({ details: { edit: zero } });
   });
 
   it('⋯ Edit of an address without coordinates opens the map at the phone', async () => {

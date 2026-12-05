@@ -70,6 +70,12 @@ export default function TestCheckoutScreen() {
   // Promo state
   const [appliedPromo, setAppliedPromo] = useState<PromoValidationResult | null>(null);
 
+  // Read when the screen loads; a change made here (Change address) must not reload the screen.
+  const preferredRef = useRef(preferredAddressId);
+  useEffect(() => {
+    preferredRef.current = preferredAddressId;
+  }, [preferredAddressId]);
+
   // Load initial cart and default address
   useEffect(() => {
     let cancelled = false;
@@ -86,7 +92,7 @@ export default function TestCheckoutScreen() {
         if (!cancelled) {
           setCart(cartData);
           // From "Book All Tests": the patient's last collection address, so only the slot is left to pick.
-          const initial = pickInitialAddress(addressList ?? [], preferredAddressId);
+          const initial = pickInitialAddress(addressList ?? [], preferredRef.current);
           if (initial) setSelectedAddress(initial);
           // No saved address yet: ask for one straight away rather than at Pay.
           else if (cartData?.items?.length) void changeAddress(null);
@@ -102,9 +108,7 @@ export default function TestCheckoutScreen() {
     return () => {
       cancelled = true;
     };
-    // changeAddress is stable; listing it would only re-run the load when the cart context changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [reloadKey, preferredAddressId]);
+  }, [reloadKey, changeAddress]);
 
   const items = cart?.items || [];
   const subtotal = items.reduce((sum, item) => sum + (item.price || 0), 0);

@@ -42,6 +42,8 @@ interface Props {
     /** Back to the map to move the pin; the form keeps what was typed. */
     onChangeSpot: () => void;
     onSaved: (address: SavedAddress) => void;
+    /** Tells the screen a save is running, so it keeps the sheet open until it lands. */
+    onSaving?: (saving: boolean) => void;
     bottomInset: number;
 }
 
@@ -50,7 +52,7 @@ interface Props {
  * building/street, landmark, Home / Work / Other, city and pincode. Save stays above the keyboard
  * (it sits outside the scroll), and a focused field is scrolled into view once the keyboard is up.
  */
-export function DetailsSheet({ spot, form, pincodeLocked, onForm, edit, onChangeSpot, onSaved, bottomInset }: Props) {
+export function DetailsSheet({ spot, form, pincodeLocked, onForm, edit, onChangeSpot, onSaved, onSaving, bottomInset }: Props) {
     const [problem, setProblem] = useState<{ field: DetailsField | null; message: string } | null>(null);
     const [saving, setSaving] = useState(false);
     const [keyboardUp, setKeyboardUp] = useState(false);
@@ -95,6 +97,7 @@ export function DetailsSheet({ spot, form, pincodeLocked, onForm, edit, onChange
         }
         setProblem(null);
         setSaving(true);
+        onSaving?.(true);
         try {
             const input = toAddressInput(form, spot);
             const saved = edit ? await addressApi.update(edit.id, input) : await addressApi.add(input);
@@ -103,6 +106,7 @@ export function DetailsSheet({ spot, form, pincodeLocked, onForm, edit, onChange
             setProblem({ field: null, message: friendlyError(e, 'We could not save this address. Please try again.') });
         } finally {
             setSaving(false);
+            onSaving?.(false);
         }
     }
 

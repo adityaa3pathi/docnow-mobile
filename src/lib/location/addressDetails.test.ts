@@ -68,6 +68,8 @@ describe('line1 for older readers (same rule as the server)', () => {
         expect(composeLine1({ house: 'Flat 302', street: ' ', ...place })).toBe('Flat 302, Sipri Bazar');
         expect(composeLine1({ house: 'Sipri Bazar', ...place })).toBe('Sipri Bazar');
         expect(composeLine1({ house: 'H-12' })).toBe('H-12');
+        // An older row's whole line1 in house: its area is not repeated.
+        expect(composeLine1({ house: 'H-12, Sipri Bazar, Jhansi', ...place })).toBe('H-12, Sipri Bazar, Jhansi');
     });
 });
 

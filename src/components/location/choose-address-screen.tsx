@@ -134,12 +134,13 @@ export function ChooseAddressScreen() {
             }
         });
 
-    const edit = (address: SavedAddress) =>
-        once(async () => {
-            setMenu(null);
+    const edit = (address: SavedAddress) => {
+        setMenu(null);
+        return once(async () => {
             const next = await editAddress(address);
             if (next) await edited(address, next);
         });
+    };
 
     function confirmDelete(address: SavedAddress) {
         setMenu(null);

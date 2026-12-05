@@ -63,6 +63,10 @@ export function LocationPickerScreen() {
     const [details, setDetails] = useState<{ spot: Omit<PickedSpot, 'saved'>; pincodeLocked: boolean } | null>(null);
     /** What was typed, kept when the person goes back to the map and confirms another spot. */
     const [draft, setDraft] = useState<DetailsForm | null>(null);
+    /** A save is on its way: the sheet can't be closed, or the saved address would be lost. */
+    const [saving, setSaving] = useState(false);
+    /** The pincode on the last details step came from the map (so it belongs to that spot only). */
+    const lastLocked = useRef(false);
 
     /**
      * Moves the map ourselves (locate me, a search pick) and names the spot once. The glide that
@@ -190,8 +194,11 @@ export function LocationPickerScreen() {
         // Only answer the request this screen was opened for (none if reached by a stale link).
         if (withDetails) {
             const fresh = formFor(place, edit);
-            // City and pincode follow the new spot; house, street, landmark and label stay as typed.
-            setDraft(draft ? { ...draft, city: fresh.form.city, pincode: fresh.form.pincode } : fresh.form);
+            // House, street, landmark and label stay as typed. City and pincode follow the new spot when
+            // it has them; a typed one is kept, but a pincode the old spot locked in is not.
+            const pincode = place.pincode || (lastLocked.current ? fresh.form.pincode : draft?.pincode || fresh.form.pincode);
+            setDraft(draft ? { ...draft, city: place.city || draft.city, pincode } : fresh.form);
+            lastLocked.current = fresh.pincodeLocked;
             setDetails({ spot: { ...here, place }, pincodeLocked: fresh.pincodeLocked });
             return;
         }
@@ -210,11 +217,11 @@ export function LocationPickerScreen() {
     useEffect(() => {
         if (!sheetOpen) return;
         const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-            setDetails(null);
+            if (!saving) setDetails(null);
             return true;
         });
         return () => sub.remove();
-    }, [sheetOpen]);
+    }, [sheetOpen, saving]);
 
     const shownProblem: MapProblem | null = online ? problem : { kind: 'offline' };
 
@@ -257,6 +264,7 @@ export function LocationPickerScreen() {
                     <Pressable
                         style={styles.backdrop}
                         onPress={() => setDetails(null)}
+                        disabled={saving}
                         accessibilityRole="button"
                         accessibilityLabel="Back to the map"
                     />
@@ -268,6 +276,7 @@ export function LocationPickerScreen() {
                         edit={edit}
                         onChangeSpot={() => setDetails(null)}
                         onSaved={saved}
+                        onSaving={setSaving}
                         bottomInset={insets.bottom}
                     />
                 </>

@@ -444,6 +444,49 @@ describe('details step (address S3)', () => {
     expect(input('Pincode').readOnly).toBe(false);
   });
 
+  it('a typed pincode survives going back to the map and confirming another spot without one', async () => {
+    api.reverse.mockResolvedValue({ formattedAddress: 'Somewhere, Jaipur', city: 'Jaipur', pincode: null });
+    await openAdd();
+    await act(async () => confirmButton().click());
+    await typeInto('Pincode', '302021');
+    await act(async () => byLabel('Change the location on the map')!.click());
+    await act(async () => map.props!.onRegionChange());
+    await act(async () => map.props!.onRegionChangeComplete({ latitude: 26.95, longitude: 75.85 }));
+    await settle();
+    await act(async () => confirmButton().click());
+    expect(input('Pincode').value).toBe('302021');
+  });
+
+  it('while saving, the sheet cannot be closed, and the saved address still answers', async () => {
+    let land!: (a: unknown) => void;
+    saveApi.add.mockReturnValue(new Promise((resolve) => { land = resolve; }));
+    const { asked } = await openAdd();
+    await act(async () => confirmButton().click());
+    await typeInto('House / flat / floor', 'Flat 302');
+    await act(async () => byLabel('Save address')!.click());
+    await act(async () => byLabel('Back to the map')!.click());
+    expect(byLabel('Confirm location')).toBeNull();
+    const saved = { id: 'a7', line1: 'Flat 302, Block D, Sector 46', city: 'Gurugram', pincode: '122003' };
+    await act(async () => land(saved));
+    await flush();
+    await expect(asked).resolves.toEqual(saved);
+  });
+
+  it('editing an older row (line1 only) saves line1 unchanged, without repeating its area', async () => {
+    const legacy = { id: 'a1', line1: 'Flat 4B, Block D, Sector 46', city: 'Gurugram', pincode: '122003', lat: '28.44', long: '77.05' };
+    saveApi.update.mockResolvedValue({ ...legacy, id: 'a9' });
+    const { editAddress } = await import('@/lib/location/address-request');
+    void editAddress(legacy);
+    const { LocationPickerScreen } = await import('./location-picker-screen');
+    await render(<LocationPickerScreen />);
+    await settle();
+    await act(async () => confirmButton().click());
+    expect(input('House / flat / floor').value).toBe(legacy.line1);
+    await act(async () => byLabel('Save address')!.click());
+    await flush();
+    expect(saveApi.update).toHaveBeenCalledWith('a1', expect.objectContaining({ line1: legacy.line1, house: legacy.line1 }));
+  });
+
   it('a failed save says so and stays on the sheet', async () => {
     saveApi.add.mockRejectedValue(new Error('network'));
     const { asked } = await openAdd();
