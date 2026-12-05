@@ -14,6 +14,7 @@ export default function LocationLayout() {
         headerBackTitle: 'Back',
       }}>
       <Stack.Screen name="city" options={{ title: 'Select your location' }} />
+      <Stack.Screen name="pick" options={{ headerShown: false, animation: 'slide_from_bottom' }} />
     </Stack>
   );
 }

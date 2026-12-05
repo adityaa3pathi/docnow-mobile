@@ -6,17 +6,33 @@ import { location } from './api';
 
 export type Position = { latitude: number; longitude: number };
 
-export type PositionResult = { kind: 'position'; position: Position } | { kind: 'denied' } | { kind: 'unavailable' };
+export type PositionResult =
+    | { kind: 'position'; position: Position }
+    /** `canAskAgain` false means Android won't show the prompt again: only Settings can allow it. */
+    | { kind: 'denied'; canAskAgain: boolean }
+    | { kind: 'gps-off' }
+    | { kind: 'unavailable' };
 
 /** Asks once, then reads the phone's position. A refusal is a plain answer, never an error. */
 export async function currentPosition(): Promise<PositionResult> {
     try {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted') return { kind: 'denied' };
+        const { status, canAskAgain } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') return { kind: 'denied', canAskAgain: canAskAgain !== false };
+        if (!(await Location.hasServicesEnabledAsync())) return { kind: 'gps-off' };
         const reading = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
         return { kind: 'position', position: { latitude: reading.coords.latitude, longitude: reading.coords.longitude } };
     } catch {
         return { kind: 'unavailable' };
+    }
+}
+
+/** Android's "turn on location" dialog. Resolves false when the person says no (or on iOS, which has none). */
+export async function turnOnGps(): Promise<boolean> {
+    try {
+        await Location.enableNetworkProviderAsync();
+        return await Location.hasServicesEnabledAsync();
+    } catch {
+        return false;
     }
 }
 

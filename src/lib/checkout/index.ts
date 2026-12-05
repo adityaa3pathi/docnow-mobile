@@ -11,11 +11,9 @@ export {
     formatPlace,
     hasCoords,
     isPincode,
-    LOCATION_DENIED,
     PINCODE_LENGTH,
     placeFromServer,
     readServiceability,
-    serviceabilityText,
     slotCoords,
     validateAddress,
 } from './address';

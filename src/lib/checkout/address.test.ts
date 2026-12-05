@@ -8,7 +8,6 @@ import {
     hasCoords,
     isPincode,
     readServiceability,
-    serviceabilityText,
     slotCoords,
     SLOT_FALLBACK_COORDS,
     validateAddress,
@@ -64,12 +63,6 @@ describe('readServiceability', () => {
         expect(readServiceability(null)).toBe('no');
     });
 
-    it('says what is happening in plain words', () => {
-        expect(serviceabilityText('checking')).toContain('Checking');
-        expect(serviceabilityText('yes')).toContain('We collect');
-        expect(serviceabilityText('no')).toContain('may not collect');
-        expect(serviceabilityText('unknown')).toBeNull();
-    });
 });
 
 describe('formatPlace', () => {

@@ -1,0 +1,205 @@
+import { router } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { onlineManager } from '@tanstack/react-query';
+import { ArrowLeft, LocateFixed } from 'lucide-react-native';
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from 'react';
+import { ActivityIndicator, AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { PlaceSearch, type FoundPlace } from '@/components/checkout/place-search';
+import { Colors, Radius, Shadow, Space } from '@/constants/theme';
+import { DEFAULT_CENTRE, placeFromServer, type PickedPlace } from '@/lib/checkout/address';
+import { currentPosition, turnOnGps } from '@/lib/checkout/location';
+import { cancelPick, finishPick, openPick, type Point } from '@/lib/checkout/pick-request';
+import { canConfirm } from '@/lib/checkout/pin';
+
+import { CentrePin } from './centre-pin';
+import { FullMap } from './full-map';
+import { MapNotice, type MapProblem } from './map-notice';
+import { PinCard } from './pin-card';
+import { usePinPlace } from './use-pin-place';
+
+/** A glide we started ends within this of its target; its name is already known. */
+const NEAR = 1e-4;
+const near = (a: Point, b: Point) => Math.abs(a.latitude - b.latitude) < NEAR && Math.abs(a.longitude - b.longitude) < NEAR;
+
+const subscribeOnline = (notify: () => void) => onlineManager.subscribe(notify);
+const isOnline = () => onlineManager.isOnline();
+
+/**
+ * Full-screen pin picker: the map edge to edge under a fixed pin, back and locate-me floating on
+ * top, and a card with the spot's name and whether we collect there. Opened with `pickLocation()`.
+ */
+export function LocationPickerScreen() {
+    const insets = useSafeAreaInsets();
+    const [request] = useState(() => openPick());
+    const start = request?.start;
+    const [centre, setCentre] = useState<Point>(() => start?.point ?? DEFAULT_CENTRE);
+    const [lifted, setLifted] = useState(false);
+    const [problem, setProblem] = useState<Exclude<MapProblem, { kind: 'offline' }> | null>(null);
+    const [locating, setLocating] = useState(false);
+    const [located, setLocated] = useState(false);
+    const online = useSyncExternalStore(subscribeOnline, isOnline);
+    const { lookup, lookAt, hold, retry } = usePinPlace();
+    const pinned = useRef<Point>(centre);
+    const expected = useRef<{ point: Point; known?: PickedPlace | null } | null>(null);
+    const toSettings = useRef(false);
+
+    /** Moves the map ourselves (locate me, a search pick). The glide's own end then reuses the name. */
+    function moveTo(point: Point, known?: PickedPlace | null) {
+        expected.current = { point, known };
+        pinned.current = point;
+        setCentre(point);
+        lookAt(point, known);
+    }
+
+    async function locate(opening = false) {
+        setLocating(true);
+        const result = await currentPosition();
+        setLocating(false);
+        if (result.kind === 'position') {
+            setProblem(null);
+            setLocated(true);
+            moveTo(result.position);
+            return;
+        }
+        setProblem(result);
+        // Nothing to show yet: name the fallback spot so the card isn't stuck loading.
+        if (opening) lookAt(pinned.current);
+    }
+
+    async function ask() {
+        if (problem?.kind === 'gps-off' && !(await turnOnGps())) return;
+        void locate();
+    }
+
+    function openSettings() {
+        toSettings.current = true;
+        void Linking.openSettings();
+    }
+
+    const open = useEffectEvent(() => {
+        if (start?.point) lookAt(start.point);
+        else void locate(true);
+    });
+    useEffect(() => {
+        const t = setTimeout(open, 0);
+        return () => clearTimeout(t);
+    }, []);
+
+    // Back from Settings (or the GPS toggle in the shade): try again quietly.
+    const resumed = useEffectEvent(() => {
+        if (!toSettings.current && problem?.kind !== 'gps-off') return;
+        toSettings.current = false;
+        if (problem) void locate();
+    });
+    useEffect(() => {
+        const sub = AppState.addEventListener('change', (state) => state === 'active' && resumed());
+        return () => sub.remove();
+    }, []);
+
+    const backOnline = useEffectEvent(() => {
+        if (lookup.phase === 'offline') retry();
+    });
+    useEffect(() => {
+        if (online) backOnline();
+    }, [online]);
+
+    // Leaving without confirming answers the opener with null. Deferred, so React's dev-mode
+    // unmount-remount check doesn't cancel the request.
+    const alive = useRef(false);
+    useEffect(() => {
+        alive.current = true;
+        return () => {
+            alive.current = false;
+            setTimeout(() => {
+                if (!alive.current) cancelPick(request);
+            }, 0);
+        };
+    }, [request]);
+
+    function moveStart() {
+        setLifted(true);
+        hold();
+    }
+
+    function moveEnd(point: Point) {
+        setLifted(false);
+        pinned.current = point;
+        const glide = expected.current;
+        expected.current = null;
+        lookAt(point, glide && near(glide.point, point) ? glide.known : null);
+    }
+
+    function found(place: FoundPlace) {
+        moveTo({ latitude: place.latitude, longitude: place.longitude }, placeFromServer(place));
+    }
+
+    function confirm() {
+        if (lookup.phase !== 'named' || !canConfirm(lookup)) return;
+        // Only answer the request this screen was opened for (none if reached by a stale link).
+        if (request && request === openPick()) finishPick({ ...pinned.current, place: lookup.place });
+        router.back();
+    }
+
+    const shownProblem: MapProblem | null = online ? problem : { kind: 'offline' };
+
+    return (
+        <View style={styles.screen}>
+            <StatusBar style="dark" />
+            <View style={styles.mapArea}>
+                <FullMap centre={centre} onMoveStart={moveStart} onMoveEnd={moveEnd} showsUser={located} />
+                <CentrePin lifted={lifted} />
+
+                <View style={[styles.top, { top: insets.top + Space[2] }]} pointerEvents="box-none">
+                    <View style={styles.topRow}>
+                        <Pressable
+                            onPress={() => router.back()}
+                            style={({ pressed }) => [styles.round, pressed && styles.pressed]}
+                            hitSlop={6}
+                            accessibilityRole="button"
+                            accessibilityLabel="Back">
+                            <ArrowLeft size={22} color={Colors.ink} />
+                        </Pressable>
+                        <View style={styles.search}>
+                            <PlaceSearch near={centre} onPick={found} />
+                        </View>
+                    </View>
+                    {shownProblem ? <MapNotice problem={shownProblem} onAsk={() => void ask()} onOpenSettings={openSettings} /> : null}
+                </View>
+
+                <Pressable
+                    onPress={() => void locate()}
+                    disabled={locating}
+                    style={({ pressed }) => [styles.round, styles.locate, pressed && styles.pressed]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Use my current location"
+                    accessibilityState={{ busy: locating, disabled: locating }}>
+                    {locating ? <ActivityIndicator color={Colors.primary} /> : <LocateFixed size={22} color={Colors.primary} />}
+                </Pressable>
+            </View>
+            <PinCard lookup={lookup} onConfirm={confirm} onRetry={retry} bottomInset={insets.bottom} />
+        </View>
+    );
+}
+
+const ROUND = 44;
+
+const styles = StyleSheet.create({
+    screen: { flex: 1, backgroundColor: Colors.surface },
+    mapArea: { flex: 1 },
+    top: { position: 'absolute', left: Space[4], right: Space[4], gap: Space[2] },
+    topRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Space[2] },
+    search: { flex: 1, borderRadius: Radius.md, backgroundColor: Colors.surface, ...Shadow.raised },
+    round: {
+        width: ROUND,
+        height: ROUND,
+        borderRadius: Radius.full,
+        alignItems: 'center',
+        justifyContent: 'center',
+        backgroundColor: Colors.surface,
+        ...Shadow.raised,
+    },
+    pressed: { backgroundColor: Colors.surfaceMuted },
+    locate: { position: 'absolute', right: Space[4], bottom: Radius.xl + Space[4] },
+});
