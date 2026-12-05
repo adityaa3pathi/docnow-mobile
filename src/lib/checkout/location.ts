@@ -58,3 +58,19 @@ export async function describePosition(position: Position): Promise<PickedPlace 
         return google;
     }
 }
+
+/**
+ * Where the phone is, only if location is already allowed and on: never asks, never shows a dialog.
+ * For showing how far saved addresses are; null when unknown.
+ */
+export async function quietPosition(): Promise<Position | null> {
+    try {
+        const { status } = await Location.getForegroundPermissionsAsync();
+        if (status !== 'granted' || !(await Location.hasServicesEnabledAsync())) return null;
+        const last = await Location.getLastKnownPositionAsync({ maxAge: 10 * 60_000 });
+        const reading = last ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+        return { latitude: reading.coords.latitude, longitude: reading.coords.longitude };
+    } catch {
+        return null;
+    }
+}

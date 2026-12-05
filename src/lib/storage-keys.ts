@@ -19,6 +19,8 @@ export const USER_KEYS = {
   allergyPrompt: 'docnow_allergy_prompt',
   /** The last feature flags answer, tagged with its account (lib/features.tsx). */
   featuresCache: 'docnow_features_v1',
+  /** The last five places picked in address search (lib/location/recent-searches-store.ts). */
+  recentPlaceSearches: 'docnow_recent_place_searches',
   /** A paid booking to resume after the app was killed (lib/consult/bookingFlow.ts). */
   activeBooking: 'consult-active-booking',
   /** Which account the data below was written for (lib/user-storage.ts). */

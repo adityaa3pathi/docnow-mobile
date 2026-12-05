@@ -54,7 +54,7 @@ export const location = {
             params: { q, session, ...(near ? { lat: near.latitude, lng: near.longitude } : {}) },
         }).then((r) => r.suggestions ?? []),
     place: (placeId: string, session: string) =>
-        get<ServerPlace & { latitude: number; longitude: number }>(`/api/location/place/${encodeURIComponent(placeId)}`, { params: { session } }),
+        get<FoundPlace>(`/api/location/place/${encodeURIComponent(placeId)}`, { params: { session } }),
     /** Names a pinned point with Google. 404 when nothing is there. */
     reverse: (latitude: number, longitude: number) =>
         get<ServerPlace>('/api/location/reverse', { params: { lat: latitude, lng: longitude } }),
@@ -73,6 +73,9 @@ export interface ServerPlace {
     pincode: string | null;
     state?: string | null;
 }
+
+/** A search pick: the server's place with its coordinates. */
+export type FoundPlace = ServerPlace & { latitude: number; longitude: number };
 
 export const checkoutSlots = {
     /** Calls the lab partner through our server, so it is slower than the rest. */

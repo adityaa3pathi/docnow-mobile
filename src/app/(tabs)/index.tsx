@@ -14,7 +14,7 @@ import {
   ShoppingCart,
   Stethoscope,
 } from 'lucide-react-native';
-import React, { useState } from 'react';
+import React from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -22,7 +22,6 @@ import { DoctorCard } from '@/components/consult/doctor-card';
 import { BookedForYouBanner } from '@/components/consult/family-access';
 import { SpecialtyChips } from '@/components/consult/specialty-chips';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
-import { AddressSheet } from '@/components/tests/address-sheet';
 import { PackageCard } from '@/components/tests/package-card';
 import { PulseDot } from '@/components/ui/pulse-dot';
 import { Colors, FontScale, PrimaryGradient, Radius, Shadow } from '@/constants/theme';
@@ -33,6 +32,7 @@ import { formatRupees } from '@/lib/consult/format';
 import type { Specialty } from '@/lib/consult/types';
 import { useFeatures } from '@/lib/features';
 import { hapticImpact, ImpactFeedbackStyle } from '@/lib/haptics';
+import { chooseAddress } from '@/lib/location/choose-request';
 import { pickInitialAddress } from '@/lib/tests/address';
 import { addressesApi, catalogApi } from '@/lib/tests/api';
 import { useCart } from '@/lib/tests/cart-context';
@@ -80,41 +80,31 @@ function IconButton({ label, onPress, badge, dot, children }: { label: string; o
 function LocationPill() {
   const queryClient = useQueryClient();
   const { preferredAddressId, setPreferredAddressId } = useCart();
-  const [open, setOpen] = useState(false);
   const addresses = useQuery({ queryKey: ['profile', 'addresses'], queryFn: addressesApi.list, staleTime: 5 * 60_000 });
   const current = pickInitialAddress(addresses.data ?? [], preferredAddressId);
   const place = current ? [current.city, current.pincode].filter(Boolean).join(' ') : null;
 
+  async function choose() {
+    const chosen = await chooseAddress({ selectedId: current?.id ?? null });
+    if (chosen) setPreferredAddressId(chosen.id);
+    void queryClient.invalidateQueries({ queryKey: ['profile', 'addresses'] });
+  }
+
   return (
-    <>
-      <Pressable
-        style={({ pressed }) => [styles.location, pressed && styles.pressed]}
-        onPress={() => setOpen(true)}
-        accessibilityRole="button"
-        accessibilityLabel={place ? `Sample pickup at ${place}. Change address` : 'Add a sample pickup address'}>
-        <MapPin size={18} color={Colors.primary} strokeWidth={2.4} />
-        <View style={styles.flexShrink}>
-          <Text style={styles.locationKicker}>Sample pickup at</Text>
-          <View style={styles.locationRow}>
-            <Text style={styles.locationText} numberOfLines={1}>{place ?? 'Add address'}</Text>
-            <ChevronDown size={16} color={Colors.foreground} strokeWidth={2.4} />
-          </View>
+    <Pressable
+      style={({ pressed }) => [styles.location, pressed && styles.pressed]}
+      onPress={() => void choose()}
+      accessibilityRole="button"
+      accessibilityLabel={place ? `Sample pickup at ${place}. Change address` : 'Add a sample pickup address'}>
+      <MapPin size={18} color={Colors.primary} strokeWidth={2.4} />
+      <View style={styles.flexShrink}>
+        <Text style={styles.locationKicker}>Sample pickup at</Text>
+        <View style={styles.locationRow}>
+          <Text style={styles.locationText} numberOfLines={1}>{place ?? 'Add address'}</Text>
+          <ChevronDown size={16} color={Colors.foreground} strokeWidth={2.4} />
         </View>
-      </Pressable>
-      <AddressSheet
-        visible={open}
-        selectedId={current?.id ?? null}
-        onSelect={(a) => {
-          setPreferredAddressId(a.id);
-          setOpen(false);
-          void queryClient.invalidateQueries({ queryKey: ['profile', 'addresses'] });
-        }}
-        onClose={() => {
-          setOpen(false);
-          void queryClient.invalidateQueries({ queryKey: ['profile', 'addresses'] });
-        }}
-      />
-    </>
+      </View>
+    </Pressable>
   );
 }
 

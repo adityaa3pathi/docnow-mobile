@@ -3,7 +3,7 @@
  * opener awaits `pickLocation()` and the map screen settles it: with the spot on "Confirm location",
  * with null when the person backs out (the screen settles null when it unmounts).
  */
-import { router } from 'expo-router';
+import { routeRequest } from '@/lib/location/route-request';
 
 import type { PickedPlace } from './address';
 
@@ -15,41 +15,25 @@ export interface Point {
 export interface PickStart {
     /** Where to open the map, such as a saved address being edited. Without it the map finds the phone. */
     point?: Point | null;
+    /** The name `point` already has (a search pick), so the map doesn't look it up again. */
+    place?: PickedPlace | null;
 }
 
 export interface PickedSpot extends Point {
     place: PickedPlace;
 }
 
-interface Request {
-    start: PickStart;
-    resolve: (spot: PickedSpot | null) => void;
-}
-
-let pending: Request | null = null;
+const pick = routeRequest<PickStart, PickedSpot>('/location/pick');
 
 export function pickLocation(start: PickStart = {}): Promise<PickedSpot | null> {
-    // A second open (double tap) cancels the first, so no opener waits forever.
-    pending?.resolve(null);
-    return new Promise((resolve) => {
-        pending = { start, resolve };
-        router.push('/location/pick');
-    });
+    return pick.open(start);
 }
 
 /** The open request, for the map screen to read `start` from; null when reached some other way. */
-export function openPick(): Readonly<Request> | null {
-    return pending;
-}
+export const openPick = pick.current;
 
 /** Answers null, but only if `request` is still the open one: a closing screen never cancels a newer open. */
-export function cancelPick(request: Readonly<Request> | null) {
-    if (request && request === pending) finishPick(null);
-}
+export const cancelPick = pick.cancel;
 
 /** Settles the open request once; later calls do nothing. */
-export function finishPick(spot: PickedSpot | null) {
-    const open = pending;
-    pending = null;
-    open?.resolve(spot);
-}
+export const finishPick = pick.finish;

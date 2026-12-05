@@ -6,17 +6,19 @@ import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } fro
 import { ActivityIndicator, AppState, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { PlaceSearch, type FoundPlace } from '@/components/checkout/place-search';
 import { Colors, Radius, Shadow, Space } from '@/constants/theme';
 import { DEFAULT_CENTRE, placeFromServer, type PickedPlace } from '@/lib/checkout/address';
+import type { FoundPlace } from '@/lib/checkout/api';
 import { currentPosition, turnOnGps } from '@/lib/checkout/location';
 import { cancelPick, finishPick, openPick, type Point } from '@/lib/checkout/pick-request';
 import { canConfirm } from '@/lib/checkout/pin';
+import { searchPlace } from '@/lib/location/search-request';
 
 import { CentrePin } from './centre-pin';
 import { FullMap } from './full-map';
 import { MapNotice, type MapProblem } from './map-notice';
 import { PinCard } from './pin-card';
+import { SearchPill } from './search-pill';
 import { usePinPlace } from './use-pin-place';
 
 /** A glide we started ends within this of its target; its name is already known. */
@@ -104,7 +106,7 @@ export function LocationPickerScreen() {
     }
 
     const open = useEffectEvent(() => {
-        if (start?.point) name(start.point);
+        if (start?.point) name(start.point, start.place);
         else void locate(true);
     });
     useEffect(() => {
@@ -162,6 +164,12 @@ export function LocationPickerScreen() {
         moveTo({ latitude: place.latitude, longitude: place.longitude }, placeFromServer(place));
     }
 
+    /** The full-screen search; a pick moves the map there with its name already known. */
+    async function openSearch() {
+        const picked = await searchPlace({ near: hereNow.current });
+        if (picked && alive.current) found(picked.place);
+    }
+
     function confirm() {
         if (locating || !canConfirm(lookup)) return;
         const place = lookup.phase === 'named' ? lookup.place : { formattedAddress: '', city: '', pincode: '' };
@@ -190,7 +198,7 @@ export function LocationPickerScreen() {
                             <ArrowLeft size={22} color={Colors.ink} />
                         </Pressable>
                         <View style={styles.search}>
-                            <PlaceSearch near={here} onPick={found} />
+                            <SearchPill raised onPress={() => void openSearch()} />
                         </View>
                     </View>
                     {shownProblem ? <MapNotice problem={shownProblem} onAsk={() => void ask()} onOpenSettings={openSettings} /> : null}
@@ -218,7 +226,7 @@ const styles = StyleSheet.create({
     mapArea: { flex: 1 },
     top: { position: 'absolute', left: Space[4], right: Space[4], gap: Space[2] },
     topRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Space[2] },
-    search: { flex: 1, borderRadius: Radius.md, backgroundColor: Colors.surface, ...Shadow.raised },
+    search: { flex: 1 },
     round: {
         width: ROUND,
         height: ROUND,
