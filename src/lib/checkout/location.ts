@@ -6,13 +6,19 @@ import { location } from './api';
 
 export type Position = { latitude: number; longitude: number };
 
-export type PositionResult = { kind: 'position'; position: Position } | { kind: 'denied' } | { kind: 'unavailable' };
+export type PositionResult =
+    | { kind: 'position'; position: Position }
+    /** `canAskAgain` false means Android won't show the prompt again: only Settings can allow it. */
+    | { kind: 'denied'; canAskAgain: boolean }
+    | { kind: 'gps-off' }
+    | { kind: 'unavailable' };
 
 /** Asks once, then reads the phone's position. A refusal is a plain answer, never an error. */
 export async function currentPosition(): Promise<PositionResult> {
     try {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted') return { kind: 'denied' };
+        const { status, canAskAgain } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') return { kind: 'denied', canAskAgain: canAskAgain !== false };
+        if (!(await Location.hasServicesEnabledAsync())) return { kind: 'gps-off' };
         const reading = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
         return { kind: 'position', position: { latitude: reading.coords.latitude, longitude: reading.coords.longitude } };
     } catch {
@@ -20,21 +26,35 @@ export async function currentPosition(): Promise<PositionResult> {
     }
 }
 
+/** Android's "turn on location" dialog. Resolves false when the person says no (or on iOS, which has none). */
+export async function turnOnGps(): Promise<boolean> {
+    try {
+        await Location.enableNetworkProviderAsync();
+        return await Location.hasServicesEnabledAsync();
+    } catch {
+        return false;
+    }
+}
+
 /**
  * Names the pinned point: Google through the server first (like the website), the phone's own
- * geocoder when that fails or finds nothing. Null means the person types the pincode.
+ * geocoder when that has no pincode. Null (or an empty pincode) means the person types it.
  */
 export async function describePosition(position: Position): Promise<PickedPlace | null> {
+    let google: PickedPlace | null = null;
     try {
-        const place = placeFromServer(await location.reverse(position.latitude, position.longitude));
-        if (place?.pincode) return place;
+        google = placeFromServer(await location.reverse(position.latitude, position.longitude));
+        if (google?.pincode) return google;
     } catch {
         // Offline, rate-limited or nothing there: try the phone.
     }
     try {
-        const [place] = await Location.reverseGeocodeAsync(position);
-        return place ? formatPlace(place) : null;
+        const [found] = await Location.reverseGeocodeAsync(position);
+        const phone = found ? formatPlace(found) : null;
+        if (phone?.pincode) return phone;
+        // Neither has a pincode: Google's name is still the better one to show.
+        return google ?? phone;
     } catch {
-        return null;
+        return google;
     }
 }

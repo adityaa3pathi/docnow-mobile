@@ -34,12 +34,6 @@ export function readServiceability(reply: ServiceabilityReply | null | undefined
     return zone !== undefined && zone !== null && String(zone) !== '' ? 'yes' : 'no';
 }
 
-export function serviceabilityText(state: Serviceable): string | null {
-    if (state === 'checking') return 'Checking whether we collect here';
-    if (state === 'yes') return 'We collect samples at this location';
-    if (state === 'no') return 'We may not collect at this location. Try moving the pin.';
-    return null;
-}
 
 export interface PlaceParts {
     name?: string | null;
@@ -100,9 +94,6 @@ export function slotCoords(address: SavedAddress | null | undefined) {
 export function hasCoords(address: SavedAddress | null | undefined): boolean {
     return Boolean(address?.lat?.trim() && address?.long?.trim());
 }
-
-export const LOCATION_DENIED =
-    'DocNow could not use your location. Allow location access in Settings, or move the pin by hand.';
 
 /** The server's Google reply as the place the sheet shows; null when it carries nothing usable. */
 export function placeFromServer(reply: { formattedAddress?: string | null; city?: string | null; pincode?: string | null } | null | undefined): PickedPlace | null {
