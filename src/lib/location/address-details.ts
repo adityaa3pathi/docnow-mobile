@@ -65,30 +65,45 @@ export function validateDetails(form: DetailsForm): { field: DetailsField; messa
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
-/** The part of Google's address before the city: "Sipri Bazar, Jhansi, Uttar Pradesh 284003, India" → "Sipri Bazar". */
+/** "C3R5+R7X, Block D" / "C3R5+R7X Jhansi": an Open Location Code where Google knows no street. */
+const PLUS_CODE = /^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\b\s*,?\s*/i;
+
+/**
+ * The part of Google's address before the city: "Sipri Bazar, Jhansi, Uttar Pradesh 284003, India" →
+ * "Sipri Bazar". Stops at the city, the part holding the pincode or the country, whichever comes first;
+ * null when none is there (the shape is unknown, so nothing is guessed).
+ */
 export function areaOf(formattedAddress: string | null | undefined, city?: string | null, pincode?: string | null): string | null {
     if (!formattedAddress) return null;
-    const parts = formattedAddress.split(',').map((p) => p.trim()).filter(Boolean);
-    const cityAt = city ? parts.findIndex((p) => same(p, city)) : -1;
-    const kept = (cityAt > 0 ? parts.slice(0, cityAt) : parts).filter(
-        (p) => !same(p, 'India') && !(pincode && p.includes(pincode)) && !(city && same(p, city)),
-    );
-    return kept.join(', ') || null;
+    const parts = formattedAddress.replace(PLUS_CODE, '').split(',').map((p) => p.trim()).filter(Boolean);
+    const end = parts.findIndex((p) => (city && same(p, city)) || (pincode && p.includes(pincode)) || same(p, 'India'));
+    if (end < 0) return null;
+    return parts.slice(0, end).join(', ') || null;
 }
 
-/** line1 for older readers: "house, building/street"; without a street, the map's area stands in. */
+/**
+ * line1 for older readers and the lab partner: "house, building/street, map area". A comma part
+ * already said (an older row's whole line1 in house, a street that names the area) is not repeated.
+ */
 export function composeLine1(d: { house?: string | null; street?: string | null; formattedAddress?: string | null; city?: string | null; pincode?: string | null }): string {
-    const house = d.house?.trim() || null;
-    const street = d.street?.trim() || areaOf(d.formattedAddress, d.city, d.pincode);
-    const parts = [house, street].filter((p): p is string => !!p);
-    // An older row's whole line1 sits in house; don't repeat an area it already names.
-    if (parts.length === 2 && parts[0].toLowerCase().includes(parts[1].toLowerCase())) parts.pop();
-    return parts.join(', ');
+    const out: string[] = [];
+    const add = (text: string | null | undefined, split: boolean) => {
+        const pieces = split ? (text ?? '').split(',') : [text ?? ''];
+        for (const raw of pieces) {
+            const piece = raw.trim();
+            if (piece && !out.some((p) => p.split(',').some((q) => same(q, piece)))) out.push(piece);
+        }
+    };
+    add(d.house, false);
+    add(d.street, false);
+    add(areaOf(d.formattedAddress, d.city, d.pincode), true);
+    return out.join(', ');
 }
 
 /** What POST/PUT /api/profile/addresses take; blanks go as null so an edit can clear them. */
 export function toAddressInput(form: DetailsForm, spot: { latitude: number; longitude: number; place: PickedPlace }): AddressInput {
-    const formattedAddress = spot.place.formattedAddress.trim() || null;
+    // The server keeps at most 300 characters of Google's address.
+    const formattedAddress = spot.place.formattedAddress.trim().slice(0, 300) || null;
     const city = form.city.trim();
     const pincode = form.pincode.trim();
     return {

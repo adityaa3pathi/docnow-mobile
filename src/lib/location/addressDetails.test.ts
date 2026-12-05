@@ -61,13 +61,17 @@ describe('line1 for older readers (same rule as the server)', () => {
     it('takes the area before the city', () => {
         expect(areaOf(place.formattedAddress, 'Jhansi', '284003')).toBe('Sipri Bazar');
         expect(areaOf('Jhansi, Uttar Pradesh 284003, India', 'Jhansi', '284003')).toBeNull();
+        expect(areaOf('Jhansi, Uttar Pradesh, India', 'Jhansi', null)).toBeNull();
+        expect(areaOf('7JVW+XX Jhansi, Uttar Pradesh, India', 'Jhansi', null)).toBeNull();
+        expect(areaOf('Somewhere odd', 'Jhansi', '284003')).toBeNull();
         expect(areaOf(null)).toBeNull();
     });
     it('is "house, street", else "house, map area"', () => {
-        expect(composeLine1({ house: 'Flat 302', street: 'Shanti Apartments', ...place })).toBe('Flat 302, Shanti Apartments');
+        expect(composeLine1({ house: 'Flat 302', street: 'Shanti Apartments', ...place })).toBe('Flat 302, Shanti Apartments, Sipri Bazar');
         expect(composeLine1({ house: 'Flat 302', street: ' ', ...place })).toBe('Flat 302, Sipri Bazar');
         expect(composeLine1({ house: 'Sipri Bazar', ...place })).toBe('Sipri Bazar');
         expect(composeLine1({ house: 'H-12' })).toBe('H-12');
+        expect(composeLine1({ house: 'Rampur House, Flat 2', street: 'Rampur' })).toBe('Rampur House, Flat 2, Rampur');
         // An older row's whole line1 in house: its area is not repeated.
         expect(composeLine1({ house: 'H-12, Sipri Bazar, Jhansi', ...place })).toBe('H-12, Sipri Bazar, Jhansi');
     });
