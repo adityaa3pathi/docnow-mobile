@@ -1,6 +1,19 @@
 /** Shapes the checkout endpoints send and take. Every amount here is decided by the server. */
 
-export interface SavedAddress {
+/** Address S3 details; all optional, and older rows have none. */
+export interface AddressDetailFields {
+    /** "Home" | "Work" | "Other" (the server checks it). */
+    label?: string | null;
+    /** House / flat / floor. */
+    house?: string | null;
+    /** Building / street / area. */
+    street?: string | null;
+    landmark?: string | null;
+    /** The map pin's address from Google. */
+    formattedAddress?: string | null;
+}
+
+export interface SavedAddress extends AddressDetailFields {
     id: string;
     line1: string;
     city: string;
@@ -9,7 +22,7 @@ export interface SavedAddress {
     long?: string | null;
 }
 
-export interface AddressInput {
+export interface AddressInput extends AddressDetailFields {
     line1: string;
     city: string;
     pincode: string;

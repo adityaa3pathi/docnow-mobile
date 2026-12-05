@@ -6,7 +6,6 @@ import { useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AddressSheet } from '@/components/checkout/address-sheet';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Notice } from '@/components/doctor/ui';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
@@ -14,10 +13,11 @@ import { readDefaultAddressId, saveDefaultAddressId } from '@/lib/account/store'
 import { addressLabel, placeFromServer } from '@/lib/checkout/address';
 import { addresses as addressApi, location as locationApi, type FoundPlace, type PlaceSuggestion } from '@/lib/checkout/api';
 import { quietPosition } from '@/lib/checkout/location';
-import { pickLocation, type PickedSpot } from '@/lib/checkout/pick-request';
+import type { PickStart } from '@/lib/checkout/pick-request';
 import type { SavedAddress } from '@/lib/checkout/types';
 import { friendlyError } from '@/lib/consult/api';
 import { addressService, usable } from '@/lib/location/address-check';
+import { addAddress, editAddress } from '@/lib/location/address-request';
 import { chooseRequest } from '@/lib/location/choose-request';
 import { distanceLabel } from '@/lib/location/distance';
 import { readRecent, rememberSearch } from '@/lib/location/recent-searches-store';
@@ -32,8 +32,6 @@ import { useRouteRequest } from './use-route-request';
 /** The same lists the cart, Profile and Home read, so a change here shows everywhere. */
 const LIST_KEYS = [['checkout', 'addresses'], ['profile', 'addresses'], ['account', 'default-address']] as const;
 const HERE_KEY = ['location', 'here'] as const;
-
-type Sheet = { address: SavedAddress } | { spot: PickedSpot } | null;
 
 /**
  * Choose where the sample is collected, opened with `chooseAddress()`: search, the current
@@ -50,7 +48,6 @@ export function ChooseAddressScreen() {
     const [checking, setChecking] = useState<string | null>(null);
     const [refused, setRefused] = useState<ReadonlySet<string>>(new Set());
     const [menu, setMenu] = useState<SavedAddress | null>(null);
-    const [sheet, setSheet] = useState<Sheet>(null);
     const [problem, setProblem] = useState('');
     const [opening, setOpening] = useState(false);
     const busy = useRef(false);
@@ -103,10 +100,12 @@ export function ChooseAddressScreen() {
             answer(address);
         });
 
-    /** The map, then the details step; the saved address answers the opener. */
-    async function newSpot(start: Parameters<typeof pickLocation>[0]) {
-        const spot = await pickLocation(start);
-        if (spot) setSheet({ spot });
+    /** The map, then the details step over it; the saved address answers the opener. */
+    async function newSpot(start: PickStart) {
+        const address = await addAddress(start);
+        if (!address) return;
+        refresh();
+        answer(address);
     }
 
     const addCurrent = () => once(() => newSpot({}));
@@ -135,11 +134,12 @@ export function ChooseAddressScreen() {
             }
         });
 
-    function edit(address: SavedAddress) {
-        setMenu(null);
-        setProblem('');
-        setSheet({ address });
-    }
+    const edit = (address: SavedAddress) =>
+        once(async () => {
+            setMenu(null);
+            const next = await editAddress(address);
+            if (next) await edited(address, next);
+        });
 
     function confirmDelete(address: SavedAddress) {
         setMenu(null);
@@ -149,19 +149,20 @@ export function ChooseAddressScreen() {
         ]);
     }
 
-    async function saved(address: SavedAddress) {
-        refresh();
-        if (sheet && 'address' in sheet) {
-            // Editing replaces the row with a new id: the marks that pointed at the old one follow it.
-            const old = sheet.address.id;
-            if (selectedId === old) {
-                setSelectedId(address.id);
-                replaced.current = address;
-            }
-            if ((await readDefaultAddressId().catch(() => null)) === old) await saveDefaultAddressId(address.id).catch(() => undefined);
-            return;
+    /** Editing replaces the row with a new id: the marks that pointed at the old one follow it. */
+    async function edited(old: SavedAddress, address: SavedAddress) {
+        if (selectedId === old.id) {
+            setSelectedId(address.id);
+            replaced.current = address;
         }
-        answer(address);
+        // A refusal was about the old spot; the edited one is checked again when tapped.
+        setRefused((was) => {
+            const next = new Set(was);
+            next.delete(old.id);
+            return next;
+        });
+        if ((await readDefaultAddressId().catch(() => null)) === old.id) await saveDefaultAddressId(address.id).catch(() => undefined);
+        refresh();
     }
 
     // Soft-deleted rows (an edit replaces its row) are never offered, as on the old sheet.
@@ -229,16 +230,7 @@ export function ChooseAddressScreen() {
                 ) : null}
             </ScrollView>
 
-            <AddressMenu address={menu} onEdit={edit} onDelete={confirmDelete} onClose={() => setMenu(null)} />
-
-            {sheet ? (
-                <AddressSheet
-                    address={'address' in sheet ? sheet.address : null}
-                    spot={'spot' in sheet ? sheet.spot : null}
-                    onClose={() => setSheet(null)}
-                    onSaved={(address) => void saved(address)}
-                />
-            ) : null}
+            <AddressMenu address={menu} onEdit={(address) => void edit(address)} onDelete={confirmDelete} onClose={() => setMenu(null)} />
         </View>
     );
 }

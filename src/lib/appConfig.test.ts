@@ -1,7 +1,16 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import appConfig, { assertPushConfig, BLOCKED_ANDROID_PERMISSIONS, googleServicesFile, isReleaseBuild, releaseManifest } from '../../app.config';
+import appConfig, {
+  assertPushConfig,
+  BLOCKED_ANDROID_PERMISSIONS,
+  googleServicesFile,
+  isReleaseBuild,
+  OKHTTP,
+  okHttpFactorySource,
+  releaseManifest,
+  withOkHttpFactoryInstalled,
+} from '../../app.config';
 
 const base = { name: 'DocNow', slug: 'docnow-mobile', ios: { infoPlist: { LSApplicationQueriesSchemes: ['tez'] } }, android: { package: 'in.docnow.app' } };
 
@@ -114,5 +123,51 @@ describe('Android push config', () => {
     expect(() => assertPushConfig({}, { ...release, EAS_BUILD_PLATFORM: 'ios' })).not.toThrow();
     expect(() => assertPushConfig({}, { EAS_BUILD_PROFILE: 'production' })).not.toThrow();
     expect(() => assertPushConfig({}, {})).not.toThrow();
+  });
+});
+
+describe('OkHttp keep-alive (Jio dead-connection fix)', () => {
+  const mainApplication = [
+    'package `in`.docnow.app',
+    '',
+    'import android.app.Application',
+    'import com.facebook.react.ReactApplication',
+    '',
+    'class MainApplication : Application(), ReactApplication {',
+    '  override fun onCreate() {',
+    '    super.onCreate()',
+    '    loadReactNative(this)',
+    '    ApplicationLifecycleDispatcher.onApplicationCreate(this)',
+    '  }',
+    '}',
+  ].join('\n');
+
+  it('writes a factory on React Native\'s own builder with HTTP/2 pings and a short pool keep-alive', () => {
+    const src = okHttpFactorySource();
+    expect(src).toContain('OkHttpClientProvider.createClientBuilder(context)');
+    expect(src).toContain(`.pingInterval(${OKHTTP.pingSeconds}, TimeUnit.SECONDS)`);
+    expect(src).toContain(`ConnectionPool(${OKHTTP.maxIdle}, ${OKHTTP.keepAliveSeconds}, TimeUnit.SECONDS)`);
+    // Idle connections must retire well before the ~2 minutes after which Jio drops them.
+    expect(OKHTTP.keepAliveSeconds).toBeLessThan(120);
+  });
+
+  it('installs the factory before React Native starts, once', () => {
+    const once = withOkHttpFactoryInstalled(mainApplication);
+    expect(once).toContain('import com.facebook.react.modules.network.OkHttpClientProvider\nimport ');
+    expect(once.startsWith('package `in`.docnow.app')).toBe(true);
+    expect(once).toContain('class DocNowOkHttpFactory(');
+    const install = once.indexOf('OkHttpClientProvider.setOkHttpClientFactory(DocNowOkHttpFactory(applicationContext))');
+    expect(install).toBeGreaterThan(-1);
+    expect(install).toBeLessThan(once.indexOf('loadReactNative(this)'));
+    expect(withOkHttpFactoryInstalled(once)).toBe(once);
+  });
+
+  it('refuses a MainApplication it does not recognise rather than build without the fix', () => {
+    expect(() => withOkHttpFactoryInstalled('class MainApplication {}')).toThrow(/loadReactNative/);
+  });
+
+  it('is part of the resolved config', () => {
+    const config = resolve('preview') as unknown as { mods?: { android?: Record<string, unknown> } };
+    expect(config.mods?.android?.mainApplication).toBeTruthy();
   });
 });

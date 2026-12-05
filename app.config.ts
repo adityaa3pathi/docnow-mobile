@@ -1,5 +1,5 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
-import { AndroidConfig, withAndroidManifest, type ConfigPlugin } from 'expo/config-plugins';
+import { AndroidConfig, withAndroidManifest, withMainApplication, type ConfigPlugin } from 'expo/config-plugins';
 
 const LOCATION_PERMISSION = 'DocNow uses your location to fill in your address for sample collection.';
 
@@ -60,6 +60,67 @@ const withReleaseManifest: ConfigPlugin<{ release: boolean }> = (config, { relea
         return mod;
     });
 
+/**
+ * HTTP keep-alive for the app's network client (axios / fetch go through React Native's OkHttp).
+ * On Jio (IPv6 + NAT64) an idle HTTP/2 connection is silently dropped by the carrier, and OkHttp kept
+ * reusing it: after ~2 minutes idle every request hung until the 15 s timeout. HTTP/2 pings find a
+ * dead connection (and keep a live one's NAT mapping warm), and a short pool keep-alive retires idle
+ * connections before the carrier does. Built from React Native's own builder, so cookies and the
+ * HTTP cache stay as they were.
+ */
+export const OKHTTP = { pingSeconds: 20, keepAliveSeconds: 60, maxIdle: 5 } as const;
+const FACTORY_CLASS = 'DocNowOkHttpFactory';
+
+const IMPORTS = [
+    'com.facebook.react.modules.network.OkHttpClientFactory',
+    'com.facebook.react.modules.network.OkHttpClientProvider',
+    'java.util.concurrent.TimeUnit',
+    'okhttp3.ConnectionPool',
+    'okhttp3.OkHttpClient',
+];
+
+/** The factory class, appended to MainApplication.kt (Kotlin allows several classes in one file). */
+export function okHttpFactorySource(): string {
+    return `
+/** Written by app.config.ts (OKHTTP). HTTP/2 pings + a short keep-alive so a carrier-dropped connection is never reused. */
+class ${FACTORY_CLASS}(private val context: android.content.Context) : OkHttpClientFactory {
+  override fun createNewNetworkModuleClient(): OkHttpClient =
+    OkHttpClientProvider.createClientBuilder(context)
+      .pingInterval(${OKHTTP.pingSeconds}, TimeUnit.SECONDS)
+      .connectionPool(ConnectionPool(${OKHTTP.maxIdle}, ${OKHTTP.keepAliveSeconds}, TimeUnit.SECONDS))
+      .retryOnConnectionFailure(true)
+      .build()
+}
+`;
+}
+
+const INSTALL = `OkHttpClientProvider.setOkHttpClientFactory(${FACTORY_CLASS}(applicationContext))`;
+
+/** Adds the factory to MainApplication.kt and installs it in onCreate before React Native starts (once). */
+export function withOkHttpFactoryInstalled(mainApplication: string): string {
+    if (mainApplication.includes(INSTALL)) return mainApplication;
+    if (!/\n\s*loadReactNative\(this\)/.test(mainApplication)) {
+        throw new Error('MainApplication.kt has no loadReactNative(this): cannot install the OkHttp keep-alive factory');
+    }
+    const missing = IMPORTS.filter((name) => !mainApplication.includes(`import ${name}\n`));
+    const imports = missing.map((name) => `import ${name}\n`).join('');
+    return (
+        mainApplication
+            .replace(/\nimport /, `\n${imports}import `)
+            .replace(/\n(\s*)loadReactNative\(this\)/, `\n$1${INSTALL}\n$1loadReactNative(this)`)
+            .trimEnd() +
+        '\n' +
+        okHttpFactorySource()
+    );
+}
+
+const withOkHttpKeepAlive: ConfigPlugin = (config) =>
+    withMainApplication(config, (mod) => {
+        if (mod.modResults.language !== 'kt') throw new Error('The OkHttp keep-alive plugin expects a Kotlin MainApplication');
+        mod.modResults.contents = withOkHttpFactoryInstalled(mod.modResults.contents);
+        return mod;
+    });
+
 /** The EAS project id (expo.dev). `eas init` writes it to app.json as extra.eas.projectId. */
 function easProjectId(config: ConfigContext['config']): string | undefined {
     const id = (config.extra as { eas?: { projectId?: unknown } } | undefined)?.eas?.projectId;
@@ -107,7 +168,7 @@ const sentryPlugin: [string, Record<string, unknown>] = [
 export default ({ config }: ConfigContext): ExpoConfig => {
     const release = isReleaseBuild();
     assertPushConfig(config);
-    return withReleaseManifest(baseConfig(config, release), { release });
+    return withOkHttpKeepAlive(withReleaseManifest(baseConfig(config, release), { release }));
 };
 
 function baseConfig(config: ConfigContext['config'], release: boolean): ExpoConfig {
