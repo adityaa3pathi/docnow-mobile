@@ -216,6 +216,10 @@ function baseConfig(config: ConfigContext['config'], release: boolean): ExpoConf
                     android: {
                         // LiveKit's WebRTC references a JNI class it does not ship; without this R8 fails the release build.
                         extraProguardRules: '-dontwarn livekit.org.jni_zero.JniZeroJni',
+                        // Real phones are ARM. The x86/x86_64 copies only serve emulators and made the APK ~198 MB.
+                        buildArchs: ['armeabi-v7a', 'arm64-v8a'],
+                        // Compress native libraries inside the APK: a much smaller download for testers.
+                        useLegacyPackaging: true,
                     },
                 },
             ],
