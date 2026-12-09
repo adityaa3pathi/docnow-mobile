@@ -10,7 +10,7 @@ import type {
     AvailabilityWindow, BookingView, CancelPreview, CancelResult, CartAddResult, ConsultNote, ConsultationStatus,
     ConsultAttachment, ConsultPromoQuote, CreateBookingInput, CreateBookingResponse, DoctorConsultationPage, GuestInfo, DoctorChangeRequest, DoctorConsultationRecord, DoctorGender, DoctorMe, DoctorProfileInput,
     DoctorPage, DoctorPatientDetail, DoctorReviewPage, OwnReview, ReviewPage, DoctorPatientSummary, DoctorPublicProfile, DoctorSummary, JoinResponse, LeaveEntry, NoteInput, PatientDocument,
-    Prescription, PrescriptionInput, ReassignOption, RecordSharing, DoctorInstantState, InstantAvailability, InstantView, SharedItemKind, SharedItemLink, SharedRecord, Slot, Specialty, VerifyResponse,
+    FreeFollowUp, Prescription, PrescriptionInput, ReassignOption, RecordSharing, DoctorInstantState, InstantAvailability, InstantView, SharedItemKind, SharedItemLink, SharedRecord, Slot, Specialty, VerifyResponse,
 } from './types';
 
 export interface Person {
@@ -142,6 +142,9 @@ export const consult = {
     // Reviews (P11).
     /** Rate the doctor: once, within 48 h of the end. */
     review: (id: string, body: ReviewBody) => post<OwnReview>(`/api/consult/bookings/${id}/review`, body),
+    /** The doctor kept missing the free follow-up: the booker's query (once per visit). */
+    raiseFollowUpQuery: (id: string, message: string) =>
+        post<{ freeFollowUp: FreeFollowUp | null }>(`/api/consult/bookings/${id}/follow-up-query`, { message }),
     doctorReviews: (doctorId: string, page = 1) => get<ReviewPage>(`/api/consult/doctors/${doctorId}/reviews`, { params: { page } }),
     /** One review of DocNow per account, which its author can change. */
     myAppReview: () => get<{ review: OwnReview | null }>('/api/consult/app-review'),

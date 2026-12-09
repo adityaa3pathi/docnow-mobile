@@ -26,7 +26,7 @@ import {
   primaryAction,
   workspaceBadge,
 } from '@/lib/consult/doctorWorkspace';
-import { formatIstDay, formatIstTime, serverNow } from '@/lib/consult/time';
+import { formatIstDateTime, formatIstDay, formatIstTime, serverNow } from '@/lib/consult/time';
 import { reportsApi } from '@/lib/tests/api';
 import type { DoctorConsultationRecord, JoinResponse } from '@/lib/consult/types';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';
@@ -269,6 +269,11 @@ export default function DoctorConsultationScreen() {
         <Text style={styles.when}>{when}</Text>
         <Text style={styles.meta}>{record.isInstant ? `Instant ${callLabel.toLowerCase()}` : callLabel} consultation</Text>
         {record.isInstant && record.instantReason ? <Text style={styles.meta}>Reason: {record.instantReason}</Text> : null}
+        {record.isFollowUp ? (
+          <Text style={styles.meta} testID="doctor-follow-up-line">
+            {record.followUpOf ? `Free follow-up of the visit on ${formatIstDateTime(record.followUpOf.startsAt)}` : 'Free follow-up of an earlier visit'}
+          </Text>
+        ) : null}
       </View>
 
       {waiting ? (

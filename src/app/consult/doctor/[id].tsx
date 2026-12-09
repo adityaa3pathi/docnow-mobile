@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,6 +14,8 @@ import { consult, errorStatus, friendlyError } from '@/lib/consult/api';
 import { formatRupees } from '@/lib/consult/format';
 import { ratingA11y } from '@/lib/consult/reviews';
 import { formatIstDateTime, nextFreeLabel, serverNow } from '@/lib/consult/time';
+import { formatFollowUpDay } from '@/lib/consult/followUp';
+import { followUpParams, slotsInWindow } from '@/lib/consult/freeFollowUp';
 
 const NOTICES: Record<string, string> = {
   slot_gone: 'That time is no longer available. Please pick another.',
@@ -22,7 +24,10 @@ const NOTICES: Record<string, string> = {
 
 export default function DoctorScreen() {
   // "Book follow-up" (P12) opens this screen for the same person; booking keeps them picked.
-  const { id, notice: noticeKey, patientId } = useLocalSearchParams<{ id: string; notice?: string; patientId?: string }>();
+  const { id, notice: noticeKey, patientId, followUpOf, until } = useLocalSearchParams<{ id: string; notice?: string; patientId?: string; followUpOf?: string; until?: string }>();
+  // "Book free follow-up": only times inside the free window, and the booking is free.
+  const free = followUpParams({ followUpOf, until });
+  const freeUntil = free?.until ?? null;
   const insets = useSafeAreaInsets();
   const doctor = useQuery({ queryKey: ['consult', 'doctor', id], queryFn: () => consult.doctor(id) });
   // A quiet refresh makes a slot taken by someone else disappear without a reload.
@@ -32,7 +37,8 @@ export default function DoctorScreen() {
   const loadReviews = useCallback((page: number) => consult.doctorReviews(id, page), [id]);
   const reviews = useReviewPages(['consult', 'doctor', id, 'reviews'], loadReviews, !!doctor.data);
 
-  const slots = useMemo(() => (slotsQuery.data ?? []).filter((s) => Date.parse(s.startsAt) > serverNow()), [slotsQuery.data]);
+  // A short list (14 days of one doctor): filtered on each render, no memo needed.
+  const slots = slotsInWindow((slotsQuery.data ?? []).filter((s) => Date.parse(s.startsAt) > serverNow()), freeUntil);
   const selected = slots.find((s) => s.id === selectedId);
   const dropped = Boolean(selectedId && !selected && slotsQuery.data);
   const notice = noticeKey ? NOTICES[noticeKey] : undefined;
@@ -54,14 +60,18 @@ export default function DoctorScreen() {
   const d = doctor.data;
   const years = `${d.experienceYears} ${d.experienceYears === 1 ? 'year' : 'years'}`;
   const goBook = () => {
-    if (selected) router.push({ pathname: '/consult/book', params: { doctorId: d.id, slotId: selected.id, ...(patientId ? { patientId } : {}) } });
+    if (!selected) return;
+    router.push({
+      pathname: '/consult/book',
+      params: { doctorId: d.id, slotId: selected.id, ...(patientId ? { patientId } : {}), ...(free ? { followUpOf: free.followUpOf, until: free.until } : {}) },
+    });
   };
 
   const nextFree = slots[0] ? nextFreeLabel(slots[0].startsAt) : slotsQuery.isLoading ? '…' : 'No times yet';
   const facts: { label: string; value: string; a11y?: string }[] = [
     { label: 'Next free', value: nextFree },
     ...(d.rating ? [{ label: 'Patient rating', value: `★ ${d.rating.average.toFixed(1)} (${d.rating.count})`, a11y: ratingA11y(d.rating) }] : []),
-    { label: 'Fee', value: `${formatRupees(d.consultationFee)} · ${d.slotMinutes} min` },
+    { label: 'Fee', value: free ? `Free follow-up · ${d.slotMinutes} min` : `${formatRupees(d.consultationFee)} · ${d.slotMinutes} min` },
     { label: 'Experience', value: years },
     ...(d.languages.length > 0 ? [{ label: 'Speaks', value: d.languages.join(', ') }] : []),
   ];
@@ -132,20 +142,25 @@ export default function DoctorScreen() {
             <View style={styles.priceHead}>
               <Text style={styles.label}>Consultation</Text>
               <Text style={styles.priceLine}>
-                <Text style={styles.price}>{formatRupees(d.consultationFee)}</Text>
+                <Text style={styles.price}>{free ? 'Free follow-up' : formatRupees(d.consultationFee)}</Text>
                 <Text style={styles.label}>{` · ${d.slotMinutes} min`}</Text>
               </Text>
             </View>
             <View>
               <Text style={styles.h2} accessibilityRole="header">Pick a time</Text>
-              <Text style={styles.label}>All times are Indian time.</Text>
+              <Text style={styles.label}>
+                All times are Indian time.{free ? ` Your free follow-up can be on any day up to ${formatFollowUpDay(free.until)}.` : ''}
+              </Text>
             </View>
             {slotsQuery.isLoading ? <LoadingBlock label="Loading times" /> : null}
             {!slotsQuery.isLoading && slotsQuery.error ? (
               <ErrorState message={friendlyError(slotsQuery.error)} onRetry={() => void slotsQuery.refetch()} />
             ) : null}
             {!slotsQuery.isLoading && !slotsQuery.error && slots.length === 0 ? (
-              <EmptyState title="No free times in the next 14 days" body="This doctor has nothing open right now." />
+              <EmptyState
+                title={free ? 'No times open before your free follow-up ends' : 'No free times in the next 14 days'}
+                body={free ? 'This doctor has nothing open in your free window. Please check again later.' : 'This doctor has nothing open right now.'}
+              />
             ) : null}
             {!slotsQuery.error && slots.length > 0 ? <SlotPicker slots={slots} selectedId={selectedId} onSelect={(s) => setSelectedId(s.id)} /> : null}
             {dropped ? (
@@ -167,8 +182,8 @@ export default function DoctorScreen() {
             style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
             onPress={goBook}
             accessibilityRole="button"
-            accessibilityLabel={`Continue to payment for ${formatIstDateTime(selected.startsAt)}`}>
-            <Text style={styles.buttonText}>Continue to payment</Text>
+            accessibilityLabel={`${free ? 'Continue' : 'Continue to payment'} for ${formatIstDateTime(selected.startsAt)}`}>
+            <Text style={styles.buttonText}>{free ? 'Continue' : 'Continue to payment'}</Text>
           </Pressable>
         </View>
       ) : null}

@@ -25,10 +25,14 @@ import { forgetKey, keyFor, loadActiveBooking, saveActiveBooking } from '@/lib/c
 import { serverNow } from '@/lib/consult/time';
 import type { ConsultPromoQuote, DoctorPublicProfile, Slot } from '@/lib/consult/types';
 import { allergyState, isSelfPerson } from '@/lib/health';
+import { followUpParams } from '@/lib/consult/freeFollowUp';
 
 export default function BookScreen() {
   // A follow-up (P12) is booked for the same person as the visit it follows.
-  const { doctorId, slotId, patientId: wantedPatientId } = useLocalSearchParams<{ doctorId?: string; slotId?: string; patientId?: string }>();
+  const { doctorId, slotId, patientId: wantedPatientId, followUpOf, until } = useLocalSearchParams<{ doctorId?: string; slotId?: string; patientId?: string; followUpOf?: string; until?: string }>();
+  // Free follow-up of an earlier visit: same person, nothing to pay (the server checks the window).
+  const free = followUpParams({ followUpOf, until });
+  const freeOf = free?.followUpOf;
   const { user, signOut } = useAuth();
   const userId = user?.id;
 
@@ -95,10 +99,14 @@ export default function BookScreen() {
 
   const backToDoctor = useCallback(
     (notice: string) => {
-      if (doctorId) router.replace({ pathname: '/consult/doctor/[id]', params: { id: doctorId, notice, ...(wantedPatientId ? { patientId: wantedPatientId } : {}) } });
-      else router.replace('/');
+      if (doctorId) {
+        router.replace({
+          pathname: '/consult/doctor/[id]',
+          params: { id: doctorId, notice, ...(wantedPatientId ? { patientId: wantedPatientId } : {}), ...(freeOf && until ? { followUpOf: freeOf, until } : {}) },
+        });
+      } else router.replace('/');
     },
-    [doctorId, wantedPatientId],
+    [doctorId, wantedPatientId, freeOf, until],
   );
 
   useEffect(() => {
@@ -126,7 +134,8 @@ export default function BookScreen() {
           backToDoctor('slot_gone');
           return;
         }
-        const sorted = sortPeople(list);
+        // A free follow-up is for the person of the visit only.
+        const sorted = sortPeople(freeOf ? list.filter((p) => p.id === wantedPatientId) : list);
         setDoctor(d);
         setSlot(found);
         setPeople(sorted);
@@ -140,7 +149,7 @@ export default function BookScreen() {
     return () => {
       alive = false;
     };
-  }, [userId, doctorId, slotId, backToDoctor, attempt, wantedPatientId]);
+  }, [userId, doctorId, slotId, backToDoctor, attempt, wantedPatientId, freeOf]);
 
   const person = people?.find((p) => p.id === personId) ?? null;
   const shareRecord = !!sharedFor[personId];
@@ -163,10 +172,11 @@ export default function BookScreen() {
     }
     setBusy(true);
     setProblem(null);
-    const shown = consultPrice(Math.round((doctor?.consultationFee ?? 0) * 100), walletBalancePaise ?? 0, useWallet, promo?.discountPaise);
-    const withWallet = shown.walletPaise > 0;
+    const shown = consultPrice(Math.round((doctor?.consultationFee ?? 0) * 100), walletBalancePaise ?? 0, !freeOf && useWallet, freeOf ? undefined : promo?.discountPaise);
+    const withWallet = !freeOf && shown.walletPaise > 0;
+    const withPromo = freeOf ? null : promo;
     // How it is paid is part of the attempt: a different wallet choice or code is a new booking key.
-    const variant = attemptVariant(withWallet, promo?.code);
+    const variant = freeOf ? `followup-${freeOf}` : attemptVariant(withWallet, promo?.code);
     try {
       // The intake lives on the person, so the next booking for them starts filled in.
       if (forFamily && person && intake) {
@@ -179,16 +189,19 @@ export default function BookScreen() {
         patientId: personId,
         idempotencyKey: key,
         ...(withWallet ? { useWallet: true, expectedWalletPaise: shown.walletPaise } : {}),
-        ...(promo ? { promoCode: promo.code, expectedDiscountPaise: shown.discountPaise } : {}),
+        ...(withPromo ? { promoCode: withPromo.code, expectedDiscountPaise: shown.discountPaise } : {}),
+        ...(freeOf ? { followUpOf: freeOf } : {}),
         ...(forFamily && intake ? bookingExtras(intake) : {}),
         shareRecord,
       });
       await saveActiveBooking({ id: res.consultationId, slotId: slot.id, patientId: personId, userId });
+      // A free follow-up is final at once: a later free booking (after a cancel) needs a fresh key.
+      if (freeOf) await forgetKey(slot.id, personId, variant);
       // A server that ignored the code (one without consult promos) would charge the full fee.
       // Never open checkout for an amount other than the one shown.
-      if (promo && res.status === 'PENDING_PAYMENT' && (res.discountPaise ?? 0) !== shown.discountPaise) {
+      if (withPromo && res.status === 'PENDING_PAYMENT' && (res.discountPaise ?? 0) !== shown.discountPaise) {
         setShareHeldFor(personId);
-        setProblem({ message: `The ${promo.code} discount was not applied to this booking, so we did not open payment. It is held unpaid in My consultations and ends on its own if you leave it.`, myLink: true });
+        setProblem({ message: `The ${withPromo.code} discount was not applied to this booking, so we did not open payment. It is held unpaid in My consultations and ends on its own if you leave it.`, myLink: true });
         setBusy(false);
         return;
       }
@@ -244,44 +257,48 @@ export default function BookScreen() {
   }
   if (!doctor || !slot || !people) return <LoadingBlock label="Getting your booking ready" />;
 
-  const price = consultPrice(Math.round(doctor.consultationFee * 100), walletBalancePaise ?? 0, useWallet, promo?.discountPaise);
+  const price = freeOf
+    ? { feePaise: 0, discountPaise: 0, walletPaise: 0, payPaise: 0 }
+    : consultPrice(Math.round(doctor.consultationFee * 100), walletBalancePaise ?? 0, useWallet, promo?.discountPaise);
   const fromWallet = price.walletPaise > 0;
   const reduced = fromWallet || price.discountPaise > 0;
   const nothingByCard = price.payPaise === 0;
   // The ₹1 card minimum can leave the wallet nothing to pay (a fee of ₹1 or less), and a promo can
   // cover it all: no tick then.
-  const walletUsable = consultPrice(price.feePaise, walletBalancePaise ?? 0, true, promo?.discountPaise).walletPaise > 0;
+  const walletUsable = !freeOf && consultPrice(price.feePaise, walletBalancePaise ?? 0, true, promo?.discountPaise).walletPaise > 0;
   const walletLocked = lockedFor !== null;
-  const payLabel = !nothingByCard
+  const payLabel = freeOf ? 'Book free follow-up' : !nothingByCard
     ? `Pay ${formatPaise(price.payPaise)}`
     : fromWallet ? `Book · ${formatPaise(price.walletPaise)} from wallet` : 'Book · nothing to pay';
   const payBlocked = !personId || busy || promoChecking;
   const busyLabel = nothingByCard ? 'Booking' : 'Getting your payment ready';
-  const note = !nothingByCard
+  const note = freeOf ? 'Free follow-up with the same doctor. Confirmed at once.' : !nothingByCard
     ? 'Your time is held for a few minutes while you pay.'
     : fromWallet ? 'Paid from your DocNow wallet. Confirmed at once.' : 'Covered by your promo code. Confirmed at once.';
   return (
     <ScrollView contentContainerStyle={styles.content} style={styles.flex}>
-      <Text style={styles.h1} accessibilityRole="header">Review and pay</Text>
+      <Text style={styles.h1} accessibilityRole="header">{freeOf ? 'Review your free follow-up' : 'Review and pay'}</Text>
       <BookingSummary
         doctorName={doctor.displayName}
         specialty={doctor.specialty.name}
         startsAt={slot.startsAt}
         endsAt={slot.endsAt}
-        lines={priceLines(price, formatPaise, promo?.code)}
-        amountLabel={reduced ? 'To pay now' : 'Fee'}
+        lines={freeOf ? undefined : priceLines(price, formatPaise, promo?.code)}
+        amountLabel={freeOf ? 'Free follow-up' : reduced ? 'To pay now' : 'Fee'}
         amount={formatPaise(price.payPaise)}
       />
 
-      <PromoBox
-        doctorId={doctor.id}
-        slotId={slot.id}
-        applied={promo}
-        onChange={setPromo}
-        disabled={busy || walletLocked}
-        onCheckingChange={setPromoChecking}
-        refreshKey={offersVersion}
-      />
+      {freeOf ? null : (
+        <PromoBox
+          doctorId={doctor.id}
+          slotId={slot.id}
+          applied={promo}
+          onChange={setPromo}
+          disabled={busy || walletLocked}
+          onCheckingChange={setPromoChecking}
+          refreshKey={offersVersion}
+        />
+      )}
 
       {walletUsable ? (
         <View style={styles.wallet}>
@@ -291,7 +308,15 @@ export default function BookScreen() {
       {walletLocked ? <Text style={styles.sub}>Your last try may still be going through, so try again with the same choice.</Text> : null}
 
       <View style={styles.card}>
-        <PersonPicker people={people} value={personId} onChange={setPersonId} onAdd={() => setAddOpen(true)} />
+        {freeOf ? (
+          people[0] ? (
+            <Text style={styles.h2}>Visit is for {people[0].name}</Text>
+          ) : (
+            <Text style={styles.sub}>This free follow-up is for the person of the earlier visit, who is no longer in your profile.</Text>
+          )
+        ) : (
+          <PersonPicker people={people} value={personId} onChange={setPersonId} onAdd={() => setAddOpen(true)} />
+        )}
       </View>
 
       {askAllergies && person ? (

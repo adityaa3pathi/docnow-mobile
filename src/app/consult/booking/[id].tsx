@@ -15,6 +15,7 @@ import { PrescriptionTimeline } from '@/components/consult/prescription-timeline
 import { QuestionsNotepad } from '@/components/consult/questions-notepad';
 import { RateDoctorCard } from '@/components/consult/rate-doctor-card';
 import { FollowUpCard } from '@/components/consult/follow-up-card';
+import { FreeFollowUpCard } from '@/components/consult/free-follow-up-card';
 import { MedicineRemindersCard } from '@/components/consult/medicine-reminders-card';
 import { InCallDelay, WaitingRoom } from '@/components/consult/waiting-room';
 import { RecordSharingCard } from '@/components/records/record-sharing-card';
@@ -180,7 +181,7 @@ export default function BookingScreen() {
       startsAt={booking.startsAt}
       endsAt={booking.endsAt}
       personName={booking.patientName}
-      {...bookedPriceLines(booking, formatPaise)}
+      {...(booking.isFollowUp ? { amountLabel: 'Free follow-up', amount: formatPaise(0) } : bookedPriceLines(booking, formatPaise))}
     />
   );
 
@@ -365,7 +366,13 @@ export default function BookingScreen() {
               patientId={booking.patientId}
               canBook={!booking.familyAccess}
               onLayout={(e) => keepInView(e, followUpParam === '1', followUpFollow)}
+              {...(booking.freeFollowUp?.state === 'AVAILABLE' ? { free: { visitId: booking.freeFollowUp.visitId, until: booking.freeFollowUp.until } } : {})}
             />
+          ) : null}
+          {/* Booker only (the server leaves it out for family): free visit, rebook, or query. One
+              book button: while the doctor's follow-up card can book, it books the free one. */}
+          {booking.freeFollowUp && !(booking.freeFollowUp.state === 'AVAILABLE' && booking.followUp && !booking.followUp.booked && !booking.familyAccess) ? (
+            <FreeFollowUpCard freeFollowUp={booking.freeFollowUp} doctorName={booking.doctorName} bookingId={booking.consultationId} onChange={() => void flow.refetch()} />
           ) : null}
         </>
       )}

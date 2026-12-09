@@ -8,6 +8,7 @@ import { ActionButton, Notice } from '@/components/doctor/ui';
 import { Colors, Radius, Shadow, Space, Type } from '@/constants/theme';
 import { consult, errorStatus, friendlyError } from '@/lib/consult/api';
 import { changeTimeRules, movableSlots, SLOT_GONE } from '@/lib/consult/changeTime';
+import { slotsBefore } from '@/lib/consult/freeFollowUp';
 import { formatIstDateTime, serverNow } from '@/lib/consult/time';
 import type { BookingView, SelfReschedule, Slot } from '@/lib/consult/types';
 import { hapticNotify, NotificationFeedbackType } from '@/lib/haptics';
@@ -58,7 +59,8 @@ function Body({ booking, onClose, onChanged, onStale, busy, setBusy }: Props & {
     gcTime: 0,
     retry: false,
   });
-  const slots: Slot[] | null = query.data ? movableSlots(query.data, booking.startsAt, serverNow(), lead) : null;
+  // A free follow-up stays inside its free window (the server refuses later times).
+  const slots: Slot[] | null = query.data ? slotsBefore(movableSlots(query.data, booking.startsAt, serverNow(), lead), booking.followUpUntil) : null;
   const loadError = query.error ? friendlyError(query.error, 'We could not load free times.') : null;
 
   async function confirm() {
