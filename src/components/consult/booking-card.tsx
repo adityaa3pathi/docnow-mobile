@@ -18,7 +18,7 @@ export function BookingCard({ booking, holdLive }: { booking: BookingView; holdL
   const refund = booking.refundPaise > 0 ? `${formatPaise(booking.refundPaise)} ${booking.refundStatus ? REFUND_SHORT[booking.refundStatus] : 'refund being prepared'}` : null;
   const forYou = !!booking.isBookedForYou;
   const pending = booking.familyAccess === 'pending';
-  const label = `${booking.doctorName}, ${booking.specialty}, ${info.label}, ${formatIstDateTime(booking.startsAt)}, for ${booking.patientName}${forYou ? ', booked for you' : ''}${refund ? `, ${refund}` : ''}`;
+  const label = `${booking.doctorName}, ${booking.specialty}, ${info.label}, ${formatIstDateTime(booking.startsAt)}, for ${booking.patientName}${forYou ? ', booked for you' : ''}${booking.isFollowUp ? ', free follow-up' : ''}${refund ? `, ${refund}` : ''}`;
   // A second button under the card's, not inside it (nested buttons confuse screen readers).
   const canChange = canChangeTime(booking);
   const open = (change: boolean) =>
@@ -29,7 +29,7 @@ export function BookingCard({ booking, holdLive }: { booking: BookingView; holdL
         <View style={styles.top}>
           <View style={styles.topText}>
             <Text style={styles.name} numberOfLines={1}>{booking.doctorName}</Text>
-            <Text style={styles.muted}>{booking.specialty}</Text>
+            <Text style={styles.muted}>{booking.specialty}{booking.isFollowUp ? ' · Free follow-up' : ''}</Text>
           </View>
           <Badge tone={info.tone}>{info.label}</Badge>
         </View>

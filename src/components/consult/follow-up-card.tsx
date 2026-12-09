@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react
 
 import { Colors, Radius, Space, Type } from '@/constants/theme';
 import { formatFollowUpDay, istToday, remindsBefore } from '@/lib/consult/followUp';
+import { freeFollowUpRoute } from '@/lib/consult/freeFollowUp';
 import { withDr } from '@/lib/consult/reviews';
 import { formatIstDateTime } from '@/lib/consult/time';
 import type { BookingFollowUp } from '@/lib/consult/types';
@@ -17,13 +18,15 @@ interface Props {
   canBook: boolean;
   /** Where the card sits, so the reminder link can scroll to it. */
   onLayout?: (e: LayoutChangeEvent) => void;
+  /** The free follow-up is open: the button books that (no charge) by this IST day. */
+  free?: { visitId: string; until: string; rebook?: boolean };
 }
 
 /**
  * The doctor's follow-up on a completed visit (P12): the day and what it is for, and "Book follow-up"
  * with the same doctor for the same person. Once the next visit is booked it links there instead.
  */
-export function FollowUpCard({ followUp, doctorId, doctorName, patientId, canBook, onLayout }: Props) {
+export function FollowUpCard({ followUp, doctorId, doctorName, patientId, canBook, onLayout, free }: Props) {
   const dr = withDr(doctorName);
   const past = !!followUp.on && followUp.on < istToday();
   const title = followUp.on
@@ -50,12 +53,19 @@ export function FollowUpCard({ followUp, doctorId, doctorName, patientId, canBoo
           <Text style={styles.body}>
             {dr} asked to see you again.{remindsBefore(followUp.on) ? ' We will remind you the day before.' : past ? ' You can still book it.' : ''}
           </Text>
+          {free ? (
+            <Text style={styles.free}>
+              {free.rebook
+                ? `${dr} missed your follow-up. You can book one more free follow-up by ${formatFollowUpDay(free.until)}.`
+                : `Free if you book a time by ${formatFollowUpDay(free.until)}.`}
+            </Text>
+          ) : null}
           <Pressable
             style={styles.primary}
-            onPress={() => router.push({ pathname: '/consult/doctor/[id]', params: { id: doctorId, patientId } })}
+            onPress={() => router.push(free ? freeFollowUpRoute({ ...free, doctorId, patientId }) : { pathname: '/consult/doctor/[id]', params: { id: doctorId, patientId } })}
             accessibilityRole="button"
-            accessibilityLabel={`Book a follow-up with ${dr}`}>
-            <Text style={styles.primaryText}>Book follow-up</Text>
+            accessibilityLabel={`Book a ${free ? 'free ' : ''}follow-up with ${dr}`}>
+            <Text style={styles.primaryText}>{free ? 'Book free follow-up' : 'Book follow-up'}</Text>
           </Pressable>
         </>
       ) : (
@@ -70,6 +80,7 @@ const styles = StyleSheet.create({
   title: { ...Type.bodyStrong, color: Colors.ink },
   note: { ...Type.body, color: Colors.ink },
   body: { ...Type.small, color: Colors.inkMuted },
+  free: { ...Type.small, fontWeight: '700', color: Colors.ink },
   primary: { alignItems: 'center', padding: 14, borderRadius: Radius.xl, backgroundColor: Colors.primary },
   primaryText: { color: Colors.primaryForeground, fontWeight: '700' },
   outline: { alignItems: 'center', padding: 14, borderRadius: Radius.xl, borderWidth: 1, borderColor: Colors.primary },
