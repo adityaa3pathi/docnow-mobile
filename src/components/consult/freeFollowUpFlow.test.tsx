@@ -192,6 +192,16 @@ describe('Free follow-up on the booking screen', () => {
   });
 });
 
+describe('Free follow-up safety', () => {
+  it('the rebook says the doctor missed it, on the doctor follow-up card', async () => {
+    params.current = { id: 'c1' };
+    flowState.booking = completed({ freeFollowUp: { ...available, kind: 'REBOOK', doctorMissedAt: later(-HOUR) } });
+    await render(withQuery(<BookingScreen />));
+    await settle();
+    expect(text()).toContain('Dr. Meera missed your follow-up. You can book one more free follow-up by');
+  });
+});
+
 describe('Booking the free follow-up', () => {
   const SELF: Person = { id: 'p-self', name: 'Asha', relation: 'Self', age: 34, gender: 'Female', allergies: [], allergiesConfirmedAt: '2026-11-29T10:00:00Z' };
   const MUM: Person = { ...SELF, id: 'p-mum', name: 'Mum', relation: 'Mother', age: 60, phone: '9876500000', preferredLanguage: 'hi', allergies: [], allergiesConfirmedAt: '2026-11-29T10:00:00Z' };
@@ -221,5 +231,23 @@ describe('Booking the free follow-up', () => {
     expect(body.useWallet).toBeUndefined();
     expect(body.promoCode).toBeUndefined();
     expect(router.replace).toHaveBeenCalledWith({ pathname: '/consult/booking/[id]', params: { id: 'c9', booked: '1' } });
+  });
+
+  it('never opens checkout when the server did not make it free', async () => {
+    params.current = { doctorId: 'd1', slotId: 's1', patientId: 'p-mum', followUpOf: 'c1', until: UNTIL };
+    vi.spyOn(people, 'ensureSelf').mockResolvedValue(SELF);
+    vi.spyOn(people, 'list').mockResolvedValue([SELF, MUM]);
+    vi.spyOn(people, 'updateIntake').mockImplementation(async (_id, patch) => ({ ...MUM, ...(patch as object) }) as never);
+    vi.spyOn(consult, 'doctor').mockResolvedValue({ id: 'd1', displayName: 'Dr Rao', consultationFee: 500, specialty: { id: 'x', name: 'GP', slug: 'gp' } } as never);
+    vi.spyOn(consult, 'slots').mockResolvedValue([{ id: 's1', startsAt: later(48 * HOUR), endsAt: later(48 * HOUR + 900_000) }] as never);
+    vi.spyOn(consult, 'promos').mockResolvedValue([]);
+    vi.spyOn(account, 'wallet').mockResolvedValue({ balance: 0, transactions: [] } as never);
+    vi.spyOn(consult, 'createBooking').mockResolvedValue({ consultationId: 'c9', status: 'PENDING_PAYMENT', amountPaise: 50000 } as never);
+    await render(withQuery(<BookScreen />));
+    await waitFor(() => expect(byLabel('Book free follow-up')).not.toBeNull());
+    await tapLabel('Book free follow-up');
+    await settle();
+    expect(text()).toContain('This booking was not made free, so we did not open payment');
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });

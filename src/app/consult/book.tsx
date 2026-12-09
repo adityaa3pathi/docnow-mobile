@@ -31,7 +31,8 @@ export default function BookScreen() {
   // A follow-up (P12) is booked for the same person as the visit it follows.
   const { doctorId, slotId, patientId: wantedPatientId, followUpOf, until } = useLocalSearchParams<{ doctorId?: string; slotId?: string; patientId?: string; followUpOf?: string; until?: string }>();
   // Free follow-up of an earlier visit: same person, nothing to pay (the server checks the window).
-  const free = followUpParams({ followUpOf, until });
+  // Free mode needs the person too (the doctor screen always passes it).
+  const free = wantedPatientId ? followUpParams({ followUpOf, until }) : null;
   const freeOf = free?.followUpOf;
   const { user, signOut } = useAuth();
   const userId = user?.id;
@@ -197,6 +198,12 @@ export default function BookScreen() {
       await saveActiveBooking({ id: res.consultationId, slotId: slot.id, patientId: personId, userId });
       // A free follow-up is final at once: a later free booking (after a cancel) needs a fresh key.
       if (freeOf) await forgetKey(slot.id, personId, variant);
+      // Shown as free: never open checkout if the server did not make it free (an older server).
+      if (freeOf && (res.status !== 'CONFIRMED' || (res.amountPaise ?? 0) > 0)) {
+        setProblem({ message: 'This booking was not made free, so we did not open payment. It is held unpaid in My consultations and ends on its own if you leave it.', myLink: true });
+        setBusy(false);
+        return;
+      }
       // A server that ignored the code (one without consult promos) would charge the full fee.
       // Never open checkout for an amount other than the one shown.
       if (withPromo && res.status === 'PENDING_PAYMENT' && (res.discountPaise ?? 0) !== shown.discountPaise) {
@@ -305,7 +312,7 @@ export default function BookScreen() {
           <WalletToggle balancePaise={walletBalancePaise ?? 0} checked={useWallet} onChange={setUseWallet} price={price} disabled={busy || walletLocked} />
         </View>
       ) : null}
-      {walletLocked ? <Text style={styles.sub}>Your last try may still be going through, so try again with the same choice.</Text> : null}
+      {walletLocked && !freeOf ? <Text style={styles.sub}>Your last try may still be going through, so try again with the same choice.</Text> : null}
 
       <View style={styles.card}>
         {freeOf ? (

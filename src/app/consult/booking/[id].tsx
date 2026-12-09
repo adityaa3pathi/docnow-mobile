@@ -366,7 +366,7 @@ export default function BookingScreen() {
               patientId={booking.patientId}
               canBook={!booking.familyAccess}
               onLayout={(e) => keepInView(e, followUpParam === '1', followUpFollow)}
-              {...(booking.freeFollowUp?.state === 'AVAILABLE' ? { free: { visitId: booking.freeFollowUp.visitId, until: booking.freeFollowUp.until } } : {})}
+              {...(booking.freeFollowUp?.state === 'AVAILABLE' ? { free: { visitId: booking.freeFollowUp.visitId, until: booking.freeFollowUp.until, rebook: booking.freeFollowUp.kind === 'REBOOK' } } : {})}
             />
           ) : null}
           {/* Booker only (the server leaves it out for family): free visit, rebook, or query. One

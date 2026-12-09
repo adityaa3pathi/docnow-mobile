@@ -67,6 +67,8 @@ export function FreeFollowUpCard({ freeFollowUp: f, doctorName, bookingId, onCha
               </View>
             ) : null}
           </>
+        ) : !f.canRaiseQuery ? (
+          <Text style={styles.body}>{text.body.replace(/ Send us a query.*$/, '')} Please contact DocNow support.</Text>
         ) : (
           <>
             <Text style={styles.body}>{text.body}</Text>

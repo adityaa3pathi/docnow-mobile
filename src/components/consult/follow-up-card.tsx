@@ -19,7 +19,7 @@ interface Props {
   /** Where the card sits, so the reminder link can scroll to it. */
   onLayout?: (e: LayoutChangeEvent) => void;
   /** The free follow-up is open: the button books that (no charge) by this IST day. */
-  free?: { visitId: string; until: string };
+  free?: { visitId: string; until: string; rebook?: boolean };
 }
 
 /**
@@ -53,7 +53,13 @@ export function FollowUpCard({ followUp, doctorId, doctorName, patientId, canBoo
           <Text style={styles.body}>
             {dr} asked to see you again.{remindsBefore(followUp.on) ? ' We will remind you the day before.' : past ? ' You can still book it.' : ''}
           </Text>
-          {free ? <Text style={styles.free}>Free if you book a time by {formatFollowUpDay(free.until)}.</Text> : null}
+          {free ? (
+            <Text style={styles.free}>
+              {free.rebook
+                ? `${dr} missed your follow-up. You can book one more free follow-up by ${formatFollowUpDay(free.until)}.`
+                : `Free if you book a time by ${formatFollowUpDay(free.until)}.`}
+            </Text>
+          ) : null}
           <Pressable
             style={styles.primary}
             onPress={() => router.push(free ? freeFollowUpRoute({ ...free, doctorId, patientId }) : { pathname: '/consult/doctor/[id]', params: { id: doctorId, patientId } })}
