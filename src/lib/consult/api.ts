@@ -11,6 +11,7 @@ import type {
     ConsultAttachment, ConsultPromoQuote, CreateBookingInput, CreateBookingResponse, DoctorConsultationPage, GuestInfo, DoctorChangeRequest, DoctorConsultationRecord, DoctorGender, DoctorMe, DoctorProfileInput,
     DoctorPage, DoctorPatientDetail, DoctorReviewPage, OwnReview, ReviewPage, DoctorPatientSummary, DoctorPublicProfile, DoctorSummary, JoinResponse, LeaveEntry, NoteInput, PatientDocument,
     Prescription, PrescriptionInput, ReassignOption, RecordSharing, DoctorInstantState, InstantAvailability, InstantView, SharedItemKind, SharedItemLink, SharedRecord, Slot, Specialty, VerifyResponse,
+    Medicine, MedicineSet,
 } from './types';
 
 export interface Person {
@@ -205,6 +206,10 @@ export const instant = {
 };
 
 export const doctor = {
+    /** Saved medicine sets ("BP" = three medicines) for the prescription pad. */
+    medicineSets: () => get<{ sets: MedicineSet[]; max: number }>('/api/doctor/me/medicine-sets'),
+    saveMedicineSet: (body: { name: string; medicines: Medicine[] }) => post<MedicineSet>('/api/doctor/me/medicine-sets', body),
+    deleteMedicineSet: (id: string) => api.delete<{ id: string; removed: boolean }>(`/api/doctor/me/medicine-sets/${id}`).then((r) => r.data),
     me: () => get<DoctorMe>('/api/doctor/me'),
     /** Their own visible reviews, read-only and anonymous. */
     reviews: (page = 1) => get<DoctorReviewPage>('/api/doctor/me/reviews', { params: { page } }),

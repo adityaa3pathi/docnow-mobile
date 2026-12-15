@@ -764,3 +764,11 @@ export interface DoctorInstantState {
     toJoin: { consultationId: string; patientName: string; reason: string } | null;
     serverTime: string;
 }
+
+/** A doctor's saved group of medicines ("BP"), added to a prescription in one tap. */
+export interface MedicineSet {
+    id: string;
+    name: string;
+    medicines: Medicine[];
+    updatedAt: string;
+}

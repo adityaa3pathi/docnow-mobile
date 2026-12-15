@@ -327,3 +327,39 @@ export async function issueFromPad(consultationId: string, draft: PadDraft, deps
         return { ok: true, prescription: issued, completed: false, completeError };
     }
 }
+
+// ── Saved medicine sets ("BP" = three medicines), client 2026-12-15 ──
+
+const DOSAGE_OF = new Map<string, Dosage>(Object.entries(DOSE_TIMES_OF).map(([d, times]) => [times.join(','), d as Dosage]));
+const TIMING_OF = new Map<string, FoodTiming>(Object.entries(FOOD_OF).map(([t, server]) => [server, t as FoodTiming]));
+
+/**
+ * A saved medicine as a pad line. Sets saved on the website can carry what the pad can't show (a
+ * dose like "2 tablets", instructions, a morning-and-afternoon pattern): those come in as the
+ * nearest pad choice, and the doctor checks the line before issuing.
+ */
+export function fromMedicine(m: Medicine, id: string): PadMedicine {
+    const sos = /sos|when needed/i.test(m.frequency ?? '');
+    const dosage = sos ? 'SOS' : (DOSAGE_OF.get((m.doseTimes ?? []).join(',')) ?? '1-0-1');
+    return {
+        id,
+        name: m.name,
+        strength: m.strength ?? '',
+        dosage,
+        timing: (m.foodTiming && TIMING_OF.get(m.foodTiming)) || 'After Food',
+        duration: m.durationDays ? `${m.durationDays} Days` : (m.duration ?? ''),
+    };
+}
+
+/** Adds a set to the pad: a medicine already on it by name stays as written; the list stops at 20. */
+export function addSetToPad(list: PadMedicine[], set: { medicines: Medicine[] }, newId: () => string) {
+    const out = [...list];
+    const skipped: string[] = [];
+    let overLimit = 0;
+    for (const m of set.medicines) {
+        if (out.some((x) => x.name.trim().toLowerCase() === m.name.trim().toLowerCase())) skipped.push(m.name);
+        else if (out.length >= LIMITS.medicines) overLimit++;
+        else out.push(fromMedicine(m, newId()));
+    }
+    return { medicines: out, added: out.length - list.length, skipped, overLimit };
+}

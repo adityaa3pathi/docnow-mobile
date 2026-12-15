@@ -2,7 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { patientWaiting, presencePollMs, primaryAction, workspaceBadge } from './doctorWorkspace';
 import {
+    addSetToPad,
     addTest,
+    fromMedicine,
     buildIssuePayload,
     DRAFT_MAX_AGE_MS,
     draftFromNote,
@@ -300,5 +302,30 @@ describe('structured medicines', () => {
 
     it('refuses a strength longer than the server takes', () => {
         expect(medicineError({ name: 'X', strength: 'y'.repeat(41), duration: '3 Days' })).toMatch(/Strength/);
+    });
+});
+
+describe('saved medicine sets on the app pad', () => {
+    const med = (more: object = {}) => ({ name: 'Telmisartan', strength: '40 mg', dose: '', frequency: '', doseTimes: ['MORNING' as const, 'NIGHT' as const], foodTiming: 'BEFORE_FOOD' as const, durationDays: 30, duration: '', instructions: '', ...more });
+
+    it('reads a saved medicine as the pad line it came from, and back again', () => {
+        const line = fromMedicine(med(), 'id1');
+        expect(line).toEqual({ id: 'id1', name: 'Telmisartan', strength: '40 mg', dosage: '1-0-1', timing: 'Before Food', duration: '30 Days' });
+        expect(toMedicine(line)).toMatchObject({ doseTimes: ['MORNING', 'NIGHT'], foodTiming: 'BEFORE_FOOD', durationDays: 30 });
+    });
+
+    it('turns what the pad has no choice for into the nearest one', () => {
+        expect(fromMedicine(med({ frequency: 'Only when needed (SOS)', doseTimes: [] }), 'a').dosage).toBe('SOS');
+        expect(fromMedicine(med({ doseTimes: ['MORNING', 'AFTERNOON'], foodTiming: null, durationDays: null, duration: 'Until review' }), 'b')).toMatchObject({ dosage: '1-0-1', timing: 'After Food', duration: 'Until review' });
+    });
+
+    it('skips a medicine already on the pad and stops at 20', () => {
+        let n = 0;
+        const id = () => `n${++n}`;
+        const res = addSetToPad([fromMedicine(med({ name: 'telmisartan' }), 'x')], { medicines: [med(), med({ name: 'Amlodipine' })] }, id);
+        expect(res.medicines.map((m) => m.name)).toEqual(['telmisartan', 'Amlodipine']);
+        expect(res.skipped).toEqual(['Telmisartan']);
+        const full = Array.from({ length: 20 }, (_, i) => fromMedicine(med({ name: `D${i}` }), `f${i}`));
+        expect(addSetToPad(full, { medicines: [med({ name: 'New' })] }, id).overLimit).toBe(1);
     });
 });
