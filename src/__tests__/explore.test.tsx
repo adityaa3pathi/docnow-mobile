@@ -8,6 +8,8 @@ import { catalogApi } from '@/lib/tests/api';
 import type { CatalogItem } from '@/lib/tests/types';
 import { cleanup, flush, render } from '@/test-utils/render';
 import ExploreTestsScreen from '@/app/tests/explore';
+import TestsTab from '@/app/(tabs)/tests';
+import { router } from 'expo-router';
 
 vi.mock('expo-router', () => ({ router: { push: vi.fn(), back: vi.fn() }, useLocalSearchParams: () => ({}) }));
 vi.mock('expo-image', () => ({ Image: () => null }));
@@ -68,12 +70,12 @@ async function type(text: string) {
   await settle();
 }
 
-function mount() {
+function mount(screen: ReactNode = <ExploreTestsScreen />) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const Wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   return render(
     <Wrapper>
-      <ExploreTestsScreen />
+      {screen}
     </Wrapper>,
   );
 }
@@ -171,5 +173,32 @@ describe('unified search: doctors + lab tests', () => {
     await settle();
     expect(ui.getByTestId('section-doctors').textContent).toBe('Doctors (2)');
     expect(ui.queryByTestId('product-CBC')).not.toBeNull();
+  });
+});
+
+describe('the Tests tab', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    vi.spyOn(consult, 'doctors').mockResolvedValue([]);
+    vi.spyOn(consult, 'specialties').mockResolvedValue([]);
+    vi.spyOn(catalogApi, 'categories').mockResolvedValue([]);
+    vi.spyOn(catalogApi, 'products').mockResolvedValue({ products: [product('CBC', 'Complete Blood Count')], totalCount: 1, page: 1, limit: 30, totalPages: 1 });
+  });
+  afterEach(async () => {
+    await cleanup();
+    vi.useRealTimers();
+    vi.clearAllMocks();
+  });
+
+  it('opens the lab-test catalog, not the cart, with the cart one tap away', async () => {
+    await mount(<TestsTab />);
+    await settle();
+    const text = document.body.textContent ?? '';
+    expect(text).toContain('Lab Tests');
+    expect(text).toContain('Complete Blood Count');
+    expect(text).not.toContain('Diagnostic Cart');
+    expect(document.querySelector('[aria-label="Back"]')).toBeNull();
+    await act(async () => document.querySelector<HTMLElement>('[data-testid="catalog-cart"]')!.click());
+    expect(router.push).toHaveBeenCalledWith('/tests/cart');
   });
 });

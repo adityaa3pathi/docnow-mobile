@@ -177,7 +177,7 @@ export default function HomeScreen() {
               <Bell size={22} color={Colors.foreground} strokeWidth={2} />
             </IconButton>
           ) : null}
-          <IconButton label={cartCount ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'Cart'} onPress={() => router.push('/(tabs)/tests')} badge={cartCount}>
+          <IconButton label={cartCount ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'Cart'} onPress={() => router.push('/tests/cart')} badge={cartCount}>
             <ShoppingCart size={22} color={Colors.foreground} strokeWidth={2} />
           </IconButton>
         </View>

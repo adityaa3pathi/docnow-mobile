@@ -10,7 +10,7 @@ export interface CartFunnel {
     alreadyInCart: RecommendedTest[];
     unavailable: { test: RecommendedTest; reason: string }[];
     /** Straight to slot selection when everything is new; via the cart when it held some already. */
-    cta: { label: string; href: '/tests/checkout' | '/(tabs)/tests' } | null;
+    cta: { label: string; href: '/tests/checkout' | '/tests/cart' } | null;
 }
 
 const plural = (n: number) => `${n} test${n === 1 ? '' : 's'}`;
@@ -29,7 +29,7 @@ export function cartFunnel(result: CartAddResult, tests: RecommendedTest[]): Car
 
     // The cart page shows what was already there, so the person can check it before choosing a slot.
     const cta = alreadyInCart.length
-        ? { label: 'View in Cart & Checkout →', href: '/(tabs)/tests' as const }
+        ? { label: 'View in Cart & Checkout →', href: '/tests/cart' as const }
         : added.length
           ? { label: 'Proceed to Select Slot & Address →', href: '/tests/checkout' as const }
           : null;

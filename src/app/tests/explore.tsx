@@ -46,6 +46,14 @@ const TYPES = [
 ];
 
 export default function ExploreTestsScreen() {
+  return <TestsCatalog />;
+}
+
+/**
+ * The lab-test catalog. The Tests tab shows it with `tab` (no back arrow, "Lab Tests" title): the
+ * client opened the tab, found only an empty cart and thought labs were missing (2026-12-15).
+ */
+export function TestsCatalog({ tab = false }: { tab?: boolean }) {
   const insets = useSafeAreaInsets();
   const { cartCount, addToCart, getItemCount } = useCart();
   // Home's quick chips ("Full Body Checkup", "Diabetes") open this screen pre-searched; lab-test
@@ -214,14 +222,21 @@ export default function ExploreTestsScreen() {
     <View style={[styles.container, { paddingTop: insets.top }]}>
       {/* Top Header */}
       <View style={styles.header}>
-        <Pressable onPress={() => router.back()} hitSlop={10} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>‹</Text>
-        </Pressable>
-        <Text style={styles.headerTitle}>Search</Text>
+        {tab ? (
+          <View style={styles.backBtn} />
+        ) : (
+          <Pressable onPress={() => router.back()} hitSlop={10} style={styles.backBtn} accessibilityRole="button" accessibilityLabel="Back">
+            <Text style={styles.backBtnText}>‹</Text>
+          </Pressable>
+        )}
+        <Text style={styles.headerTitle} accessibilityRole="header">{tab ? 'Lab Tests' : 'Search'}</Text>
         <Pressable
-          onPress={() => router.push('/(tabs)/tests')}
+          onPress={() => router.push('/tests/cart')}
           hitSlop={10}
-          style={styles.cartIconBox}>
+          style={styles.cartIconBox}
+          accessibilityRole="button"
+          accessibilityLabel={cartCount ? `Cart, ${cartCount} ${cartCount === 1 ? 'item' : 'items'}` : 'Cart'}
+          testID="catalog-cart">
           <Text style={styles.cartIconText}>🛒</Text>
           {cartCount > 0 && (
             <View style={styles.cartBadge}>
@@ -440,7 +455,9 @@ export default function ExploreTestsScreen() {
           </View>
           <Pressable
             style={styles.floatingBtn}
-            onPress={() => router.push('/(tabs)/tests')}>
+            onPress={() => router.push('/tests/cart')}
+            accessibilityRole="button"
+            accessibilityLabel="View cart">
             <Text style={styles.floatingBtnText}>View Cart ›</Text>
           </Pressable>
         </View>
