@@ -50,8 +50,8 @@ export async function claimUserStorage(userId: string): Promise<void> {
     // Unknown owner: keep what is there rather than guess.
   }
   if (owner === userId) return;
-  // The allergy mark is written just before sign-up and names its own mobile number, so it stays.
-  if (owner !== null) await clearUserStorage({ secure: false, keep: [USER_KEYS.allergyPrompt] });
+  // The allergy and doctor marks are written just before sign-up and name their own mobile number, so they stay.
+  if (owner !== null) await clearUserStorage({ secure: false, keep: [USER_KEYS.allergyPrompt, USER_KEYS.doctorSignup] });
   try {
     await AsyncStorage.setItem(USER_KEYS.owner, userId);
   } catch {

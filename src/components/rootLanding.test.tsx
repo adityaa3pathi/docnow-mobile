@@ -37,7 +37,7 @@ vi.mock('@/components/notifications/notification-toast', () => ({ NotificationTo
 vi.mock('@/components/update-gate', () => ({ UpdateGate: ({ children }: { children: ReactNode }) => children }));
 vi.mock('@/hooks/use-ota-updates', () => ({ useOtaUpdates: vi.fn() }));
 vi.mock('@/hooks/useNotifications', () => ({ useNotifications: () => ({}) }));
-vi.mock('@/lib/features', () => ({ FeaturesProvider: ({ children }: { children: ReactNode }) => children }));
+vi.mock('@/lib/features', () => ({ FeaturesProvider: ({ children }: { children: ReactNode }) => children, useConsultOn: () => false }));
 vi.mock('@/lib/location/context', () => ({ LocationProvider: ({ children }: { children: ReactNode }) => children }));
 vi.mock('@/lib/tests/cart-context', () => ({ CartProvider: ({ children }: { children: ReactNode }) => children }));
 vi.mock('@/lib/api', async (orig) => ({ ...(await orig<object>()), apiConfigured: true }));

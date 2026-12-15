@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { DoctorSignupRedirect } from '@/components/doctor/doctor-signup-redirect';
 import { InstantDeskProvider } from '@/components/doctor/instant-desk';
 import { AllergyPrompt } from '@/components/health/allergy-prompt';
 import { useResumeBooking } from '@/hooks/use-resume-booking';
@@ -24,6 +25,8 @@ export function ConsultAppWide({ userId, children }: { userId: string | null; ch
       {userId && on ? <ResumeBooking /> : null}
       {/* After sign-up: "Any allergies?" (for doctors). Stays due until consult is on for them. */}
       {userId && on ? <AllergyPrompt key={userId} /> : null}
+      {/* After a "Join as a doctor" sign-up: the doctor application form, once. */}
+      {userId && on ? <DoctorSignupRedirect key={userId} /> : null}
       <InstantDeskProvider userId={on ? userId : null}>{children}</InstantDeskProvider>
     </>
   );

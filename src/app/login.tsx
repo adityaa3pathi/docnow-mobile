@@ -9,6 +9,8 @@ import { ActionButton, Notice } from '@/components/doctor/ui';
 import { Colors, Fonts, Radius, Space, Type } from '@/constants/theme';
 import { useResendTimer } from '@/hooks/use-resend-timer';
 import { clearAllergyPrompt, markAllergyPrompt } from '@/lib/allergy-prompt';
+import { clearDoctorSignup, markDoctorSignup } from '@/lib/doctor-signup';
+import { useConsultOn } from '@/lib/features';
 import {
   digitsOnly,
   emptySignupForm,
@@ -34,6 +36,7 @@ const MOBILE_LABEL = 'Enter your WhatsApp number';
 const SIGNUP_MOBILE_LABEL = 'WhatsApp mobile number';
 
 type Screen = 'login' | 'signup' | 'forgot';
+const JOIN_AS = ['Patient', 'Doctor'] as const;
 type LoginMethod = 'password' | 'otp';
 
 export default function Login() {
@@ -50,6 +53,10 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [signup, setSignup] = useState<SignupForm>(emptySignupForm);
+  // Doctors sign up here too; the doctor area is part of consult, so the choice shows only with it on.
+  const consultOn = useConsultOn();
+  const [joinAs, setJoinAs] = useState<(typeof JOIN_AS)[number]>('Patient');
+  const asDoctor = consultOn && joinAs === JOIN_AS[1];
   const [reset, setReset] = useState({ otp: '', newPassword: '', confirmNewPassword: '' });
 
   const [busy, setBusy] = useState(false);
@@ -132,12 +139,14 @@ export default function Login() {
         setError(OTP_PROBLEM);
         return;
       }
-      // Marked first: once signed in this screen is gone, and the app asks about allergies once.
-      await markAllergyPrompt(signup.mobile);
+      // Marked first: once signed in this screen is gone. A patient is asked about allergies once;
+      // a doctor is taken to the doctor application form instead.
+      if (asDoctor) await markDoctorSignup(signup.mobile);
+      else await markAllergyPrompt(signup.mobile);
       try {
         await auth.signUp(signupBody(signup, code));
       } catch (e) {
-        await clearAllergyPrompt();
+        await (asDoctor ? clearDoctorSignup() : clearAllergyPrompt());
         throw e;
       }
     });
@@ -303,6 +312,12 @@ export default function Login() {
 
           {screen === 'signup' && signupStep === 'details' ? (
             <View style={styles.form}>
+              {consultOn ? (
+                <ChipGroup label="I am joining as" options={JOIN_AS} value={joinAs} onChange={(v) => setJoinAs(v as (typeof JOIN_AS)[number])} />
+              ) : null}
+              {asDoctor ? (
+                <Text style={styles.sent}>Create your account first. Next you fill in your doctor details, and our team reviews them before you can take consultations.</Text>
+              ) : null}
               <Field
                 label="Full name"
                 value={signup.name}

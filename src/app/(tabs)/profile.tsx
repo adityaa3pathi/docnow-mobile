@@ -51,7 +51,8 @@ export default function ProfileScreen() {
   // Dark launch: consult links (and the doctor area) show only to people consult is on for.
   const { consult, push_campaigns } = useFeatures();
   const notificationsSub = consult && push_campaigns ? 'Offers, updates and medicine reminders' : consult ? 'Medicine reminder times' : 'Offers and updates';
-  const doctorLabel = doctor.isSuccess && doctor.data === null ? 'Join as a Doctor' : 'Doctor Practice Area';
+  // Joining as a doctor is offered at sign-up; here only someone who has applied (or is approved) sees the area.
+  const isDoctor = doctor.isSuccess && doctor.data !== null;
 
   const profile = useQuery({ queryKey: ['account', 'profile'], queryFn: account.profile });
   const balance = profile.data?.wallet?.balance;
@@ -174,11 +175,11 @@ export default function ProfileScreen() {
         </View>
 
         {/* Section 3: For Practitioners. While consult is off a doctor gets a note, not a dead link. */}
-        {consult ? (
+        {consult && isDoctor ? (
           <>
             <Text style={styles.sectionHeading}>FOR PRACTITIONERS</Text>
             <View style={styles.menuGroup}>
-              <MenuRow icon="👨‍⚕️" title={doctorLabel} sub="Manage practice hours, leaves & consultations" onPress={() => router.push('/doctor' as any)} />
+              <MenuRow icon="👨‍⚕️" title="Doctor Practice Area" sub="Manage practice hours, leaves & consultations" onPress={() => router.push('/doctor' as any)} />
             </View>
           </>
         ) : user?.role === 'DOCTOR' ? (
