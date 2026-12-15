@@ -320,3 +320,50 @@ describe('Follow-up on the doctor pad', () => {
     expect(save.mock.calls[0]![1]).not.toHaveProperty('followUpOn');
   });
 });
+
+describe('Saved medicine sets on the doctor pad', () => {
+  const issued = { id: 'rx1', version: 1 } as Prescription;
+  const note = (): ConsultNote => ({ complaints: null, findings: null, diagnosis: 'Hypertension', advice: null, followUpDays: null, updatedAt: '2026-12-02T05:00:00Z' });
+  const med = (name: string, strength: string, more: object = {}) => ({ name, strength, dose: '', frequency: '', doseTimes: ['MORNING' as const], foodTiming: 'AFTER_FOOD' as const, durationDays: 30, duration: '', instructions: '', ...more });
+  const BP = { id: 's1', name: 'BP', medicines: [med('Telmisartan', '40 mg'), med('Amlodipine', '5 mg', { doseTimes: ['NIGHT'] })], updatedAt: '' };
+
+  beforeEach(() => {
+    vi.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.text === 'Issue')?.onPress?.());
+    vi.spyOn(doctorApi, 'medicineSets').mockResolvedValue({ sets: [BP], max: 50 });
+  });
+
+  async function openPad() {
+    await render(withQuery(<PrescriptionPad consultationId="c1" initialNote={note()} completeOnIssue={false} onIssued={vi.fn()} />));
+    await settle();
+  }
+
+  it('adds every medicine of a set in one tap and issues them with their timings', async () => {
+    vi.spyOn(doctorApi, 'saveNotes').mockResolvedValue(note());
+    const issue = vi.spyOn(doctorApi, 'issuePrescription').mockResolvedValue(issued);
+    await openPad();
+    await tapLabel('Add set BP: Telmisartan, Amlodipine');
+    expect(text()).toContain('Added 2 from "BP"');
+    await tapLabel('Add set BP: Telmisartan, Amlodipine');
+    expect(text()).toContain('Already on the list: Telmisartan, Amlodipine.');
+
+    await tapLabel('Issue Prescription');
+    await flush();
+    const body = issue.mock.calls[0]![1] as { medicines: { name: string; doseTimes: string[]; durationDays: number | null; foodTiming: string | null }[] };
+    expect(body.medicines.map((m) => [m.name, m.doseTimes, m.durationDays, m.foodTiming])).toEqual([
+      ['Telmisartan', ['MORNING'], 30, 'AFTER_FOOD'],
+      ['Amlodipine', ['NIGHT'], 30, 'AFTER_FOOD'],
+    ]);
+  });
+
+  it('saves the medicines on the pad as a named set', async () => {
+    const save = vi.spyOn(doctorApi, 'saveMedicineSet').mockImplementation(async (b) => ({ id: 's2', updatedAt: '', ...b }));
+    await openPad();
+    await tapLabel('Add set BP: Telmisartan, Amlodipine');
+    await tapLabel('Save these medicines as a set');
+    await typeInto(byLabel('Set name'), 'BP strong');
+    await tapLabel('Save set');
+    await flush();
+    expect(save).toHaveBeenCalledWith({ name: 'BP strong', medicines: [expect.objectContaining({ name: 'Telmisartan', strength: '40 mg' }), expect.objectContaining({ name: 'Amlodipine' })] });
+    expect(text()).toContain('Saved "BP strong" with 2 medicines.');
+  });
+});

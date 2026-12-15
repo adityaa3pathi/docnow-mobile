@@ -4,10 +4,12 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Alert, AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AllergyAlert } from '@/components/doctor/allergy-alert';
+import { MedicineSets } from '@/components/doctor/medicine-sets';
 import { ActionButton, Notice } from '@/components/doctor/ui';
 import { Colors, Radius } from '@/constants/theme';
 import { doctor, friendlyError } from '@/lib/consult/api';
 import {
+  addSetToPad,
   addTest,
   COMPLAINT_PRESETS,
   DOSAGES,
@@ -179,6 +181,7 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
   const [draft, setDraft] = useState<PadDraft>(() => draftFromNote(initialNote ?? null));
   const [builder, setBuilder] = useState<Builder>(freshBuilder);
   const [builderError, setBuilderError] = useState<string | null>(null);
+  const [setNotice, setSetNotice] = useState<string | null>(null);
   const [complaintText, setComplaintText] = useState('');
   const [search, setSearch] = useState('');
   const [debounced, setDebounced] = useState('');
@@ -442,6 +445,18 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
       </Section>
 
       <Section title="Medicines" hint={`${draft.medicines.length}/${LIMITS.medicines}`}>
+        <MedicineSets
+          medicines={draft.medicines}
+          onAdd={(set) => {
+            const res = addSetToPad(draft.medicines, set, newId);
+            update((d) => ({ ...d, medicines: res.medicines }));
+            const notes = [`Added ${res.added} from "${set.name}". Tap Edit to change any for this patient.`];
+            if (res.skipped.length) notes.push(`Already on the list: ${res.skipped.join(', ')}.`);
+            if (res.overLimit) notes.push(`${res.overLimit} not added: a prescription holds up to ${LIMITS.medicines} medicines.`);
+            setSetNotice(notes.join(' '));
+          }}
+        />
+        {setNotice ? <Notice tone="info">{setNotice}</Notice> : null}
         {draft.medicines.map((m, i) => (
           <View key={m.id} style={[styles.medRow, builder.editingId === m.id && styles.medRowEditing]}>
             <Text style={styles.medIndex}>{i + 1}</Text>
