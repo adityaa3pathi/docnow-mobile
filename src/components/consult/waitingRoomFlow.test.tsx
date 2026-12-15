@@ -89,7 +89,7 @@ async function type(id: string, text: string) {
 
 const joined = { url: 'wss://x', roomId: 'r', role: 'patient', token: 't' };
 
-function mount(b: BookingView, onResolved = vi.fn(), onJoined = vi.fn(), join = vi.fn(async (_consent: true) => joined)) {
+function mount(b: BookingView, onResolved = vi.fn(), onJoined = vi.fn(), join = vi.fn(async (_consent?: true) => joined)) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const Wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
   return render(
@@ -127,9 +127,22 @@ describe('pre-call waiting room', () => {
     expect($('waiting-join')?.textContent).toBe('Join Consultation');
   });
 
+  it('asks nothing when the consent given at sign-up covers the visit, and joins without a tick', async () => {
+    vi.useFakeTimers({ now: START - 5 * MIN });
+    const join = vi.fn(async (_consent?: true) => joined);
+    await mount({ ...booking(), consentOnFile: true }, vi.fn(), vi.fn(), join);
+
+    expect($('consent-card')).toBeNull();
+    expect($('consent-required')).toBeNull();
+    expect($('waiting-join')?.getAttribute('aria-disabled')).not.toBe('true');
+    await tap('waiting-join');
+    await flush();
+    expect(join).toHaveBeenCalledWith();
+  });
+
   it('keeps Join locked until the patient gives NMC telemedicine consent, then joins with it', async () => {
     vi.useFakeTimers({ now: START - 5 * MIN });
-    const join = vi.fn(async (_consent: true) => joined);
+    const join = vi.fn(async (_consent?: true) => joined);
     const onJoined = vi.fn();
     await mount(booking(), vi.fn(), onJoined, join);
 

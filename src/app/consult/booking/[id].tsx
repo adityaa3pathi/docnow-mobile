@@ -17,7 +17,6 @@ import { RateDoctorCard } from '@/components/consult/rate-doctor-card';
 import { FollowUpCard } from '@/components/consult/follow-up-card';
 import { MedicineRemindersCard } from '@/components/consult/medicine-reminders-card';
 import { InCallDelay, WaitingRoom } from '@/components/consult/waiting-room';
-import { RecordSharingCard } from '@/components/records/record-sharing-card';
 import { CheckingNotice, ConfirmingNotice, PaymentStatus } from '@/components/consult/payment-status';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { ActionButton, Notice } from '@/components/doctor/ui';
@@ -31,7 +30,6 @@ import { canChangeTime, changeTimeRules } from '@/lib/consult/changeTime';
 import { CHAT_STATUSES, LIVE_CHAT_STATUSES } from '@/lib/consult/chat';
 import { formatPaise } from '@/lib/consult/format';
 import { bookedPriceLines, refundDestination } from '@/lib/consult/price';
-import { showSharingCard } from '@/lib/consult/records';
 import { statusInfo } from '@/lib/consult/status';
 import { formatIstDateTime } from '@/lib/consult/time';
 import type { BookingView, JoinResponse } from '@/lib/consult/types';
@@ -259,19 +257,6 @@ export default function BookingScreen() {
               ) : null}
             </View>
           ) : null}
-          {showSharingCard(booking.recordSharing) ? (
-            <RecordSharingCard
-              // A new answer from the server (here or on the web) starts the card again from it.
-              key={`${booking.consultationId}-${booking.recordSharing.shared}-${booking.status}-${booking.recordSharing.until}-${booking.recordSharing.lastViewedAt}-${booking.recordSharing.canShare}`}
-              bookingId={booking.consultationId}
-              doctorName={booking.doctorName}
-              patientName={booking.patientName}
-              // The account holder's own booking says "my", as on Review and pay.
-              forName={forFamily ? booking.patientName : undefined}
-              sharing={booking.recordSharing}
-              onChanged={() => void flow.refetch()}
-            />
-          ) : null}
           {forFamily && ['CONFIRMED', 'RESCHEDULED', 'WAITING', 'IN_PROGRESS'].includes(booking.status) ? (
             <View style={styles.familyCard}>
               <Text style={styles.familyTitle}>
@@ -312,6 +297,7 @@ export default function BookingScreen() {
               autoJoin={joinParam === '1'}
               consultationId={booking.consultationId}
               doctorName={booking.doctorName}
+              consentOnFile={booking.consentOnFile}
             />
           )}
           {/* Outside the call: messages sent while waiting, then the read-only transcript. In the call it moves into the room. */}

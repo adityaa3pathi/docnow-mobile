@@ -10,12 +10,12 @@ import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { WalletToggle } from '@/components/consult/wallet-toggle';
 import { Notice } from '@/components/doctor/ui';
 import { HealthDetailsForm } from '@/components/health/health-details-form';
-import { ShareRecordToggle } from '@/components/records/share-record-toggle';
 import { PulseDot } from '@/components/ui/pulse-dot';
 import { Colors, Radius, Type } from '@/constants/theme';
 import { useAppActive } from '@/hooks/use-app-active';
 import { account } from '@/lib/account/api';
 import { useAuth } from '@/lib/auth';
+import { autoShareNotice } from '@/lib/consult/consent';
 import { consult, errorStatus, errorText, friendlyError, instant, people as peopleApi, type Person } from '@/lib/consult/api';
 import { formatCountdown, mapCreateError } from '@/lib/consult/bookingFlow';
 import { formatPaise } from '@/lib/consult/format';
@@ -97,7 +97,6 @@ export default function ConsultNowScreen() {
   const [people, setPeople] = useState<Person[] | null>(null);
   const [personId, setPersonId] = useState('');
   const [reason, setReason] = useState('');
-  const [shareRecord, setShareRecord] = useState(false);
   const [skippedAllergies, setSkippedAllergies] = useState<string[]>([]);
   const [allergyDraft, setAllergyDraft] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
@@ -211,7 +210,7 @@ export default function ConsultNowScreen() {
     setBusy(true);
     setProblem(null);
     try {
-      setRequest(await instant.start({ patientId: personId, reason: text, shareRecord }));
+      setRequest(await instant.start({ patientId: personId, reason: text }));
       setPromo(null);
       setUseWallet(false);
       setPayLocked(false);
@@ -263,7 +262,6 @@ export default function ConsultNowScreen() {
         instantRequestId: request.id,
         ...(withWallet ? { useWallet: true, expectedWalletPaise: shown.walletPaise } : {}),
         ...(promo ? { promoCode: promo.code, expectedDiscountPaise: shown.discountPaise } : {}),
-        shareRecord: request.shareRecord,
       });
       await saveActiveBooking({ id: res.consultationId, slotId, patientId, userId });
       router.replace({
@@ -339,7 +337,6 @@ export default function ConsultNowScreen() {
               people={people}
               value={personId}
               onChange={(id) => {
-                if (id !== personId) setShareRecord(false);
                 setPersonId(id);
               }}
               onAdd={() => setAddOpen(true)}
@@ -389,13 +386,9 @@ export default function ConsultNowScreen() {
           ) : null}
 
           {chosen ? (
-            <ShareRecordToggle
-              doctorName="the doctor who accepts"
-              forName={isSelfPerson(chosen) ? undefined : chosen.name}
-              checked={shareRecord}
-              onChange={setShareRecord}
-              disabled={busy}
-            />
+            <Text style={styles.shareNotice} testID="auto-share-notice">
+              {autoShareNotice(isSelfPerson(chosen) ? undefined : chosen.name)}
+            </Text>
           ) : null}
 
           {problem ? <Notice tone="error">{problem}</Notice> : null}
@@ -524,7 +517,6 @@ export default function ConsultNowScreen() {
         onClose={() => setAddOpen(false)}
         onAdded={(p) => {
           setPeople((cur) => sortPeople([...(cur ?? []), p]));
-          setShareRecord(false);
           setPersonId(p.id);
         }}
       />
@@ -533,6 +525,7 @@ export default function ConsultNowScreen() {
 }
 
 const styles = StyleSheet.create({
+  shareNotice: { fontSize: 12, lineHeight: 17, color: Colors.mutedForeground, marginTop: 4 },
   flex: { flex: 1, backgroundColor: Colors.background },
   flex1: { flex: 1, gap: 2 },
   pad: { padding: 16 },

@@ -15,21 +15,24 @@ interface Props {
   type?: ConsultationType;
   startsAt: string;
   endsAt: string;
-  /** Called only after the NMC consent box is ticked. */
-  join: (consent: true) => Promise<JoinResponse>;
+  /** Called with `true` once the NMC consent box is ticked; with nothing when sign-up consent covers the visit. */
+  join: (consent?: true) => Promise<JoinResponse>;
   onJoined: (res: JoinResponse) => void;
   /** Keys the consent (shared with the waiting room) and names the doctor in its wording. */
   consultationId: string;
   doctorName: string;
+  /** The consent given at sign-up covers this visit: no box to tick. */
+  consentOnFile?: boolean;
   /** Joins once by itself when the window is open, e.g. after a "Doctor is waiting" notification. */
   autoJoin?: boolean;
 }
 
-export function JoinPanel({ status, type = 'VIDEO', startsAt, endsAt, join, onJoined, autoJoin = false, consultationId, doctorName }: Props) {
+export function JoinPanel({ status, type = 'VIDEO', startsAt, endsAt, join, onJoined, autoJoin = false, consultationId, doctorName, consentOnFile = false }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const autoJoined = useRef(false);
-  const [consented, setConsented] = useTelemedicineConsent(consultationId);
+  const [ticked, setTicked] = useTelemedicineConsent(consultationId);
+  const consented = consentOnFile || ticked;
   const windowOpen = type !== 'CHAT' && joinWindow({ status, startsAt, endsAt }, serverNow()).kind === 'open';
 
   async function start() {
@@ -37,7 +40,7 @@ export function JoinPanel({ status, type = 'VIDEO', startsAt, endsAt, join, onJo
     setBusy(true);
     setError(null);
     try {
-      const res = await join(true);
+      const res = await (consentOnFile ? join() : join(true));
       onJoined(res);
     } catch (e) {
       setError(friendlyError(e));
@@ -83,7 +86,7 @@ export function JoinPanel({ status, type = 'VIDEO', startsAt, endsAt, join, onJo
       {win.kind === 'ended' ? (
         <Text style={styles.subtext}>The time to join this call has passed.</Text>
       ) : null}
-      {win.kind !== 'ended' ? <TelemedicineConsent checked={consented} onChange={setConsented} label={consentText(doctorName)} /> : null}
+      {win.kind !== 'ended' && !consentOnFile ? <TelemedicineConsent checked={ticked} onChange={setTicked} label={consentText(doctorName)} /> : null}
       {win.kind === 'open' ? (
         <Pressable
           style={[styles.button, (busy || !consented) && styles.disabled]}

@@ -123,7 +123,7 @@ describe('Consult a Doc now', () => {
 
     await type('instant-reason', '  fever \n since   yesterday ');
     await tap(byLabel('Find a Doc now'));
-    expect(start).toHaveBeenCalledWith({ patientId: 'p-self', reason: 'fever since yesterday', shareRecord: false });
+    expect(start).toHaveBeenCalledWith({ patientId: 'p-self', reason: 'fever since yesterday' });
     await waitFor(() => expect(text()).toContain('Finding a Doc for you'));
     expect(text()).toContain('Asking an available Doc now.');
     expect(text()).toContain('Nothing has been charged.');
@@ -138,23 +138,19 @@ describe('Consult a Doc now', () => {
     expect(($('instant-reason') as HTMLTextAreaElement).value).toContain('fever');
   });
 
-  it('sends the share tick only when ticked, and clears it on a person switch', async () => {
+  it('shares automatically: no tick, the line names the person, and the request sends no choice', async () => {
     const MUM: Person = { ...SELF, id: 'p-mum', name: 'Mum', relation: 'Mother', age: 61 };
     vi.mocked(people.list).mockResolvedValue([SELF, MUM]);
     const start = vi.spyOn(instant, 'start').mockResolvedValue(view());
     vi.spyOn(instant, 'poll').mockResolvedValue(view());
     await render(withQuery(<ConsultNowScreen />));
-    await waitFor(() => expect($('share-record-toggle')).not.toBeNull());
-    expect($('share-record-toggle')?.getAttribute('aria-checked')).toBe('false');
-    expect(text()).toContain('the doctor who accepts');
-    await tap($('share-record-toggle'));
-    expect($('share-record-toggle')?.getAttribute('aria-checked')).toBe('true');
+    await waitFor(() => expect($('auto-share-notice')).not.toBeNull());
+    expect($('share-record-toggle')).toBeNull();
     await tap(byLabel('Mum, Mother, 61 years'));
-    expect($('share-record-toggle')?.getAttribute('aria-checked')).toBe('false');
-    await tap($('share-record-toggle'));
+    expect($('auto-share-notice')?.textContent).toContain("Mum's DocNow health record");
     await type('instant-reason', 'cough for a week');
     await tap(byLabel('Find a Doc now'));
-    expect(start).toHaveBeenCalledWith({ patientId: 'p-mum', reason: 'cough for a week', shareRecord: true });
+    expect(start).toHaveBeenCalledWith({ patientId: 'p-mum', reason: 'cough for a week' });
   });
 
   it('turns Find off and points at a bookable time when nobody is online', async () => {
@@ -182,7 +178,8 @@ describe('Consult a Doc now', () => {
     expect(text()).toMatch(/Dr Rao is waiting\. Pay within 2:\d\d\./);
 
     await tap(byLabel('Pay ₹350 and join'));
-    expect(create.mock.calls[0][0]).toMatchObject({ slotId: 'slot-now', patientId: 'p-self', instantRequestId: 'ir1', shareRecord: false });
+    expect(create.mock.calls[0][0]).toMatchObject({ slotId: 'slot-now', patientId: 'p-self', instantRequestId: 'ir1' });
+    expect(create.mock.calls[0][0]).not.toHaveProperty('shareRecord');
     expect(create.mock.calls[0][0]).not.toHaveProperty('useWallet');
     expect(attemptKeys()).toEqual(['consult-attempt:slot-now:p-self:instant']);
     expect(router.replace).toHaveBeenCalledWith({ pathname: '/consult/booking/[id]', params: { id: 'c1', pay: '1' } });

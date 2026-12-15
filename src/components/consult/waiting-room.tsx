@@ -24,8 +24,8 @@ import { TelemedicineConsent } from './telemedicine-consent';
 
 interface Props {
   booking: BookingView;
-  /** Called only after the NMC consent box is ticked. */
-  join: (consent: true) => Promise<JoinResponse>;
+  /** Called with `true` once the NMC consent box is ticked; with nothing when sign-up consent covers the visit. */
+  join: (consent?: true) => Promise<JoinResponse>;
   onJoined: (res: JoinResponse) => void;
   /** The call is open over this screen: the camera preview must let go of the camera. */
   inCall: boolean;
@@ -57,7 +57,10 @@ export function WaitingRoom({ booking, join, onJoined, inCall, autoJoin = false,
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const autoJoined = useRef(false);
-  const [consented, setConsented] = useTelemedicineConsent(booking.consultationId);
+  const [ticked, setTicked] = useTelemedicineConsent(booking.consultationId);
+  // Consent given at sign-up covers the account holder's own visit; family visits still tick here.
+  const onFile = !!booking.consentOnFile;
+  const consented = onFile || ticked;
 
   const win = joinWindow({ status: booking.status, startsAt: booking.startsAt, endsAt: booking.endsAt }, now);
   const doctorIn = !!booking.doctorJoined;
@@ -69,7 +72,7 @@ export function WaitingRoom({ booking, join, onJoined, inCall, autoJoin = false,
     setJoining(true);
     setJoinError(null);
     try {
-      onJoined(await join(true));
+      onJoined(await (onFile ? join() : join(true)));
     } catch (e) {
       hapticNotify(NotificationFeedbackType.Error);
       setJoinError(friendlyError(e));
@@ -147,7 +150,7 @@ export function WaitingRoom({ booking, join, onJoined, inCall, autoJoin = false,
 
       {delay ? <DoctorDelayCard booking={booking} delay={delay} onResolved={onResolved} /> : null}
 
-      <TelemedicineConsent checked={consented} onChange={setConsented} label={consentText(booking.doctorName)} />
+      {onFile ? null : <TelemedicineConsent checked={ticked} onChange={setTicked} label={consentText(booking.doctorName)} />}
 
       <Pressable
         testID="waiting-join"

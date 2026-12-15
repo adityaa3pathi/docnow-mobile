@@ -78,11 +78,12 @@ export const consult = {
     checkPromo: (code: string, slotId: string) => post<ConsultPromoQuote>('/api/consult/promos/check', { code, slotId }),
     /** Codes this patient can use with this doctor now. */
     promos: (doctorId: string) => get<ConsultPromoQuote[]>('/api/consult/promos', { params: { doctorId } }),
-    /** With `shareRecord` set (either way), the consent version shown goes too, so the server can log it. */
+    /** The channel goes with every booking, so the automatic share is logged as from the app. */
     createBooking: (body: CreateBookingInput) =>
         post<CreateBookingResponse>('/api/consult/bookings', {
             ...body,
-            ...(body.shareRecord !== undefined ? { shareConsentVersion: RECORD_SHARE_VERSION, channel: 'app' } : {}),
+            channel: 'app',
+            ...(body.shareRecord !== undefined ? { shareConsentVersion: RECORD_SHARE_VERSION } : {}),
         }),
     /** "Let the doctor see my health record" on this booking, on or off. */
     setRecordSharing: (id: string, share: boolean) =>
@@ -102,7 +103,9 @@ export const consult = {
     cancel: (id: string, reason?: string) => post<CancelResult>(`/api/consult/bookings/${id}/cancel`, { reason }),
     /** Moves the booking to another free time of the same doctor, within its rules (P4). */
     changeTime: (id: string, newSlotId: string) => post<BookingView>(`/api/consult/bookings/${id}/change-time`, { newSlotId }),
-    join: (id: string, consent: true) => post<JoinResponse>(`/api/consult/bookings/${id}/join`, { consent, consentVersion: CONSENT_VERSION, channel: 'app' }),
+    /** No `consent`: the server uses the consent given at sign-up (the account holder's own visit). */
+    join: (id: string, consent?: true) =>
+        post<JoinResponse>(`/api/consult/bookings/${id}/join`, consent ? { consent, consentVersion: CONSENT_VERSION, channel: 'app' } : {}),
     /** The call's text chat (booker, caregiver, or the accepted family member). */
     chat: (id: string): ChatApi => chatApi(`/api/consult/bookings/${id}/chat`),
     prescription: (id: string) => get<Prescription>(`/api/consult/bookings/${id}/prescription`),

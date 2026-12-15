@@ -138,6 +138,8 @@ export interface BookingFollowUp {
 }
 
 export interface BookingView extends CreateBookingResponse {
+    /** The NMC teleconsultation consent was given at sign-up and covers this visit: no tick at join. */
+    consentOnFile?: boolean;
     startsAt: string;
     endsAt: string;
     doctorId: string;
@@ -321,7 +323,7 @@ export interface CreateBookingInput {
     attachedReportIds?: string[];
     /** Photos / PDFs uploaded just before booking (POST /api/consult/attachments), at most 5. */
     attachmentIds?: string[];
-    /** "Share my health record with the doctor" (unticked by default); sent with the consent version shown. */
+    /** Only older builds sent this (the removed "Share my health record" box). Left out, the server shares automatically. */
     shareRecord?: boolean;
     /** Paying for a "Consult a Doc now" request the doctor accepted (P10). */
     instantRequestId?: string;
