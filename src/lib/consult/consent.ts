@@ -54,6 +54,13 @@ export const ABOUT_TELEMEDICINE = {
  * v2 (P8) names vitals; it must match the server's VITALS_SHARE_VERSIONS and the web client.
  */
 export const RECORD_SHARE_VERSION = 'record-share-v2';
+
+/**
+ * Owner, 2026-12-15: sharing is not a choice any more; every booking shares the person's record with
+ * its doctor. This one line under the booking button is how the patient is told.
+ */
+export const autoShareNotice = (forName?: string) =>
+  `The doctor can see ${forName ? `${forName}'s` : 'your'} DocNow health record (lab reports, past consultations, medical files and vitals) for this visit.`;
 export const RECORD_ACCESS_DAYS = 7;
 
 export const recordShareText = (doctorName: string, forName?: string) => {

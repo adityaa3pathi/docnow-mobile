@@ -9,11 +9,11 @@ import { PersonPicker } from '@/components/consult/person-picker';
 import { PromoBox } from '@/components/consult/promo-box';
 import { WalletToggle } from '@/components/consult/wallet-toggle';
 import { HealthDetailsForm } from '@/components/health/health-details-form';
-import { ShareRecordToggle } from '@/components/records/share-record-toggle';
 import { ErrorState, LoadingBlock } from '@/components/consult/states';
 import { Colors, Radius } from '@/constants/theme';
 import { account } from '@/lib/account/api';
 import { useAuth } from '@/lib/auth';
+import { autoShareNotice } from '@/lib/consult/consent';
 import { consult, errorStatus, errorText, friendlyError, people as peopleApi, type Person } from '@/lib/consult/api';
 import { mapCreateError } from '@/lib/consult/bookingFlow';
 import { bookingExtras, intakeError, intakeFromPerson, intakePatch, isFamilyPerson, type IntakeDraft } from '@/lib/consult/family';
@@ -55,7 +55,6 @@ export default function BookScreen() {
   // "Share the health record", per person: unticked until ticked (DPDP Act consent), and one
   // person's yes never carries over to another. Kept per person, so going back to a locked try
   // shows the answer that try was sent with.
-  const [sharedFor, setSharedFor] = useState<Record<string, boolean>>({});
   // A code being checked: Pay waits for its price. Offers are read again after a refusal.
   const [promoChecking, setPromoChecking] = useState(false);
   const [offersVersion, setOffersVersion] = useState(0);
@@ -66,7 +65,6 @@ export default function BookScreen() {
   // coming back would otherwise mint a new key for the locked one.
   const [lockedFor, setLockedFor] = useState<string | null>(null);
   // A held try that was not paid (promo not applied) keeps its key too: the share tick stays as sent.
-  const [shareHeldFor, setShareHeldFor] = useState<string | null>(null);
 
   const loadWallet = useCallback(async () => {
     try {
@@ -143,7 +141,6 @@ export default function BookScreen() {
   }, [userId, doctorId, slotId, backToDoctor, attempt, wantedPatientId]);
 
   const person = people?.find((p) => p.id === personId) ?? null;
-  const shareRecord = !!sharedFor[personId];
   const forFamily = !!person && isFamilyPerson(person);
   const intake = person ? (intakes[person.id] ?? intakeFromPerson(person)) : null;
   // Never-answered allergies: ask once here (skippable), so the doctor isn't left guessing. Family
@@ -181,13 +178,11 @@ export default function BookScreen() {
         ...(withWallet ? { useWallet: true, expectedWalletPaise: shown.walletPaise } : {}),
         ...(promo ? { promoCode: promo.code, expectedDiscountPaise: shown.discountPaise } : {}),
         ...(forFamily && intake ? bookingExtras(intake) : {}),
-        shareRecord,
       });
       await saveActiveBooking({ id: res.consultationId, slotId: slot.id, patientId: personId, userId });
       // A server that ignored the code (one without consult promos) would charge the full fee.
       // Never open checkout for an amount other than the one shown.
       if (promo && res.status === 'PENDING_PAYMENT' && (res.discountPaise ?? 0) !== shown.discountPaise) {
-        setShareHeldFor(personId);
         setProblem({ message: `The ${promo.code} discount was not applied to this booking, so we did not open payment. It is held unpaid in My consultations and ends on its own if you leave it.`, myLink: true });
         setBusy(false);
         return;
@@ -325,14 +320,9 @@ export default function BookScreen() {
       ) : null}
 
       {person ? (
-        <ShareRecordToggle
-          doctorName={doctor.displayName}
-          forName={isSelfPerson(person) ? undefined : person.name}
-          checked={shareRecord}
-          onChange={(on) => setSharedFor((cur) => ({ ...cur, [person.id]: on }))}
-          // A retry replays the unsettled try with the answer it was sent with: no change till then.
-          disabled={busy || lockedFor === person.id || shareHeldFor === person.id}
-        />
+        <Text style={styles.shareNotice} testID="auto-share-notice">
+          {autoShareNotice(isSelfPerson(person) ? undefined : person.name)}
+        </Text>
       ) : null}
 
       {problem ? (
@@ -370,6 +360,7 @@ export default function BookScreen() {
 }
 
 const styles = StyleSheet.create({
+  shareNotice: { fontSize: 12, lineHeight: 17, color: Colors.mutedForeground, marginTop: 4 },
   flex: { flex: 1, backgroundColor: Colors.background },
   pad: { padding: 16 },
   content: { padding: 16, gap: 16 },

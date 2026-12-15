@@ -12,9 +12,8 @@ import DoctorPatientsScreen from '@/app/doctor/patients';
 import { SharedRecordPanel } from '@/components/doctor/shared-record-panel';
 import { account } from '@/lib/account/api';
 import { consult, doctor, people, records, type Person } from '@/lib/consult/api';
-import type { CreateBookingResponse, PatientDocument, RecordSharing, SharedRecord } from '@/lib/consult/types';
+import type { CreateBookingResponse, PatientDocument, SharedRecord } from '@/lib/consult/types';
 import { cleanup, flush, render, waitFor } from '@/test-utils/render';
-import { RecordSharingCard } from './record-sharing-card';
 
 vi.mock('@/lib/auth', () => ({ useAuth: () => ({ user: { id: 'u1', name: 'Asha', mobile: '9876543210' }, signOut: vi.fn() }) }));
 vi.mock('expo-router', () => ({
@@ -84,9 +83,6 @@ function deferred<T>() {
 const doc = (id: string, patientId: string, over: Partial<PatientDocument> = {}): PatientDocument => ({
   id, patientId, name: `${id}.jpg`, mimeType: 'image/jpeg', sizeBytes: 300 * 1024, uploadedAt: '2026-11-20T05:00:00Z', url: `https://s3.test/${id}`, ...over,
 });
-const sharing = (over: Partial<RecordSharing> = {}): RecordSharing => ({
-  shared: false, sharedAt: null, until: '2026-12-08T06:30:00.000Z', canShare: true, lastViewedAt: null, version: 'record-share-v2', ...over,
-});
 
 beforeEach(() => {
   vi.restoreAllMocks();
@@ -95,7 +91,7 @@ beforeEach(() => {
 });
 afterEach(async () => cleanup());
 
-describe('Review and pay: share the health record', () => {
+describe('Review and pay: health record sharing', () => {
   beforeEach(() => {
     vi.spyOn(people, 'ensureSelf').mockResolvedValue(SELF);
     vi.spyOn(consult, 'doctor').mockResolvedValue({ id: 'd1', displayName: 'Dr Rao', consultationFee: 500, specialty: { id: 'x', name: 'GP', slug: 'gp' } } as never);
@@ -105,110 +101,22 @@ describe('Review and pay: share the health record', () => {
   });
   const created = { consultationId: 'c1', status: 'PENDING_PAYMENT', razorpayOrderId: 'o1', amountPaise: 50000, feePaise: 50000, currency: 'INR', keyId: 'k', holdExpiresAt: '2099-01-01T04:10:00Z' } as CreateBookingResponse;
 
-  it('is unticked by default and the booking says so; a tick sends the yes', async () => {
-    vi.spyOn(people, 'list').mockResolvedValue([SELF]);
+  it('shares automatically: no tick, one line says so, and the booking sends no choice', async () => {
+    vi.spyOn(people, 'list').mockResolvedValue([SELF, MOM]);
     const create = vi.spyOn(consult, 'createBooking').mockResolvedValue(created);
     await render(withQuery(<BookScreen />));
-    await waitFor(() => expect($('share-record-toggle')).not.toBeNull());
+    await waitFor(() => expect($('auto-share-notice')).not.toBeNull());
 
-    const toggle = $('share-record-toggle')!;
-    expect(toggle.getAttribute('aria-checked')).toBe('false');
-    expect(toggle.textContent).toContain('Share my health record with the doctor');
-    expect(toggle.textContent).toContain('Let Dr Rao see my DocNow health record');
+    expect($('share-record-toggle')).toBeNull();
+    expect($('auto-share-notice')!.textContent).toBe('The doctor can see your DocNow health record (lab reports, past consultations, medical files and vitals) for this visit.');
+    await tapLabel('Meena, Parent, 62 years');
+    expect($('auto-share-notice')!.textContent).toContain("Meena's DocNow health record");
+    await tapLabel('Asha, Me, 34 years');
 
-    await tap(toggle);
-    expect($('share-record-toggle')!.getAttribute('aria-checked')).toBe('true');
     await tapLabel('Pay ₹500');
     await flush();
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ patientId: 'p-self', shareRecord: true }));
-  });
-
-  it("never carries one person's yes over to another", async () => {
-    vi.spyOn(people, 'list').mockResolvedValue([SELF, MOM]);
-    await render(withQuery(<BookScreen />));
-    await waitFor(() => expect($('share-record-toggle')).not.toBeNull());
-
-    await tap($('share-record-toggle'));
-    await tapLabel('Meena, Parent, 62 years');
-    expect($('share-record-toggle')!.getAttribute('aria-checked')).toBe('false');
-    expect($('share-record-toggle')!.textContent).toContain("Share Meena's health record with the doctor");
-    // Back to Asha: her own answer is still there.
-    await tapLabel('Asha, Me, 34 years');
-    expect($('share-record-toggle')!.getAttribute('aria-checked')).toBe('true');
-  });
-});
-
-describe('booking page: sharing card', () => {
-  // The sample window ends on 8 Dec; read the card as of 1 Dec so it stays live whatever today is.
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-12-01T00:00:00Z'));
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('says sharing has ended once the window passes, with no "Stop sharing"', async () => {
-    vi.setSystemTime(new Date('2026-12-09T00:00:00Z'));
-    await render(<RecordSharingCard bookingId="c1" doctorName="Rao" patientName="Asha" sharing={sharing({ shared: true, canShare: false })} />);
-    expect(text()).toContain('Health record sharing ended');
-    expect($('record-sharing-status')!.textContent).toBe(
-      "Dr. Rao could see Asha's DocNow lab reports, past consultations, medical files and vitals until Tue, 8 Dec. That access has ended.",
-    );
-    expect(text()).not.toContain('Stop sharing');
-    expect(text()).not.toContain('I agree, share it');
-  });
-
-  it('offers to share again when a lapsed share can be switched back on', async () => {
-    vi.setSystemTime(new Date('2026-12-09T00:00:00Z'));
-    await render(<RecordSharingCard bookingId="c1" doctorName="Rao" patientName="Asha" sharing={sharing({ shared: true, canShare: true })} />);
-    expect(text()).toContain('Health record sharing ended');
-    expect(text()).not.toContain('Stop sharing');
-    expect(byLabel('I agree, share it')).not.toBeNull();
-  });
-
-  it('switches sharing on with the wording, then off', async () => {
-    const set = vi.spyOn(consult, 'setRecordSharing')
-      .mockResolvedValueOnce(sharing({ shared: true, sharedAt: '2026-11-30T05:00:00Z' }))
-      .mockResolvedValueOnce(sharing());
-    const changed = vi.fn();
-    await render(<RecordSharingCard bookingId="c1" doctorName="Rao" patientName="Asha" sharing={sharing()} onChanged={changed} />);
-
-    expect(text()).toContain('Health record not shared');
-    expect(text()).toContain('Dr. Rao sees only the details on this booking.');
-    await tapLabel('I agree, share it');
-    await flush();
-    expect(set).toHaveBeenLastCalledWith('c1', true);
-    expect(text()).toContain('Health record shared with the doctor');
-    expect($('record-sharing-status')!.textContent).toBe("Dr. Rao can see Asha's DocNow lab reports, past consultations, medical files and vitals until Tue, 8 Dec.");
-    expect(changed).toHaveBeenCalledTimes(1);
-
-    await tapLabel('Stop sharing');
-    await flush();
-    expect(set).toHaveBeenLastCalledWith('c1', false);
-    expect(text()).toContain('Health record not shared');
-  });
-
-  it("shows the server's refusal and when the doctor last looked", async () => {
-    vi.spyOn(consult, 'setRecordSharing').mockRejectedValue({ isAxiosError: true, response: { status: 409, data: { error: 'This booking has ended, so its sharing cannot be switched on' } } });
-    await render(<RecordSharingCard bookingId="c1" doctorName="Dr Rao" patientName="Asha" sharing={sharing({ lastViewedAt: '2026-11-30T06:00:00Z' })} />);
-    expect(text()).toContain('Last opened by the doctor');
-    await tapLabel('I agree, share it');
-    await flush();
-    expect(text()).toContain('This booking has ended, so its sharing cannot be switched on');
-  });
-
-  it("says 'my' on the account holder's own booking, the name on a family one", async () => {
-    await render(<RecordSharingCard bookingId="c1" doctorName="Rao" patientName="Asha" sharing={sharing()} />);
-    expect(text()).toContain('Let Dr. Rao see my DocNow health record');
-    await cleanup();
-    await render(<RecordSharingCard bookingId="c1" doctorName="Rao" patientName="Meena" forName="Meena" sharing={sharing()} />);
-    expect(text()).toContain("Let Dr. Rao see Meena's DocNow health record");
-  });
-
-  it('is not shown when it can not be switched on', async () => {
-    await render(<RecordSharingCard bookingId="c1" doctorName="Dr Rao" patientName="Asha" sharing={sharing({ canShare: false })} />);
-    expect($('record-sharing-card')).toBeNull();
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ patientId: 'p-self' }));
+    expect(create.mock.calls[0][0]).not.toHaveProperty('shareRecord');
   });
 });
 

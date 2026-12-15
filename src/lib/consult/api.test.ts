@@ -50,12 +50,12 @@ describe('friendlyError', () => {
 });
 
 describe('health record consent', () => {
-    it('sends the version and channel with a booking only when sharing was asked about', async () => {
+    it('sends the channel with every booking, and the version only when an old-style choice was made', async () => {
         const post = vi.spyOn(api, 'post').mockResolvedValue({ data: {} });
         await consult.createBooking({ slotId: 's1', patientId: 'p1', idempotencyKey: 'k', shareRecord: true });
         expect(post).toHaveBeenLastCalledWith('/api/consult/bookings', { slotId: 's1', patientId: 'p1', idempotencyKey: 'k', shareRecord: true, shareConsentVersion: 'record-share-v2', channel: 'app' });
         await consult.createBooking({ slotId: 's1', patientId: 'p1', idempotencyKey: 'k' });
-        expect(post).toHaveBeenLastCalledWith('/api/consult/bookings', { slotId: 's1', patientId: 'p1', idempotencyKey: 'k' });
+        expect(post).toHaveBeenLastCalledWith('/api/consult/bookings', { slotId: 's1', patientId: 'p1', idempotencyKey: 'k', channel: 'app' });
         post.mockRestore();
     });
 
