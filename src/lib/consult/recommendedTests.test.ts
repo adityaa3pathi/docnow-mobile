@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cartFunnel } from './recommendedTests';
+import { cartFunnel, otherCartTests } from './recommendedTests';
 
 const TESTS = [
     { code: 'CBC', name: 'Complete Blood Count' },
@@ -41,5 +41,17 @@ describe('prescription "Book All Tests" funnel', () => {
 
     it('falls back to the code for a test missing from the prescription list', () => {
         expect(cartFunnel({ added: ['XYZ'], skipped: [] }, TESTS).added).toEqual([{ code: 'XYZ', name: 'XYZ' }]);
+    });
+});
+
+describe('otherCartTests', () => {
+    it('lists only the cart tests the doctor did not prescribe', () => {
+        const items = [{ testCode: 'CBC' }, { testCode: 'VITD' }, { testCode: 'B12' }];
+        expect(otherCartTests(items, TESTS).map((i) => i.testCode)).toEqual(['VITD', 'B12']);
+    });
+
+    it('is empty for an empty cart or one holding only prescribed tests', () => {
+        expect(otherCartTests([], TESTS)).toEqual([]);
+        expect(otherCartTests([{ testCode: 'LIPID' }], TESTS)).toEqual([]);
     });
 });

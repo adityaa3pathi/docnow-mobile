@@ -2,13 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Radius } from '@/constants/theme';
 import { consult, friendlyError } from '@/lib/consult/api';
-import { ALREADY_IN_CART, cartFunnel } from '@/lib/consult/recommendedTests';
+import { ALREADY_IN_CART, cartFunnel, otherCartTests } from '@/lib/consult/recommendedTests';
 import type { CartAddResult } from '@/lib/consult/types';
 import { hapticImpact, hapticNotify, ImpactFeedbackStyle, NotificationFeedbackType } from '@/lib/haptics';
+import { cartApi } from '@/lib/tests/api';
 import { useCart } from '@/lib/tests/cart-context';
 import { PrescriptionView } from './prescription-view';
 import { ErrorState, LoadingBlock } from './states';
@@ -42,10 +43,35 @@ export function PatientPrescription({ bookingId }: Props) {
     }
   }
 
-  async function addTests() {
+  /** An empty cart (or one holding only the doctor's tests) gets them straight away; otherwise ask keep or replace. */
+  async function bookAll() {
+    if (!data) return;
+    setBusyAction('cart');
+    setActionError(null);
+    const current = await refreshCart();
+    const others = otherCartTests(current?.items ?? [], data.recommendedTests);
+    if (others.length === 0) {
+      await addTests(false);
+      return;
+    }
+    setBusyAction(null);
+    const n = others.length;
+    Alert.alert(
+      'Your cart already has tests',
+      `You have ${n} other ${n === 1 ? 'test' : 'tests'} in your cart. Add the doctor's tests to ${n === 1 ? 'it' : 'them'}, or clear the cart and book only the doctor's tests?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: "Clear cart, add doctor's tests", style: 'destructive', onPress: () => void addTests(true) },
+        { text: 'Add to my cart', onPress: () => void addTests(false) },
+      ],
+    );
+  }
+
+  async function addTests(replace: boolean) {
     setBusyAction('cart');
     setActionError(null);
     try {
+      if (replace) await cartApi.clear();
       const res = await consult.addTestsToCart(bookingId);
       // Checkout starts at the patient's last collection address, so only the slot is left to choose.
       if (res.suggestedAddressId) setPreferredAddressId(res.suggestedAddressId);
@@ -56,6 +82,8 @@ export function PatientPrescription({ bookingId }: Props) {
       hapticNotify(placed ? NotificationFeedbackType.Success : NotificationFeedbackType.Warning);
     } catch (e) {
       hapticNotify(NotificationFeedbackType.Error);
+      // A cleared cart must not leave the badge showing the old count.
+      if (replace) void refreshCart();
       setActionError(friendlyError(e, 'Could not add tests to cart.'));
     } finally {
       setBusyAction(null);
@@ -94,7 +122,7 @@ export function PatientPrescription({ bookingId }: Props) {
           <Pressable
             style={[styles.primaryButton, (busyAction !== null || inCart) && styles.disabled]}
             disabled={busyAction !== null || inCart}
-            onPress={addTests}
+            onPress={() => void bookAll()}
             testID="rx-book-all"
             accessibilityRole="button"
             accessibilityLabel={inCart ? 'Recommended tests are in your cart' : 'Add recommended tests to cart'}>

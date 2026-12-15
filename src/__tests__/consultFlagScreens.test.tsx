@@ -30,7 +30,8 @@ vi.mock('@/lib/auth', () => ({
 }));
 vi.mock('@/lib/api', () => ({ api: { delete: vi.fn() }, errorMessage: () => '' }));
 vi.mock('@/lib/push-registration', () => ({ clearPushRegistration: vi.fn() }));
-vi.mock('@/hooks/use-doctor-me', () => ({ useDoctorMe: () => ({ isSuccess: true, data: null }) }));
+const doctorMe = vi.hoisted(() => ({ data: null as null | { id: string } }));
+vi.mock('@/hooks/use-doctor-me', () => ({ useDoctorMe: () => ({ isSuccess: true, data: doctorMe.data }) }));
 vi.mock('expo-router', async () => {
   const { useEffect } = await import('react');
   return {
@@ -131,10 +132,25 @@ describe('Profile', () => {
     set({ consult: true });
     const { default: Profile } = await import('@/app/(tabs)/profile');
     await render(<Profile />);
-    for (const row of ['Doctor Consultations', 'Health Details', 'Medical Records', 'Vitals', 'Rate DocNow', 'Join as a Doctor']) {
+    for (const row of ['Doctor Consultations', 'Health Details', 'Medical Records', 'Vitals', 'Rate DocNow']) {
       expect(text(), row).toContain(row);
     }
     expect(byLabel('Notifications. Medicine reminder times')).not.toBeNull();
+    // Joining as a doctor is offered at sign-up, not here.
+    expect(text()).not.toContain('Join as a Doctor');
+    expect(text()).not.toContain('FOR PRACTITIONERS');
+  });
+
+  it('shows the Doctor Practice Area to someone who has applied as a doctor', async () => {
+    set({ consult: true });
+    doctorMe.data = { id: 'doc-1' };
+    try {
+      const { default: Profile } = await import('@/app/(tabs)/profile');
+      await render(<Profile />);
+      expect(text()).toContain('Doctor Practice Area');
+    } finally {
+      doctorMe.data = null;
+    }
   });
 });
 

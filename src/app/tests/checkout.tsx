@@ -12,6 +12,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorRetryState } from '@/components/tests/empty-state';
+import { PatientSheet } from '@/components/tests/patient-sheet';
 import { PromoSection } from '@/components/tests/promo-section';
 import { SlotPicker } from '@/components/tests/slot-picker';
 import { PhlebotomistGuaranteeCard } from '@/components/tests/trust-badges';
@@ -34,7 +35,7 @@ import { addressSubtitle, addressTitle, landmarkLine } from '@/lib/location/addr
 import { chooseAddress } from '@/lib/location/choose-request';
 import { pickInitialAddress } from '@/lib/tests/address';
 import { useCart } from '@/lib/tests/cart-context';
-import type { Address, Cart, PromoValidationResult, Slot } from '@/lib/tests/types';
+import type { Address, Cart, CartItem, Patient, PromoValidationResult, Slot } from '@/lib/tests/types';
 
 export default function TestCheckoutScreen() {
   const insets = useSafeAreaInsets();
@@ -66,6 +67,27 @@ export default function TestCheckoutScreen() {
   // Slot state
   const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
   const [selectedSlotDate, setSelectedSlotDate] = useState<string>('');
+
+  // Who each test is for: the same choice the cart tab offers, so it can be fixed here too.
+  const [assigningItem, setAssigningItem] = useState<CartItem | null>(null);
+  const [assigningBusyId, setAssigningBusyId] = useState<string | null>(null);
+
+  const handlePatientSelect = async (patient: Patient) => {
+    const item = assigningItem;
+    setAssigningItem(null);
+    if (!item || patient.id === item.patientId) return;
+    try {
+      setAssigningBusyId(item.id);
+      const updated = await cartApi.assignPatient(item.id, patient.id);
+      setCart(updated);
+      // The cart tab reads the shared cart: keep it in step.
+      void refreshCart();
+    } catch {
+      Alert.alert('Error', 'Failed to assign family member to this test');
+    } finally {
+      setAssigningBusyId(null);
+    }
+  };
 
   // Promo state
   const [appliedPromo, setAppliedPromo] = useState<PromoValidationResult | null>(null);
@@ -195,9 +217,23 @@ export default function TestCheckoutScreen() {
                 <View key={i.id} style={styles.itemRow}>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.testName}>{i.testName}</Text>
-                    <Text style={styles.patientInfo}>
-                      For: {i.patient?.name ? `${i.patient.name} (${i.patient.relation})` : 'Self'}
-                    </Text>
+                    <Pressable
+                      onPress={() => setAssigningItem(i)}
+                      disabled={assigningBusyId !== null || submitting}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Change who ${i.testName} is for`}
+                      testID={`checkout-patient-${i.id}`}
+                      style={styles.patientRow}>
+                      <Text style={styles.patientInfo}>
+                        For: {i.patient?.name ? `${i.patient.name} (${i.patient.relation})` : 'Self'}
+                      </Text>
+                      {assigningBusyId === i.id ? (
+                        <ActivityIndicator size="small" color={Colors.primary} style={styles.patientSpinner} />
+                      ) : (
+                        <Text style={styles.patientChange}>Change ›</Text>
+                      )}
+                    </Pressable>
                   </View>
                   <Text style={styles.testPrice}>{formatRupees(i.price)}</Text>
                 </View>
@@ -316,6 +352,12 @@ export default function TestCheckoutScreen() {
         </>
       )}
 
+      <PatientSheet
+        visible={assigningItem !== null}
+        selectedId={assigningItem?.patientId}
+        onSelect={(p) => void handlePatientSelect(p)}
+        onClose={() => setAssigningItem(null)}
+      />
     </View>
   );
 }
@@ -402,6 +444,22 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.mutedForeground,
     marginTop: 2,
+  },
+  patientRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    marginTop: 2,
+  },
+  patientChange: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: Colors.primary,
+    marginLeft: 8,
+    marginTop: 2,
+  },
+  patientSpinner: {
+    marginLeft: 8,
   },
   testPrice: {
     fontSize: 14,

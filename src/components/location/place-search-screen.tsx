@@ -105,7 +105,8 @@ export function PlaceSearchScreen() {
                     <Text style={styles.empty}>Type at least {SEARCH_MIN} letters of your area, street or building.</Text>
                 )}
 
-                <PoweredByGoogle />
+                {/* Google's terms: credit it wherever its results (search hits or saved recents) are on screen. */}
+                {(typing && search.results.length) || (!typing && recents.length) ? <PoweredByGoogle /> : null}
             </ScrollView>
         </View>
     );
@@ -135,7 +136,8 @@ const styles = StyleSheet.create({
         borderRadius: Radius.md,
     },
     input: { ...Type.body, flex: 1, paddingVertical: Space[2], color: Colors.ink },
-    list: { paddingHorizontal: Space[4] },
+    // Grows to the screen so the Google credit sits at the bottom, away from the results.
+    list: { flexGrow: 1, paddingHorizontal: Space[4] },
     heading: { ...Type.caption, color: Colors.inkSubtle, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: Space[4], marginBottom: Space[1] },
     empty: { ...Type.small, color: Colors.inkMuted, marginTop: Space[4] },
     error: { ...Type.small, color: Colors.dangerInk, marginTop: Space[3] },

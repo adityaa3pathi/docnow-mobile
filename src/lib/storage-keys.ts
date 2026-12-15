@@ -17,6 +17,8 @@ export const USER_KEYS = {
   defaultAddress: 'docnow_default_address',
   /** "Any allergies?" after sign-up, marked with the new account's mobile (lib/allergy-prompt.ts). */
   allergyPrompt: 'docnow_allergy_prompt',
+  /** "Join as a doctor" at sign-up, marked with the new account's mobile (lib/doctor-signup.ts). */
+  doctorSignup: 'docnow_doctor_signup',
   /** The last feature flags answer, tagged with its account (lib/features.tsx). */
   featuresCache: 'docnow_features_v1',
   /** The last five places picked in address search (lib/location/recent-searches-store.ts). */
