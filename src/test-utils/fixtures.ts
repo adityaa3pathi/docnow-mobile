@@ -11,6 +11,7 @@ export const PATIENTS: Record<string, NonNullable<CartItem['patient']>> = {
 export const CATALOG: Record<string, { testName: string; price: number; mrp: number }> = {
   CBC: { testName: 'Complete Blood Count', price: 299, mrp: 450 },
   LIPID: { testName: 'Lipid Profile', price: 549, mrp: 900 },
+  VITD: { testName: 'Vitamin D', price: 699, mrp: 1200 },
 };
 
 /**

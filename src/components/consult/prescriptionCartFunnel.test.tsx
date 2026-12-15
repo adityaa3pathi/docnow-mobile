@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Text } from 'react-native';
+import { Alert, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { consult } from '@/lib/consult/api';
@@ -108,5 +108,70 @@ describe('prescription → cart → checkout funnel', () => {
     await ui.press('rx-book-all');
     await waitFor(() => expect(ui.container.textContent).toContain('Could not add tests to cart.'));
     expect(ui.queryByTestId('rx-cart-cta')).toBeNull();
+  });
+  describe('when the cart already holds other tests', () => {
+    const addRecommended = () =>
+      vi.spyOn(consult, 'addTestsToCart').mockImplementation(async () => {
+        await backend.addItem('CBC', 'patient-self');
+        await backend.addItem('LIPID', 'patient-self');
+        return { added: ['CBC', 'LIPID'], skipped: [] };
+      });
+
+    beforeEach(async () => {
+      await backend.addItem('VITD', 'patient-self');
+      vi.spyOn(cartApi, 'clear').mockImplementation(() => backend.clear());
+    });
+
+    const codes = async () => (await backend.get()).items.map((i) => i.testCode).sort();
+
+    it('keeps them when the patient picks "Add to my cart"', async () => {
+      addRecommended();
+      vi.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.text === 'Add to my cart')?.onPress?.());
+      const ui = await mount();
+      await waitFor(() => ui.getByTestId('rx-book-all'));
+      await ui.press('rx-book-all');
+      await waitFor(() => ui.getByTestId('rx-cart-funnel'));
+
+      expect(Alert.alert).toHaveBeenCalledTimes(1);
+      expect(cartApi.clear).not.toHaveBeenCalled();
+      expect(await codes()).toEqual(['CBC', 'LIPID', 'VITD']);
+      expect(ui.getByTestId('cart-badge').textContent).toBe('3');
+    });
+
+    it('clears the cart first when the patient picks the doctor\'s tests only', async () => {
+      addRecommended();
+      vi.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.style === 'destructive')?.onPress?.());
+      const ui = await mount();
+      await waitFor(() => ui.getByTestId('rx-book-all'));
+      await ui.press('rx-book-all');
+      await waitFor(() => ui.getByTestId('rx-cart-funnel'));
+
+      expect(cartApi.clear).toHaveBeenCalledTimes(1);
+      expect(await codes()).toEqual(['CBC', 'LIPID']);
+      expect(ui.getByTestId('cart-badge').textContent).toBe('2');
+    });
+
+    it('adds nothing on Cancel', async () => {
+      const add = addRecommended();
+      vi.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.style === 'cancel')?.onPress?.());
+      const ui = await mount();
+      await waitFor(() => ui.getByTestId('rx-book-all'));
+      await ui.press('rx-book-all');
+      await waitFor(() => expect(Alert.alert).toHaveBeenCalled());
+
+      expect(add).not.toHaveBeenCalled();
+      expect(await codes()).toEqual(['VITD']);
+      expect(ui.getByTestId('rx-book-all').textContent).toBe('Book All Tests');
+    });
+  });
+
+  it('asks nothing when the cart is empty', async () => {
+    vi.spyOn(Alert, 'alert');
+    vi.spyOn(consult, 'addTestsToCart').mockResolvedValue({ added: ['CBC', 'LIPID'], skipped: [] });
+    const ui = await mount();
+    await waitFor(() => ui.getByTestId('rx-book-all'));
+    await ui.press('rx-book-all');
+    await waitFor(() => ui.getByTestId('rx-cart-funnel'));
+    expect(Alert.alert).not.toHaveBeenCalled();
   });
 });

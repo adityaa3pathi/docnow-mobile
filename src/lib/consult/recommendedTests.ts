@@ -36,3 +36,9 @@ export function cartFunnel(result: CartAddResult, tests: RecommendedTest[]): Car
 
     return { headline, added, alreadyInCart, unavailable, cta };
 }
+
+/** Cart items that are not among the doctor's tests: when there are any, ask whether to keep them or start over. */
+export function otherCartTests<T extends { testCode: string }>(items: T[], tests: RecommendedTest[]): T[] {
+    const prescribed = new Set(tests.map((t) => t.code));
+    return items.filter((i) => !prescribed.has(i.testCode));
+}
