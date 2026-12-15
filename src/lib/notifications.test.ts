@@ -267,8 +267,8 @@ describe('deep-link parser', () => {
     });
 
     it('never lets an outside link open the checkout steps', () => {
-        expect(redirectSystemPath({ path: 'docnow://tests/checkout', initial: true })).toBe('/tests');
-        expect(redirectSystemPath({ path: 'https://docnow.in/tests/confirmation?bookingId=x', initial: false })).toBe('/tests');
+        expect(redirectSystemPath({ path: 'docnow://tests/checkout', initial: true })).toBe('/tests/cart');
+        expect(redirectSystemPath({ path: 'https://docnow.in/tests/confirmation?bookingId=x', initial: false })).toBe('/tests/cart');
     });
 
     it('rewrites incoming system links and leaves others for the router', () => {

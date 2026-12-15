@@ -177,7 +177,7 @@ export function TestDetailSkeleton() {
   );
 }
 
-/** Mirrors the cart item cards and bill summary in (tabs)/tests.tsx. */
+/** Mirrors the cart item cards and bill summary in tests/cart.tsx. */
 export function CartItemSkeleton({ count = 2 }: { count?: number }) {
   return (
     <Pulse>

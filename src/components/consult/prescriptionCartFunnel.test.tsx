@@ -98,7 +98,7 @@ describe('prescription → cart → checkout funnel', () => {
     expect(ui.getByTestId('rx-cart-cta').textContent).toBe('View in Cart & Checkout →');
     expect(ui.getByTestId('rx-cart-funnel').textContent).toContain('Lipid Profile · in cart');
     await ui.press('rx-cart-cta');
-    expect(router.push).toHaveBeenCalledWith('/(tabs)/tests');
+    expect(router.push).toHaveBeenCalledWith('/tests/cart');
   });
 
   it('shows the error and no checkout button when adding fails', async () => {

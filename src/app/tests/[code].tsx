@@ -115,7 +115,7 @@ export default function TestDetailScreen() {
           {item.name}
         </Text>
         <Pressable
-          onPress={() => router.push('/(tabs)/tests')}
+          onPress={() => router.push('/tests/cart')}
           hitSlop={10}
           style={styles.cartIconBox}>
           <Text style={styles.cartIconText}>🛒</Text>
@@ -235,7 +235,7 @@ export default function TestDetailScreen() {
 
             <Pressable
               style={styles.goToCartBtn}
-              onPress={() => router.push('/(tabs)/tests')}>
+              onPress={() => router.push('/tests/cart')}>
               <Text style={styles.goToCartBtnText}>Go to Cart{count > 1 ? ` (${count})` : ''} ›</Text>
             </Pressable>
           </View>
