@@ -12,6 +12,7 @@ export function PoweredByGoogle() {
 }
 
 const styles = StyleSheet.create({
-    mark: { ...Type.caption, color: Colors.inkSubtle, textAlign: 'right', paddingVertical: Space[2] },
-    google: { fontFamily: Fonts.semibold, color: Colors.inkMuted },
+    // Quiet but still readable, as Google requires: small grey type pinned to the bottom of the list.
+    mark: { ...Type.caption, fontSize: 10, lineHeight: 14, color: Colors.inkSubtle, textAlign: 'right', marginTop: 'auto', paddingTop: Space[6], paddingBottom: Space[1] },
+    google: { fontFamily: Fonts.medium, color: Colors.inkSubtle },
 });

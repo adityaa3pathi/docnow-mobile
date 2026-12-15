@@ -129,7 +129,13 @@ describe('place search page', () => {
     await flush();
     expect(api.search).toHaveBeenCalledTimes(1);
     expect(api.search).toHaveBeenCalledWith('green v', 'session-1', { latitude: 28.4, longitude: 77 });
-    expect(byLabel('Green Valley, Sector 45, Gurugram')).not.toBeNull();
+    expect(byLabel('Green Valley, Sector 45, Gurugram')).not.toBeNull();    expect(text()).toContain('powered by Google');
+  });
+
+  it('shows no Google credit while nothing from Google is on screen', async () => {
+    await open();
+    expect(text()).toContain('Type at least');
+    expect(text()).not.toContain('powered by Google');
   });
 
   it('bolds the typed words in each suggestion, in their own runs', async () => {
