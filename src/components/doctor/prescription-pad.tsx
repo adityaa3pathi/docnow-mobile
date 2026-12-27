@@ -71,6 +71,8 @@ interface Builder {
   timing: FoodTiming;
   duration: string;
   customDuration: boolean;
+  /** The either/or salt; undefined when the doctor has not added one. */
+  alternative?: { name: string; strength: string };
 }
 
 const freshBuilder = (): Builder => ({ editingId: null, name: '', strength: '', dosage: '1-0-1', timing: 'After Food', duration: '5 Days', customDuration: false });
@@ -305,6 +307,7 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
       dosage: builder.dosage,
       timing: builder.timing,
       duration: builder.duration.trim(),
+      ...(builder.alternative ? { alternative: { name: builder.alternative.name.trim(), strength: builder.alternative.strength.trim() } } : {}),
     };
     hapticImpact(ImpactFeedbackStyle.Medium);
     update((d) => ({ ...d, medicines: upsertMedicine(d.medicines, med) }));
@@ -322,6 +325,7 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
       timing: m.timing,
       duration: m.duration,
       customDuration: !(DURATIONS as readonly string[]).includes(m.duration),
+      alternative: m.alternative,
     });
     setBuilderError(null);
   }
@@ -509,6 +513,50 @@ export function PrescriptionPad({ consultationId, initialNote, publish, complete
               );
             })}
           </View>
+
+          {builder.alternative ? (
+            <>
+              <View style={styles.sectionHead}>
+                <Text style={styles.label}>Or</Text>
+                <Pressable
+                  onPress={() => setBuilder((b) => ({ ...b, alternative: undefined }))}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="Remove the other salt">
+                  <Text style={styles.link}>Remove</Text>
+                </Pressable>
+              </View>
+              <View style={styles.inlineRow}>
+                <TextInput
+                  style={[styles.input, styles.nameInput]}
+                  value={builder.alternative.name}
+                  onChangeText={(t) => setBuilder((b) => ({ ...b, alternative: { name: t, strength: b.alternative?.strength ?? '' } }))}
+                  placeholder="Other salt"
+                  placeholderTextColor={Colors.mutedForeground}
+                  maxLength={LIMITS.medicineName}
+                  accessibilityLabel="Other salt name"
+                />
+                <TextInput
+                  style={[styles.input, styles.strengthInput]}
+                  value={builder.alternative.strength}
+                  onChangeText={(t) => setBuilder((b) => ({ ...b, alternative: { name: b.alternative?.name ?? '', strength: t } }))}
+                  placeholder="20 mg"
+                  placeholderTextColor={Colors.mutedForeground}
+                  maxLength={LIMITS.strength}
+                  accessibilityLabel="Other salt strength"
+                />
+              </View>
+              <Text style={styles.hint}>The patient is told to take only one. Dosage, timing and duration below apply to either.</Text>
+            </>
+          ) : (
+            <Pressable
+              onPress={() => setBuilder((b) => ({ ...b, alternative: { name: '', strength: '' } }))}
+              hitSlop={6}
+              accessibilityRole="button"
+              accessibilityLabel="Add another salt as an either/or">
+              <Text style={styles.link}>+ Or another salt</Text>
+            </Pressable>
+          )}
 
           <Text style={styles.label}>Dosage</Text>
           <View style={styles.chips}>

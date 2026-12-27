@@ -30,6 +30,7 @@ export function PrescriptionView({ prescription }: Props) {
               return (
                 <View key={i} style={styles.medicineCard}>
                   <Text style={styles.medName}>{parts.title}</Text>
+                  {parts.choice ? <Text style={styles.medChoice}>{parts.choice}</Text> : null}
                   {parts.plan.length ? <Text style={styles.medDetail}>{parts.plan.join(' · ')}</Text> : null}
                   {parts.instructions ? <Text style={styles.medDetail}>{parts.instructions}</Text> : null}
                 </View>
@@ -95,6 +96,11 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: Colors.foreground,
+  },
+  medChoice: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: Colors.primary,
   },
   medDetail: {
     fontSize: 13,

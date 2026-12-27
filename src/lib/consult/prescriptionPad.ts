@@ -49,6 +49,8 @@ export interface PadMedicine {
     timing: FoodTiming;
     /** A preset such as "5 Days", or the doctor's own text. */
     duration: string;
+    /** An either/or salt with its own strength; the patient takes only one of the two. */
+    alternative?: { name: string; strength: string };
 }
 
 export interface PadDraft {
@@ -138,11 +140,20 @@ export function upsertMedicine(list: PadMedicine[], med: PadMedicine): PadMedici
     return list.map((m) => (m.id === med.id ? med : m));
 }
 
+const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
 /** Problems with one medicine line before it is added to the list. */
-export function medicineError(med: Pick<PadMedicine, 'name' | 'duration' | 'strength'>): string | null {
+export function medicineError(med: Pick<PadMedicine, 'name' | 'duration' | 'strength' | 'alternative'>): string | null {
     if (!med.name.trim()) return 'Enter the medicine name.';
     if (med.name.trim().length > LIMITS.medicineName) return `Medicine name must be under ${LIMITS.medicineName} characters.`;
     if ((med.strength ?? '').trim().length > LIMITS.strength) return `Strength must be under ${LIMITS.strength} characters.`;
+    if (med.alternative) {
+        const { name, strength } = med.alternative;
+        if (!name.trim()) return 'Name the "or" medicine, or remove it.';
+        if (name.trim().length > LIMITS.medicineName) return `Medicine name must be under ${LIMITS.medicineName} characters.`;
+        if (strength.trim().length > LIMITS.strength) return `Strength must be under ${LIMITS.strength} characters.`;
+        if (sameText(name, med.name) && sameText(strength, med.strength ?? '')) return 'The "or" medicine must be different from the first one.';
+    }
     if (!med.duration.trim()) return 'Choose how long it should be taken.';
     if (med.duration.trim().length > LIMITS.duration) return 'Duration is too long.';
     return null;
@@ -194,6 +205,7 @@ export function toMedicine(m: PadMedicine): Medicine {
         durationDays: days,
         duration: days ? '' : m.duration.trim(),
         instructions: '',
+        ...(m.alternative ? { alternative: { name: m.alternative.name.trim(), strength: m.alternative.strength.trim() } } : {}),
     };
 }
 
@@ -253,6 +265,7 @@ export function parseDraft(raw: string | null, now = Date.now()): PadDraft | nul
             (m): m is PadMedicine =>
                 !!m && typeof m.id === 'string' && typeof m.name === 'string' && typeof m.duration === 'string' &&
                 (m.strength === undefined || typeof m.strength === 'string') &&
+                (m.alternative === undefined || (typeof m.alternative?.name === 'string' && typeof m.alternative.strength === 'string')) &&
                 (DOSAGES as readonly string[]).includes(m.dosage) && (FOOD_TIMINGS as readonly string[]).includes(m.timing),
         );
         const tests = d.tests.filter((t): t is RecommendedTest => !!t && typeof t.code === 'string' && typeof t.name === 'string');
@@ -348,8 +361,14 @@ export function fromMedicine(m: Medicine, id: string): PadMedicine {
         dosage,
         timing: (m.foodTiming && TIMING_OF.get(m.foodTiming)) || 'After Food',
         duration: m.durationDays ? `${m.durationDays} Days` : (m.duration ?? ''),
+        ...(m.alternative ? { alternative: { name: m.alternative.name, strength: m.alternative.strength ?? '' } } : {}),
     };
 }
+
+/** Whether two medicines share a salt, counting both sides of an either/or, so a set never doubles one up. */
+type Salts = { name: string; alternative?: { name: string } | null };
+const sharesSalt = (a: Salts, b: Salts) =>
+    [a.name, a.alternative?.name].some((x) => !!x && [b.name, b.alternative?.name].some((y) => !!y && sameText(x, y)));
 
 /** Adds a set to the pad: a medicine already on it by name stays as written; the list stops at 20. */
 export function addSetToPad(list: PadMedicine[], set: { medicines: Medicine[] }, newId: () => string) {
@@ -357,7 +376,7 @@ export function addSetToPad(list: PadMedicine[], set: { medicines: Medicine[] },
     const skipped: string[] = [];
     let overLimit = 0;
     for (const m of set.medicines) {
-        if (out.some((x) => x.name.trim().toLowerCase() === m.name.trim().toLowerCase())) skipped.push(m.name);
+        if (out.some((x) => sharesSalt(x, m))) skipped.push(m.name);
         else if (out.length >= LIMITS.medicines) overLimit++;
         else out.push(fromMedicine(m, newId()));
     }

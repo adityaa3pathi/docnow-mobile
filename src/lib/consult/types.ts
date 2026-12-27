@@ -565,6 +565,8 @@ export interface Medicine {
     /** Old free-text duration, or a custom one ("Until review"). */
     duration: string;
     instructions: string;
+    /** An either/or salt: take this OR the medicine above, never both. Shares its dose, times and days. */
+    alternative?: { name: string; strength?: string } | null;
 }
 
 export interface RecommendedTest {
