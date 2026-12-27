@@ -329,3 +329,27 @@ describe('saved medicine sets on the app pad', () => {
         expect(addSetToPad(full, { medicines: [med({ name: 'New' })] }, id).overLimit).toBe(1);
     });
 });
+
+describe('an either/or medicine on the app pad', () => {
+    const line = (alternative?: { name: string; strength: string }) => med({ name: 'Telmisartan', strength: '40 mg', ...(alternative ? { alternative } : {}) });
+    const olme = { name: 'Olmesartan', strength: '20 mg' };
+
+    it('goes to the server, into a saved set and back, and into the local draft', () => {
+        expect(toMedicine(line(olme)).alternative).toEqual(olme);
+        expect(toMedicine(line())).not.toHaveProperty('alternative');
+        expect(fromMedicine(toMedicine(line(olme)), 'x').alternative).toEqual(olme);
+        const raw = serializeDraft(draft({ medicines: [line(olme)] }), 1_700_000_000_000);
+        expect(parseDraft(raw, 1_700_000_000_000)?.medicines[0]?.alternative).toEqual(olme);
+    });
+
+    it('refuses a nameless second salt or the same medicine twice', () => {
+        expect(medicineError(line({ name: ' ', strength: '20 mg' }))).toMatch(/Name the "or"/);
+        expect(medicineError(line({ name: 'telmisartan', strength: '40 mg' }))).toMatch(/different/);
+        expect(medicineError(line(olme))).toBeNull();
+    });
+
+    it('does not add a set medicine that is already the "or" choice of a line', () => {
+        const res = addSetToPad([line(olme)], { medicines: [toMedicine(med({ name: 'olmesartan' }))] }, () => 'n');
+        expect(res).toMatchObject({ added: 0, skipped: ['olmesartan'] });
+    });
+});

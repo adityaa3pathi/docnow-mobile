@@ -366,4 +366,19 @@ describe('Saved medicine sets on the doctor pad', () => {
     expect(save).toHaveBeenCalledWith({ name: 'BP strong', medicines: [expect.objectContaining({ name: 'Telmisartan', strength: '40 mg' }), expect.objectContaining({ name: 'Amlodipine' })] });
     expect(text()).toContain('Saved "BP strong" with 2 medicines.');
   });
+
+  it('issues one medicine with a second salt to choose from', async () => {
+    vi.spyOn(doctorApi, 'saveNotes').mockResolvedValue(note());
+    const issue = vi.spyOn(doctorApi, 'issuePrescription').mockResolvedValue(issued);
+    await openPad();
+    await typeInto(byLabel('Medicine name'), 'Telmisartan');
+    await tapLabel('Add another salt as an either/or');
+    await typeInto(byLabel('Other salt name'), 'Olmesartan');
+    await typeInto(byLabel('Other salt strength'), '20 mg');
+    await tapLabel('+ Add medicine');
+    expect(text()).toContain('Telmisartan OR Olmesartan 20 mg');
+    await tapLabel('Issue Prescription');
+    await flush();
+    expect(issue.mock.calls[0]![1].medicines[0]).toMatchObject({ name: 'Telmisartan', alternative: { name: 'Olmesartan', strength: '20 mg' } });
+  });
 });

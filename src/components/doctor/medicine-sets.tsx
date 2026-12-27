@@ -89,7 +89,7 @@ export function MedicineSets({ medicines, onAdd }: Props) {
               onLongPress={() => confirmDelete(s)}
               style={styles.chip}
               accessibilityRole="button"
-              accessibilityLabel={`Add set ${s.name}: ${s.medicines.map((m) => m.name).join(', ')}`}
+              accessibilityLabel={`Add set ${s.name}: ${s.medicines.map((m) => [m.name, m.alternative?.name].filter(Boolean).join(' or ')).join(', ')}`}
               accessibilityHint="Long-press to delete the set"
               testID={`medicine-set-${s.name}`}>
               <Text style={styles.chipText}>+ {s.name}</Text>
